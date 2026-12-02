@@ -1,7 +1,7 @@
 import { NavLink, Link, useNavigate } from 'react-router-dom';
 import { useContext, useState, useEffect } from 'react';
 import { AuthContext } from '../context/AuthContext';
-import { UserIcon, HeartIcon, SearchIcon, MapPinIcon, ShoppingBagIcon, PhoneIcon } from './Icons';
+import { UserIcon, HeartIcon, SearchIcon, MapPinIcon, PhoneIcon } from './Icons';
 import './Navbar.css';
 
 const SEARCH_PLACEHOLDERS = [
@@ -137,10 +137,6 @@ function Navbar() {
             <span className="lp-util-divider" />
             <Link to="/wishlist" onClick={handleWishlistClick} className="lp-util-item" aria-label="Wishlist">
               <HeartIcon size={15} />
-            </Link>
-            <span className="lp-util-divider" />
-            <Link to="/studio" className="lp-util-item" aria-label="Custom Studio">
-              <ShoppingBagIcon size={15} />
             </Link>
           </div>
         </div>
