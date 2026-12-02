@@ -1,9 +1,11 @@
 from typing import List
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session, joinedload
 
 from app.database import get_db
 from app import models, schemas
+from app.realtime import storefront_event_stream, get_sync_state
 
 router = APIRouter(prefix="/api", tags=["catalogue"])
 
@@ -50,4 +52,20 @@ def get_carousel_slides(db: Session = Depends(get_db)):
         .filter(models.CarouselSlide.active == True)
         .order_by(models.CarouselSlide.displayOrder.asc(), models.CarouselSlide.id.asc())
         .all()
+    )
+
+@router.get("/sync-version")
+def sync_version():
+    return get_sync_state()
+
+@router.get("/events")
+async def storefront_events():
+    return StreamingResponse(
+        storefront_event_stream(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
     )

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useLocation, Link } from 'react-router-dom';
 import { 
   SearchIcon, 
@@ -9,6 +9,7 @@ import {
   InfoIcon 
 } from '../components/Icons';
 import api from '../services/api';
+import { useStorefrontSync } from '../utils/realtime';
 
 function TrackOrder() {
   const location = useLocation();
@@ -44,6 +45,16 @@ function TrackOrder() {
       fetchTracking(target);
     }
   }, [location]);
+
+  const silentRefreshTracking = useCallback(() => {
+    const cleanId = (trackingData?.orderNumber || orderId || '').trim();
+    if (!cleanId) return;
+    api.get(`/orders/track/${cleanId}`)
+      .then(res => setTrackingData(res.data))
+      .catch(() => {});
+  }, [trackingData?.orderNumber, orderId]);
+
+  useStorefrontSync(['orders'], silentRefreshTracking);
 
   const handleTrack = async (e) => {
     if (e && e.preventDefault) e.preventDefault();

@@ -8,6 +8,7 @@ from app.database import get_db
 from app import models, schemas
 from app.security import get_current_admin
 from app.email_service import send_order_status_update
+from app.realtime import notify_storefront
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 
@@ -143,6 +144,7 @@ def update_order_status(
     )
     db.add(history)
     db.commit()
+    notify_storefront("orders")
 
     # Trigger email notification asynchronously without blocking response
     if order.user and order.user.email:
@@ -186,6 +188,7 @@ def verify_payment(
     )
     db.add(history)
     db.commit()
+    notify_storefront("orders")
 
     if order.user and order.user.email:
         background_tasks.add_task(
@@ -227,6 +230,7 @@ def reject_payment(
     )
     db.add(history)
     db.commit()
+    notify_storefront("orders")
 
     if order.user and order.user.email:
         background_tasks.add_task(
@@ -256,6 +260,7 @@ def create_category(
     db.add(new_cat)
     db.commit()
     db.refresh(new_cat)
+    notify_storefront("categories")
     return new_cat
 
 @router.put("/categories/{id}", response_model=schemas.CategoryResponse)
@@ -280,6 +285,7 @@ def update_category(
 
     db.commit()
     db.refresh(cat)
+    notify_storefront("categories")
     return cat
 
 @router.delete("/categories/{id}")
@@ -296,6 +302,7 @@ def delete_category(
     db.query(models.Design).filter(models.Design.categoryId == id).update({"categoryId": None})
     db.delete(cat)
     db.commit()
+    notify_storefront("categories")
     return Response(status_code=status.HTTP_200_OK)
 
 # --- Designs Management ---
@@ -318,6 +325,7 @@ def create_design(
     db.add(new_design)
     db.commit()
     db.refresh(new_design)
+    notify_storefront("designs")
     return db.query(models.Design).options(joinedload(models.Design.category)).filter(models.Design.id == new_design.id).first()
 
 @router.put("/designs/{id}", response_model=schemas.DesignResponse)
@@ -349,6 +357,7 @@ def update_design(
         design.categoryId = cat_id
 
     db.commit()
+    notify_storefront("designs")
     return db.query(models.Design).options(joinedload(models.Design.category)).filter(models.Design.id == id).first()
 
 @router.delete("/designs/{id}")
@@ -363,6 +372,7 @@ def delete_design(
 
     db.delete(design)
     db.commit()
+    notify_storefront("designs")
     return Response(status_code=status.HTTP_200_OK)
 
 # --- Hero Carousel Management ---
@@ -396,6 +406,7 @@ def create_carousel_slide(
     db.add(new_slide)
     db.commit()
     db.refresh(new_slide)
+    notify_storefront("carousel")
     return new_slide
 
 @router.put("/carousel/{id}", response_model=schemas.CarouselSlideResponse)
@@ -416,6 +427,7 @@ def update_carousel_slide(
 
     db.commit()
     db.refresh(slide)
+    notify_storefront("carousel")
     return slide
 
 @router.delete("/carousel/{id}")
@@ -430,4 +442,5 @@ def delete_carousel_slide(
 
     db.delete(slide)
     db.commit()
+    notify_storefront("carousel")
     return Response(status_code=status.HTTP_200_OK)

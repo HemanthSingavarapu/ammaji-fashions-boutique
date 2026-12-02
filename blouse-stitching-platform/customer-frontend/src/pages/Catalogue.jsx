@@ -1,9 +1,10 @@
-import { useState, useEffect, useContext } from 'react';
+import { useState, useEffect, useContext, useCallback } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import { SearchIcon, HeartIcon } from '../components/Icons';
 import api from '../services/api';
 import { resolveMediaUrl, resolveDesignSwatch } from '../utils/designImages';
+import { useStorefrontSync } from '../utils/realtime';
 
 function Catalogue() {
   const location = useLocation();
@@ -50,8 +51,8 @@ function Catalogue() {
     }
   };
 
-  useEffect(() => {
-    setLoading(true);
+  const fetchDesigns = useCallback((showLoader = false) => {
+    if (showLoader) setLoading(true);
     api.get('/designs')
       .then(res => {
         setDesigns(res.data || []);
@@ -62,6 +63,12 @@ function Catalogue() {
         setLoading(false);
       });
   }, []);
+
+  useEffect(() => {
+    fetchDesigns(true);
+  }, [fetchDesigns]);
+
+  useStorefrontSync(['designs', 'categories'], () => fetchDesigns(false));
 
   let filteredDesigns = designs.filter(design => 
     (selectedCategory === 'All' || (design.category?.name || '').toLowerCase() === selectedCategory.toLowerCase()) &&

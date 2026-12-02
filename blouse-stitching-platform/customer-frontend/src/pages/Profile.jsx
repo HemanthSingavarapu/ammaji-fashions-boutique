@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState } from 'react';
+import { useContext, useEffect, useState, useCallback } from 'react';
 import { AuthContext } from '../context/AuthContext';
 import { Navigate, Link } from 'react-router-dom';
 import { 
@@ -12,6 +12,7 @@ import {
   InfoIcon 
 } from '../components/Icons';
 import api from '../services/api';
+import { useStorefrontSync } from '../utils/realtime';
 
 function Profile() {
   const { user } = useContext(AuthContext);
@@ -42,18 +43,20 @@ function Profile() {
     }
   };
 
-  const fetchOrders = () => {
-    if(user) {
+  const fetchOrders = useCallback(() => {
+    if (user) {
       api.get('/orders/my-orders').then(res => setOrders(res.data)).catch(err => console.error(err));
       api.get('/users/me/measurements').then(res => {
-        if(res.data) setMeasurements(prev => ({ ...prev, ...res.data }));
+        if (res.data) setMeasurements(prev => ({ ...prev, ...res.data }));
       }).catch(() => {});
     }
-  };
+  }, [user]);
 
   useEffect(() => {
     fetchOrders();
-  }, [user]);
+  }, [fetchOrders]);
+
+  useStorefrontSync(['orders'], fetchOrders);
 
   const saveMeasurements = (e) => {
     e.preventDefault();

@@ -1,4 +1,4 @@
-import { useState, useEffect, useContext } from 'react';
+import { useState, useEffect, useContext, useCallback } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import { 
@@ -14,6 +14,7 @@ import {
 } from '../components/Icons';
 import api from '../services/api';
 import { resolveMediaUrl } from '../utils/designImages';
+import { useStorefrontSync } from '../utils/realtime';
 
 function DesignDetails() {
   const { id } = useParams();
@@ -31,9 +32,21 @@ function DesignDetails() {
   const [isWishlisted, setIsWishlisted] = useState(false);
   const [wishlistNotice, setWishlistNotice] = useState('');
 
-  useEffect(() => {
+  const fetchDesignDetails = useCallback(() => {
     api.get(`/designs/${id}`)
       .then(res => {
+        if (res.data && res.data.active === false) {
+          setDesign({
+            id: id,
+            name: 'Design Unavailable',
+            price: 0,
+            category: 'Atelier',
+            description: 'This design is currently unavailable.',
+            imageUrl: ''
+          });
+          setSelectedImage('');
+          return;
+        }
         const resolvedImg = resolveMediaUrl(res.data.imageUrl);
         const item = {
           ...res.data,
@@ -53,6 +66,10 @@ function DesignDetails() {
           imageUrl: ''
         });
       });
+  }, [id]);
+
+  useEffect(() => {
+    fetchDesignDetails();
 
     if (user) {
       api.get('/wishlist').then(res => {
@@ -61,7 +78,9 @@ function DesignDetails() {
         }
       }).catch(() => {});
     }
-  }, [id, user]);
+  }, [id, user, fetchDesignDetails]);
+
+  useStorefrontSync(['designs', 'categories'], fetchDesignDetails);
 
   const handleCheckPincode = (e) => {
     e.preventDefault();

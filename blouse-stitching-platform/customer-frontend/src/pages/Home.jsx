@@ -1,8 +1,9 @@
-import { useState, useEffect, useContext } from 'react';
+import { useState, useEffect, useContext, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import api from '../services/api';
 import { resolveMediaUrl, resolveDesignSwatch } from '../utils/designImages';
+import { useStorefrontSync } from '../utils/realtime';
 import { 
   PhoneIcon, 
   HeartIcon, 
@@ -42,26 +43,29 @@ function Home() {
   const [consultBooked, setConsultBooked] = useState(false);
   const [lastWhatsAppUrl, setLastWhatsAppUrl] = useState('');
 
-  // Fetch hero carousel & designs directly from backend
-  useEffect(() => {
+  const fetchStorefrontData = useCallback(() => {
     api.get('/carousel')
       .then(res => {
         setCarouselSlides(Array.isArray(res.data) ? res.data : []);
       })
-      .catch(() => {
-        setCarouselSlides([]);
-      })
+      .catch(() => {})
       .finally(() => setCarouselLoaded(true));
 
     api.get('/designs')
       .then(res => {
         setLiveDesigns(Array.isArray(res.data) ? res.data : []);
       })
-      .catch(() => {
-        setLiveDesigns([]);
-      })
+      .catch(() => {})
       .finally(() => setDesignsLoaded(true));
   }, []);
+
+  // Fetch hero carousel & designs directly from backend
+  useEffect(() => {
+    fetchStorefrontData();
+  }, [fetchStorefrontData]);
+
+  // Real-time SSE updates whenever Admin modifies carousel, designs, or categories
+  useStorefrontSync(['carousel', 'designs', 'categories'], fetchStorefrontData);
 
   // Auto-advance backend carousel slides when multiple slides exist
   useEffect(() => {
