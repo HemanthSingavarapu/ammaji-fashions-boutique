@@ -1,24 +1,32 @@
-import { useState } from 'react';
+import { useState, useEffect, useContext } from 'react';
 import { Link } from 'react-router-dom';
+import { AuthContext } from '../context/AuthContext';
+import api from '../services/api';
+import { resolveMediaUrl, resolveDesignSwatch } from '../utils/designImages';
 import { 
-  ScissorsIcon, 
   PhoneIcon, 
-  ShieldCheckIcon, 
-  TruckIcon, 
-  LockIcon, 
-  DressIcon, 
-  TapeMeasureIcon, 
-  SparklesIcon, 
+  HeartIcon, 
+  ScissorsIcon, 
+  TruckIcon,
+  ShieldCheckIcon,
+  TapeMeasureIcon,
   WhatsAppIcon 
 } from '../components/Icons';
 
 function Home() {
-  // Fabric Calculator State
-  const [calcBust, setCalcBust] = useState('34');
-  const [calcSleeve, setCalcSleeve] = useState('elbow');
-  
+  const { user } = useContext(AuthContext);
+
+  // Hero Carousel Slides & Designs fetched strictly from backend
+  const [heroSlide, setHeroSlide] = useState(0);
+  const [carouselSlides, setCarouselSlides] = useState([]);
+  const [carouselLoaded, setCarouselLoaded] = useState(false);
+
+  const [liveDesigns, setLiveDesigns] = useState([]);
+  const [designsLoaded, setDesignsLoaded] = useState(false);
+  const [wishlist, setWishlist] = useState([]);
+
   // FAQ Accordion State
-  const [openFaq, setOpenFaq] = useState(null);
+  const [openFaq, setOpenFaq] = useState(0);
 
   // Consultation Modal State
   const [showConsultModal, setShowConsultModal] = useState(false);
@@ -34,27 +42,67 @@ function Home() {
   const [consultBooked, setConsultBooked] = useState(false);
   const [lastWhatsAppUrl, setLastWhatsAppUrl] = useState('');
 
+  // Fetch hero carousel & designs directly from backend
+  useEffect(() => {
+    api.get('/carousel')
+      .then(res => {
+        setCarouselSlides(Array.isArray(res.data) ? res.data : []);
+      })
+      .catch(() => {
+        setCarouselSlides([]);
+      })
+      .finally(() => setCarouselLoaded(true));
+
+    api.get('/designs')
+      .then(res => {
+        setLiveDesigns(Array.isArray(res.data) ? res.data : []);
+      })
+      .catch(() => {
+        setLiveDesigns([]);
+      })
+      .finally(() => setDesignsLoaded(true));
+  }, []);
+
+  // Auto-advance backend carousel slides when multiple slides exist
+  useEffect(() => {
+    if (carouselSlides.length <= 1) return;
+    const timer = setInterval(() => {
+      setHeroSlide(prev => (prev + 1) % carouselSlides.length);
+    }, 5500);
+    return () => clearInterval(timer);
+  }, [carouselSlides.length]);
+
+  useEffect(() => {
+    if (heroSlide >= carouselSlides.length && carouselSlides.length > 0) {
+      setHeroSlide(0);
+    }
+  }, [carouselSlides.length, heroSlide]);
+
+  useEffect(() => {
+    if (user) {
+      api.get('/wishlist')
+        .then(res => setWishlist((res.data || []).map(d => d.id)))
+        .catch(() => {});
+    }
+  }, [user]);
+
+  const toggleWishlist = (id) => {
+    if (!user) return;
+    const isLiked = wishlist.includes(id);
+    setWishlist(prev => isLiked ? prev.filter(x => x !== id) : [...prev, id]);
+    if (isLiked) {
+      api.delete(`/wishlist/${id}`).catch(() => {});
+    } else {
+      api.post(`/wishlist/${id}`).catch(() => {});
+    }
+  };
+
   const toggleFaq = (index) => {
     setOpenFaq(openFaq === index ? null : index);
   };
 
-  const getFabricRecommendation = () => {
-    const bustNum = parseFloat(calcBust) || 34;
-    if (calcSleeve === 'full') {
-      return bustNum > 40 ? '1.25 meters' : '1.0 meter';
-    } else if (calcSleeve === 'elbow') {
-      return bustNum > 40 ? '1.0 meter' : '0.85 meter';
-    } else if (calcSleeve === 'short') {
-      return bustNum > 40 ? '0.85 meter' : '0.75 meter';
-    } else {
-      return '0.70 meter';
-    }
-  };
-
   const handleBookConsultation = (e) => {
     e.preventDefault();
-    
-    // Construct comprehensive WhatsApp message with all customer queries
     const ownerNumber = '918341085629';
     const message = 
 `*AMMAJI FASHIONS - VOICE CALL & DESIGN CONSULTATION*
@@ -76,8 +124,6 @@ _Sent via Ammaji Fashions Customer Portal_`;
     const waUrl = `https://wa.me/${ownerNumber}?text=${encodeURIComponent(message)}`;
     setLastWhatsAppUrl(waUrl);
     setConsultBooked(true);
-
-    // Dispatch directly to boutique owner's WhatsApp
     try {
       window.open(waUrl, '_blank', 'noopener,noreferrer');
     } catch (err) {
@@ -85,392 +131,406 @@ _Sent via Ammaji Fashions Customer Portal_`;
     }
   };
 
-  const collections = [
+  const services = [
     {
+      num: '01',
+      title: 'Bespoke Blouse Stitching',
+      desc: 'Precision cutting & tailoring drafted to your exact measurements with pre-washed double cotton lining and 2-inch inner margins.',
+      cta: 'Draft in Studio',
+      link: '/studio',
+      icon: <ScissorsIcon size={22} color="#C59B27" />
+    },
+    {
+      num: '02',
       title: 'Bridal Maggam & Zardosi',
-      desc: 'Intricate gold thread, pearl motifs, and heavy bridal sleeve borders.',
-      tag: 'Bridal Heritage',
-      img: 'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&q=80&w=800',
-      price: 'From ₹2,800'
+      desc: 'Artisanal hand embroidery featuring antique gold kasab, pearls, kundan motifs, and heirloom bridal sleeve borders.',
+      cta: 'View Bridal Work',
+      link: '/catalogue?category=Bridal',
+      icon: <ShieldCheckIcon size={22} color="#C59B27" />
     },
     {
-      title: 'Traditional Temple Silk',
-      desc: 'Classic necklines, elbow sleeves, and contrast piping for silk sarees.',
-      tag: 'Festive Classic',
-      img: 'https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&q=80&w=800',
-      price: 'From ₹1,800'
+      num: '03',
+      title: 'Sample Blouse Fit Cloning',
+      desc: 'Pack your favourite well-fitting blouse with your unstitched fabric—our master cutters replicate its exact fit and return it safely.',
+      cta: 'See Sizing Guide',
+      link: '/guide',
+      icon: <TapeMeasureIcon size={22} color="#C59B27" />
     },
     {
-      title: 'Modern Deep-Back & Dori',
-      desc: 'Contemporary sweetheart cuts, backless strings, and handmade tassels.',
-      tag: 'Cocktail & Party',
-      img: 'https://images.unsplash.com/photo-1550617931-e17a7b70dce2?auto=format&fit=crop&q=80&w=800',
-      price: 'From ₹1,500'
+      num: '04',
+      title: 'Doorstep Valet & Alterations',
+      desc: 'Tamper-proof home fabric collection and doorstep delivery in 4–6 business days, backed by a 7-day complimentary alteration guarantee.',
+      cta: 'Track Your Order',
+      link: '/track',
+      icon: <TruckIcon size={22} color="#C59B27" />
     }
   ];
+
+  const displayProducts = liveDesigns.slice(0, 4).map((d, idx) => {
+    const resolvedImg = resolveMediaUrl(d.imageUrl);
+    const swatch = resolveDesignSwatch({ ...d, imageUrl: resolvedImg }, idx);
+    return {
+      ...d,
+      imageUrl: resolvedImg,
+      mrp: Math.round((d.price || 1500) * 1.2),
+      off: '17% OFF',
+      badge: idx % 2 === 0 ? 'ATELIER EXCLUSIVE' : 'BEST SELLER',
+      badgeBg: idx % 2 === 0 ? '#262626' : '#1B4D3E',
+      colorName: swatch.name,
+      colorHex: swatch.hex
+    };
+  });
 
   const faqs = [
     {
       q: "How does the doorstep fabric pickup work?",
-      a: "When you place an order with 'Pickup & Drop', our logistics valet arrives at your address on your chosen day and time window to collect your unstitched fabric in a tamper-proof package. We log it directly into your Order ID timeline."
+      a: "Select 'Pickup & Drop' at checkout. Our logistics valet collects your unstitched saree fabric (and optional sample blouse) from your doorstep in a sealed pouch and logs receipt directly in your Order Tracking timeline."
     },
     {
-      q: "How much fabric do I need to send for my blouse?",
-      a: "For standard short sleeves or sleeveless blouses, 0.75 to 0.85 meters is plenty. For elbow-length sleeves or heavy bridal embroidery designs, we recommend sending at least 1.0 meter of unstitched material."
+      q: "How much fabric do I need to send for stitching?",
+      a: "Standard short-sleeve or sleeveless blouses require 0.75–0.85 meters. Elbow-length sleeves or heavy Maggam bridal designs require 1.0–1.25 meters of unstitched silk."
     },
     {
-      q: "What if the blouse doesn't fit properly after delivery?",
-      a: "We provide a 100% Perfect Fit Guarantee. If any adjustment is needed, simply contact us within 7 days of delivery. We will arrange a free reverse pickup and our master tailor will alter it at zero additional cost."
+      q: "Can I send a fitting blouse instead of measuring with a tape?",
+      a: "Yes. Select 'Send Sample Blouse for Fit' during checkout. Our master cutters clone your sample blouse contours and return the original blouse safely with your order."
     },
     {
-      q: "Can I customize the neck depth and add padded cups?",
-      a: "Yes! Use our Custom Studio to configure front necks, back cuts, and sleeves, or select premium add-ons like Padded Cups, Designer Latkans/Tassels, and Silk Lining during checkout."
-    },
-    {
-      q: "What is your standard turnaround delivery time?",
-      a: "Our standard tailoring process takes 4 to 6 business days from the moment your fabric reaches our workshop. You can track every stage in real-time on our Track Order page."
+      q: "What is your turnaround time & alteration policy?",
+      a: "Tailoring takes 4 to 6 business days once fabric reaches our workshop. Every order includes a 7-day complimentary alteration promise with free pickup if any tweak is needed."
     }
   ];
 
   return (
-    <div>
-      {/* HERO SECTION */}
-      <section className="hero">
-        <div className="container hero-content">
-          <div style={{display: 'inline-block', background: 'rgba(255,255,255,0.18)', padding: '0.4rem 1.2rem', borderRadius: '30px', fontSize: '0.85rem', fontWeight: 600, marginBottom: '1.5rem', backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,0.3)'}}>
-            ✨ India’s Premier Bespoke Blouse Atelier
-          </div>
-          <h1 className="hero-title">Elegance tailored to your exact measurements.</h1>
-          <p className="hero-subtitle">
-            Discover exquisite bridal embroidery, traditional silk designs, and seamless doorstep tailoring crafted exclusively for you.
-          </p>
-          <div className="hero-cta-group" style={{marginTop: '2rem'}}>
-            <div style={{display: 'flex', gap: '1.25rem', flexWrap: 'wrap', marginBottom: '1.5rem'}}>
-              <Link 
-                to="/catalogue" 
-                className="btn btn-primary" 
-                style={{
-                  padding: '1rem 2.4rem', 
-                  fontSize: '1.05rem', 
-                  boxShadow: '0 8px 25px rgba(106, 27, 61, 0.5)',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.5rem',
-                  fontWeight: 600
-                }}
-              >
-                <span>Explore Collection</span>
-                <span style={{fontSize: '1.2rem'}}>→</span>
-              </Link>
-
-              <Link 
-                to="/studio" 
-                className="btn btn-secondary" 
-                style={{
-                  padding: '1rem 2.4rem', 
-                  fontSize: '1.05rem', 
-                  boxShadow: '0 8px 25px rgba(212, 175, 55, 0.4)',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.5rem',
-                  fontWeight: 600
-                }}
-              >
-                <ScissorsIcon size={18} />
-                <span>Custom Blouse Studio</span>
-              </Link>
-            </div>
-
-            {/* Stylist Consultation Quick Action Pill */}
-            <div 
-              onClick={() => setShowConsultModal(true)}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.65rem',
-                background: 'rgba(255, 255, 255, 0.12)',
-                backdropFilter: 'blur(10px)',
-                WebkitBackdropFilter: 'blur(10px)',
-                border: '1px solid rgba(255, 255, 255, 0.3)',
-                padding: '0.65rem 1.4rem',
-                borderRadius: '30px',
-                cursor: 'pointer',
-                fontSize: '0.9rem',
-                color: '#FFFFFF',
-                transition: 'all 0.25s ease',
-                boxShadow: '0 4px 15px rgba(0,0,0,0.15)'
-              }}
-              onMouseEnter={e => {
-                e.currentTarget.style.background = 'rgba(255, 255, 255, 0.22)';
-                e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.6)';
-                e.currentTarget.style.transform = 'translateY(-1px)';
-              }}
-              onMouseLeave={e => {
-                e.currentTarget.style.background = 'rgba(255, 255, 255, 0.12)';
-                e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.3)';
-                e.currentTarget.style.transform = 'translateY(0)';
-              }}
-            >
-              <PhoneIcon size={16} />
-              <span>Questions on designs or stitching time? <strong style={{textDecoration: 'underline'}}>Book a Free Voice Call</strong> →</span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* TRUST STRIP */}
-      <section style={{background: 'var(--bg-surface-elevated)', borderTop: '1px solid var(--border-color)', borderBottom: '1px solid var(--border-color)', padding: '1.75rem 0'}}>
-        <div className="container" style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1.5rem', textAlign: 'center'}}>
-          <div style={{display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.75rem'}}>
-            <ScissorsIcon size={28} color="var(--primary-color)" />
-            <div style={{textAlign: 'left'}}>
-              <strong style={{display: 'block', fontSize: '0.95rem'}}>Master Artisans</strong>
-              <span style={{fontSize: '0.8rem', color: 'var(--text-muted)'}}>30+ years crafting blouses</span>
-            </div>
-          </div>
-          <div style={{display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.75rem'}}>
-            <ShieldCheckIcon size={28} color="var(--primary-color)" />
-            <div style={{textAlign: 'left'}}>
-              <strong style={{display: 'block', fontSize: '0.95rem'}}>100% Fit Guarantee</strong>
-              <span style={{fontSize: '0.8rem', color: 'var(--text-muted)'}}>Free alterations if needed</span>
-            </div>
-          </div>
-          <div style={{display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.75rem'}}>
-            <TruckIcon size={28} color="var(--primary-color)" />
-            <div style={{textAlign: 'left'}}>
-              <strong style={{display: 'block', fontSize: '0.95rem'}}>Doorstep Valet Pickup</strong>
-              <span style={{fontSize: '0.8rem', color: 'var(--text-muted)'}}>We collect your fabric</span>
-            </div>
-          </div>
-          <div style={{display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.75rem'}}>
-            <LockIcon size={28} color="var(--primary-color)" />
-            <div style={{textAlign: 'left'}}>
-              <strong style={{display: 'block', fontSize: '0.95rem'}}>Secure 50% Advance</strong>
-              <span style={{fontSize: '0.8rem', color: 'var(--text-muted)'}}>Balance upon completion</span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* CURATED SIGNATURE COLLECTIONS */}
-      <section className="section container">
-        <div style={{textAlign: 'center', marginBottom: '3.5rem'}}>
-          <span style={{fontSize: '0.85rem', textTransform: 'uppercase', color: 'var(--primary-color)', fontWeight: 700, letterSpacing: '1px'}}>Curated Masterpieces</span>
-          <h2 className="section-title" style={{marginTop: '0.25rem', marginBottom: '0.75rem'}}>Bespoke Signature <span>Styles</span></h2>
-          <p style={{color: 'var(--text-muted)', maxWidth: '600px', margin: '0 auto'}}>
-            Designed for weddings, grand celebrations, and festive gatherings.
-          </p>
-        </div>
-
-        <div className="grid-3" style={{gap: '2rem'}}>
-          {collections.map((c, i) => (
-            <div key={i} className="card" style={{display: 'flex', flexDirection: 'column', overflow: 'hidden'}}>
-              <div style={{height: '280px', overflow: 'hidden', position: 'relative'}}>
-                <img 
-                  src={c.img} 
-                  alt={c.title} 
-                  style={{width: '100%', height: '100%', objectFit: 'cover', transition: 'transform 0.4s ease'}}
-                  onMouseEnter={e => e.currentTarget.style.transform = 'scale(1.05)'}
-                  onMouseLeave={e => e.currentTarget.style.transform = 'scale(1)'}
+    <div style={{backgroundColor: '#FFFFFF'}}>
+      {/* 1. HERO SECTION (BACKEND-DRIVEN CAMPAIGN CAROUSEL) */}
+      <section className="lp-hero">
+        {carouselSlides.length > 0 ? (
+          <>
+            {carouselSlides.map((slide, idx) => (
+              <div key={slide.id || idx} className={`lp-hero-slide ${heroSlide === idx ? 'active' : ''}`}>
+                <img
+                  src={resolveMediaUrl(slide.imageUrl)}
+                  alt={slide.title}
+                  className="lp-hero-bg-img"
                 />
-                <span style={{position: 'absolute', top: '15px', left: '15px', background: 'rgba(255,255,255,0.92)', color: 'var(--primary-color)', padding: '0.25rem 0.75rem', borderRadius: '15px', fontSize: '0.75rem', fontWeight: 700}}>
-                  {c.tag}
-                </span>
-              </div>
-              <div style={{padding: '1.75rem', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between'}}>
-                <div>
-                  <h3 style={{fontSize: '1.3rem', margin: '0 0 0.5rem 0', fontFamily: 'var(--font-serif)'}}>{c.title}</h3>
-                  <p style={{color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: 1.5, margin: 0}}>{c.desc}</p>
+                <div className="lp-hero-scrim-dark" />
+
+                <div className="lp-hero-overlay-box">
+                  <div className="lp-hero-text-inner" style={{color: '#FFFFFF'}}>
+                    {slide.eyebrow && (
+                      <div className="lp-hero-eyebrow" style={{color: '#D4AF37'}}>
+                        {slide.eyebrow}
+                      </div>
+                    )}
+                    <h1 className="lp-hero-heading" style={{color: '#FFFFFF'}}>
+                      {slide.title}
+                    </h1>
+                    {slide.subtitle && (
+                      <p className="lp-hero-sub" style={{color: '#EAEAEA'}}>
+                        {slide.subtitle}
+                      </p>
+                    )}
+                    {slide.ctaText && (
+                      <Link
+                        to={slide.ctaLink || '/catalogue'}
+                        className="lp-hero-cta"
+                        style={{backgroundColor: '#FFFFFF', color: '#111111'}}
+                      >
+                        {slide.ctaText}
+                      </Link>
+                    )}
+                  </div>
                 </div>
-                <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '1.5rem', paddingTop: '1rem', borderTop: '1px solid var(--border-color)'}}>
-                  <strong style={{color: 'var(--primary-color)', fontSize: '1.1rem'}}>{c.price}</strong>
-                  <Link to="/catalogue" style={{color: 'var(--text-main)', fontSize: '0.85rem', fontWeight: 600, textDecoration: 'underline'}}>
-                    View Styles →
+              </div>
+            ))}
+
+            {carouselSlides.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  className="lp-hero-arrow lp-hero-arrow-left"
+                  onClick={() => setHeroSlide(prev => (prev - 1 + carouselSlides.length) % carouselSlides.length)}
+                  aria-label="Previous campaign slide"
+                >
+                  ‹
+                </button>
+                <button
+                  type="button"
+                  className="lp-hero-arrow lp-hero-arrow-right"
+                  onClick={() => setHeroSlide(prev => (prev + 1) % carouselSlides.length)}
+                  aria-label="Next campaign slide"
+                >
+                  ›
+                </button>
+
+                <div className="lp-hero-controls-bottom">
+                  {carouselSlides.map((_, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      className={`lp-hero-dash ${heroSlide === idx ? 'active' : ''}`}
+                      onClick={() => setHeroSlide(idx)}
+                      aria-label={`Slide ${idx + 1}`}
+                    />
+                  ))}
+                  <span style={{color: '#FFFFFF', fontSize: '0.72rem', fontWeight: 600, letterSpacing: '0.08em', marginLeft: '0.35rem', textShadow: '0 1px 4px rgba(0,0,0,0.6)'}}>
+                    {heroSlide + 1}/{carouselSlides.length}
+                  </span>
+                </div>
+              </>
+            )}
+          </>
+        ) : (
+          <div className="lp-hero-slide active" style={{background: 'linear-gradient(135deg, #111111 0%, #1F1B17 55%, #111111 100%)'}}>
+            <div className="lp-hero-overlay-box" style={{justifyContent: 'center', textAlign: 'center'}}>
+              <div className="lp-hero-text-inner" style={{maxWidth: '640px', textAlign: 'center', color: '#FFFFFF'}}>
+                <div className="lp-hero-eyebrow" style={{color: '#D4AF37'}}>
+                  AMMAJI ATELIER • VISAKHAPATNAM
+                </div>
+                <h1 className="lp-hero-heading" style={{color: '#FFFFFF'}}>
+                  {carouselLoaded ? 'BESPOKE BRIDAL & SILK ATELIER' : 'LOADING ATELIER SHOWCASE...'}
+                </h1>
+                <p className="lp-hero-sub" style={{color: '#D4D4D4'}}>
+                  Hand-laid Maggam embroidery, temple silk silhouettes, and precision custom stitching delivered across India.
+                </p>
+                <div style={{display: 'flex', gap: '0.85rem', justifyContent: 'center', flexWrap: 'wrap'}}>
+                  <Link
+                    to="/catalogue"
+                    className="lp-hero-cta"
+                    style={{backgroundColor: '#FFFFFF', color: '#111111'}}
+                  >
+                    EXPLORE DESIGNS
+                  </Link>
+                  <Link
+                    to="/studio"
+                    className="lp-hero-cta"
+                    style={{backgroundColor: 'transparent', color: '#FFFFFF', border: '1px solid #C59B27'}}
+                  >
+                    OPEN CUSTOM STUDIO
                   </Link>
                 </div>
               </div>
             </div>
-          ))}
-        </div>
-      </section>
-
-      {/* HOW IT WORKS */}
-      <section className="section" style={{background: 'var(--bg-surface-elevated)'}}>
-        <div className="container" style={{textAlign: 'center'}}>
-          <h2 className="section-title">How It <span>Works</span></h2>
-          <p style={{color: 'var(--text-muted)', maxWidth: '600px', margin: '-1rem auto 3rem auto'}}>
-            Getting a bespoke designer blouse stitched has never been simpler.
-          </p>
-
-          <div className="grid-3" style={{gap: '2rem'}}>
-            <div className="card" style={{padding: '2.5rem 1.5rem', textAlign: 'center'}}>
-              <div style={{display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '70px', height: '70px', borderRadius: '50%', background: 'rgba(155, 35, 53, 0.08)', color: 'var(--primary-color)', marginBottom: '1.25rem'}}>
-                <DressIcon size={36} color="var(--primary-color)" />
-              </div>
-              <h3 style={{fontSize: '1.25rem', marginBottom: '0.75rem'}}>1. Choose or Design</h3>
-              <p style={{color: 'var(--text-muted)', fontSize: '0.95rem', lineHeight: 1.6}}>
-                Browse our curated gallery or customize your own neckline, back strings, and sleeves in our Custom Studio.
-              </p>
-            </div>
-            <div className="card" style={{padding: '2.5rem 1.5rem', textAlign: 'center'}}>
-              <div style={{display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '70px', height: '70px', borderRadius: '50%', background: 'rgba(155, 35, 53, 0.08)', color: 'var(--primary-color)', marginBottom: '1.25rem'}}>
-                <TapeMeasureIcon size={36} color="var(--primary-color)" />
-              </div>
-              <h3 style={{fontSize: '1.25rem', marginBottom: '0.75rem'}}>2. Share Measurements</h3>
-              <p style={{color: 'var(--text-muted)', fontSize: '0.95rem', lineHeight: 1.6}}>
-                Enter your measurements with our step-by-step guide or send an existing favorite sample blouse for reference.
-              </p>
-            </div>
-            <div className="card" style={{padding: '2.5rem 1.5rem', textAlign: 'center'}}>
-              <div style={{display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '70px', height: '70px', borderRadius: '50%', background: 'rgba(155, 35, 53, 0.08)', color: 'var(--primary-color)', marginBottom: '1.25rem'}}>
-                <TruckIcon size={36} color="var(--primary-color)" />
-              </div>
-              <h3 style={{fontSize: '1.25rem', marginBottom: '0.75rem'}}>3. Doorstep Delivery</h3>
-              <p style={{color: 'var(--text-muted)', fontSize: '0.95rem', lineHeight: 1.6}}>
-                Our master tailors handcraft your blouse with premium double lining and deliver the immaculate fit to your door.
-              </p>
-            </div>
           </div>
-        </div>
+        )}
       </section>
 
-      {/* INTERACTIVE FABRIC CALCULATOR SECTION */}
-      <section className="section container" style={{maxWidth: '850px'}}>
-        <div style={{textAlign: 'center', marginBottom: '2.5rem'}}>
-          <span style={{fontSize: '0.8rem', textTransform: 'uppercase', color: 'var(--primary-color)', fontWeight: 700, letterSpacing: '1px'}}>Smart Fitting Assistant</span>
-          <h2 className="section-title" style={{marginTop: '0.25rem', marginBottom: '0.5rem'}}>Fabric Requirement <span>Calculator</span></h2>
-          <p style={{color: 'var(--text-muted)'}}>Wondering how many meters of saree fabric to cut for your tailor? Select your sizing below.</p>
-        </div>
+      {/* 2. WHAT SERVICES WE ARE PROVIDING */}
+      <section style={{padding: '4rem 0', backgroundColor: '#F7F7F7', borderBottom: '1px solid #EAEAEA'}}>
+        <div className="container">
+          <div style={{textAlign: 'center', marginBottom: '2.5rem'}}>
+            <div style={{fontSize: '0.7rem', letterSpacing: '0.18em', textTransform: 'uppercase', color: '#C59B27', fontWeight: 700, marginBottom: '0.4rem'}}>
+              WHAT WE PROVIDE
+            </div>
+            <h2 className="lp-section-title-center" style={{margin: 0}}>
+              BESPOKE ATELIER SERVICES
+            </h2>
+          </div>
 
-        <div className="card" style={{padding: '2.5rem', background: '#fff', border: '1px solid var(--border-color)'}}>
-          <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2rem', flexWrap: 'wrap'}}>
-            <div>
-              <label htmlFor="home-calc-bust" style={{display: 'block', fontWeight: 600, marginBottom: '0.5rem', fontSize: '0.95rem'}}>
-                Your Bust Size (Inches)
-              </label>
-              <select 
-                id="home-calc-bust"
-                name="calcBust"
-                value={calcBust} 
-                onChange={e => setCalcBust(e.target.value)}
-                style={{width: '100%', padding: '0.75rem', border: '1px solid var(--border-color)', borderRadius: '6px', fontSize: '1rem'}}
+          <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '1.25rem'}}>
+            {services.map((srv) => (
+              <div
+                key={srv.num}
+                style={{
+                  backgroundColor: '#FFFFFF',
+                  border: '1px solid #E5E5E5',
+                  padding: '2rem 1.65rem',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'space-between',
+                  transition: 'border-color 0.2s ease'
+                }}
               >
-                <option value="32">32 inches (XS)</option>
-                <option value="34">34 inches (S)</option>
-                <option value="36">36 inches (M)</option>
-                <option value="38">38 inches (L)</option>
-                <option value="40">40 inches (XL)</option>
-                <option value="42">42 inches (XXL)</option>
-                <option value="44">44+ inches (Plus)</option>
-              </select>
-            </div>
-
-            <div>
-              <label htmlFor="home-calc-sleeve" style={{display: 'block', fontWeight: 600, marginBottom: '0.5rem', fontSize: '0.95rem'}}>
-                Desired Sleeve Length
-              </label>
-              <select 
-                id="home-calc-sleeve"
-                name="calcSleeve"
-                value={calcSleeve} 
-                onChange={e => setCalcSleeve(e.target.value)}
-                style={{width: '100%', padding: '0.75rem', border: '1px solid var(--border-color)', borderRadius: '6px', fontSize: '1rem'}}
-              >
-                <option value="sleeveless">Sleeveless</option>
-                <option value="short">Short Sleeves (4 - 6 inches)</option>
-                <option value="elbow">Elbow Length (10 - 12 inches)</option>
-                <option value="full">Full Sleeves (18 - 22 inches)</option>
-              </select>
-            </div>
-          </div>
-
-          <div style={{marginTop: '2rem', padding: '1.5rem', background: '#F0FDF4', border: '1px solid #BBF7D0', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem'}}>
-            <div>
-              <div style={{fontSize: '0.85rem', color: '#166534', fontWeight: 600}}>RECOMMENDED UNSTITCHED FABRIC:</div>
-              <div style={{fontSize: '1.75rem', fontWeight: 800, color: '#15803D', marginTop: '0.25rem'}}>
-                {getFabricRecommendation()}
-              </div>
-              <div style={{fontSize: '0.8rem', color: '#166534', marginTop: '0.2rem'}}>
-                Standard 44" width fabric. Pre-washed pure cotton lining will be supplied by us.
-              </div>
-            </div>
-            <Link to="/studio" className="btn btn-primary" style={{padding: '0.75rem 1.5rem', fontSize: '0.95rem', textDecoration: 'none'}}>
-              Customize in Studio →
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* REVIEWS */}
-      <section className="section" style={{background: 'var(--bg-surface-elevated)'}}>
-        <div className="container" style={{maxWidth: '800px', textAlign: 'center'}}>
-          <h2 className="section-title">Customer <span>Reviews</span></h2>
-          <div className="card" style={{padding: '3.5rem 2rem', marginTop: '1.5rem', boxShadow: '0 4px 20px rgba(0,0,0,0.04)'}}>
-            <div style={{display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '64px', height: '64px', borderRadius: '50%', background: 'rgba(212, 175, 55, 0.15)', color: '#D4AF37', marginBottom: '1.25rem'}}>
-              <SparklesIcon size={32} color="#D4AF37" />
-            </div>
-            <h3 style={{fontSize: '1.5rem', fontWeight: 700, marginBottom: '0.75rem', color: 'var(--text-main)'}}>
-              This feature is coming soon ..!!!
-            </h3>
-            <p style={{color: 'var(--text-muted)', fontSize: '1rem', maxWidth: '520px', margin: '0 auto', lineHeight: '1.6'}}>
-              We are currently gathering verified reviews and photos from our boutique clients. Customer reviews, ratings, and bridal testimonials will be available here soon!
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* FAQ SECTION */}
-      <section className="section container" style={{maxWidth: '850px'}}>
-        <div style={{textAlign: 'center', marginBottom: '2.5rem'}}>
-          <h2 className="section-title">Frequently Asked <span>Questions</span></h2>
-          <p style={{color: 'var(--text-muted)'}}>Everything you need to know about our boutique tailoring and delivery.</p>
-        </div>
-
-        <div style={{display: 'flex', flexDirection: 'column', gap: '1rem'}}>
-          {faqs.map((faq, index) => {
-            const isOpen = openFaq === index;
-            return (
-              <div 
-                key={index} 
-                className="card" 
-                style={{padding: '1.25rem 1.75rem', margin: 0, cursor: 'pointer', transition: 'all 0.2s'}}
-                onClick={() => toggleFaq(index)}
-              >
-                <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
-                  <h4 style={{margin: 0, fontSize: '1.05rem', color: isOpen ? 'var(--primary-color)' : 'var(--text-main)', fontWeight: 600}}>
-                    {faq.q}
-                  </h4>
-                  <span style={{fontSize: '1.3rem', color: 'var(--primary-color)', fontWeight: 'bold', marginLeft: '1rem'}}>
-                    {isOpen ? '−' : '+'}
-                  </span>
-                </div>
-                {isOpen && (
-                  <p style={{marginTop: '1rem', color: 'var(--text-muted)', fontSize: '0.95rem', lineHeight: 1.6, borderTop: '1px solid var(--border-color)', paddingTop: '0.75rem', marginBottom: 0}}>
-                    {faq.a}
+                <div>
+                  <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem'}}>
+                    <span style={{fontFamily: 'var(--font-serif)', fontSize: '1.25rem', fontStyle: 'italic', color: '#C59B27', fontWeight: 600}}>
+                      {srv.num}
+                    </span>
+                    {srv.icon}
+                  </div>
+                  <h3 style={{fontFamily: 'var(--font-serif)', fontSize: '1.35rem', fontWeight: 600, color: '#111111', marginBottom: '0.6rem'}}>
+                    {srv.title}
+                  </h3>
+                  <p style={{fontSize: '0.88rem', color: '#666666', lineHeight: 1.65, margin: '0 0 1.5rem 0'}}>
+                    {srv.desc}
                   </p>
-                )}
+                </div>
+
+                <Link
+                  to={srv.link}
+                  style={{
+                    fontSize: '0.72rem',
+                    fontWeight: 600,
+                    letterSpacing: '0.14em',
+                    textTransform: 'uppercase',
+                    color: '#111111',
+                    borderBottom: '1px solid #111111',
+                    paddingBottom: '3px',
+                    alignSelf: 'flex-start'
+                  }}
+                >
+                  {srv.cta} →
+                </Link>
               </div>
-            );
-          })}
+            ))}
+          </div>
         </div>
       </section>
 
-      {/* BOTTOM CTA */}
-      <section style={{background: 'var(--primary-color)', color: 'white', padding: '4.5rem 1rem', textAlign: 'center'}}>
-        <div className="container" style={{maxWidth: '750px'}}>
-          <h2 style={{fontSize: '2.6rem', fontFamily: 'var(--font-serif)', marginBottom: '1rem', color: 'white'}}>
-            Ready for your flawless fitting?
-          </h2>
-          <p style={{fontSize: '1.1rem', opacity: 0.9, marginBottom: '2.25rem', lineHeight: 1.6}}>
-            Choose from 100+ designer styles in our collection or build your bespoke blouse from scratch in our Custom Studio.
-          </p>
-          <div style={{display: 'flex', gap: '1rem', justifyContent: 'center', flexWrap: 'wrap'}}>
-            <Link to="/catalogue" className="btn btn-secondary" style={{padding: '1rem 2.5rem', fontSize: '1.1rem'}}>
-              Start Custom Order
+      {/* ASSURANCE STRIP ABOVE SIGNATURE DESIGNS */}
+      <section style={{backgroundColor: '#FFFFFF', padding: '2rem 0', borderBottom: '1px solid #EAEAEA'}}>
+        <div className="container" style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '2rem', textAlign: 'center'}}>
+          <div style={{display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.6rem'}}>
+            <TruckIcon size={28} color="#C59B27" />
+            <span style={{fontSize: '0.72rem', letterSpacing: '0.14em', textTransform: 'uppercase', fontWeight: 600, color: '#222222'}}>
+              DOORSTEP FABRIC PICKUP
+            </span>
+          </div>
+          <div style={{display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.6rem'}}>
+            <ShieldCheckIcon size={28} color="#C59B27" />
+            <span style={{fontSize: '0.72rem', letterSpacing: '0.14em', textTransform: 'uppercase', fontWeight: 600, color: '#222222'}}>
+              ALTERATIONS WITHIN 7 DAYS
+            </span>
+          </div>
+          <div style={{display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.6rem'}}>
+            <ScissorsIcon size={28} color="#C59B27" />
+            <span style={{fontSize: '0.72rem', letterSpacing: '0.14em', textTransform: 'uppercase', fontWeight: 600, color: '#222222'}}>
+              SAMPLE BLOUSE FIT CLONING
+            </span>
+          </div>
+        </div>
+      </section>
+
+      {/* 3. DESIGNS SHOWCASE (EXACT LOUIS PHILIPPE 2:3 SHARP CARDS) */}
+      <section style={{padding: '4.25rem 0', backgroundColor: '#FFFFFF', borderBottom: '1px solid #EAEAEA'}}>
+        <div className="container">
+          <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: '1rem', marginBottom: '2rem'}}>
+            <div>
+              <div style={{fontSize: '0.7rem', letterSpacing: '0.18em', textTransform: 'uppercase', color: '#C59B27', fontWeight: 700, marginBottom: '0.25rem'}}>
+                CURATED COLLECTION
+              </div>
+              <h2 style={{fontFamily: 'var(--font-serif)', fontSize: '2.25rem', fontWeight: 500, color: '#111111', margin: 0, textTransform: 'uppercase', letterSpacing: '0.03em'}}>
+                Signature Designs
+              </h2>
+            </div>
+            <Link to="/catalogue" style={{fontSize: '0.75rem', letterSpacing: '0.14em', textTransform: 'uppercase', fontWeight: 600, color: '#111111', borderBottom: '1px solid #111111', paddingBottom: '2px'}}>
+              VIEW ALL DESIGNS →
             </Link>
-            <Link to="/studio" className="btn btn-outline" style={{padding: '1rem 2rem', color: 'white', borderColor: 'white', fontSize: '1.1rem', display: 'inline-flex', alignItems: 'center', gap: '0.5rem'}}>
-              <ScissorsIcon size={18} color="#ffffff" />
-              <span>Open Custom Studio</span>
+          </div>
+
+          {!designsLoaded ? (
+            <div style={{textAlign: 'center', padding: '3rem 0', color: '#666666', fontSize: '0.85rem', letterSpacing: '0.14em', textTransform: 'uppercase'}}>
+              Loading Designs From Atelier...
+            </div>
+          ) : displayProducts.length === 0 ? (
+            <div style={{textAlign: 'center', padding: '3rem 1.5rem', backgroundColor: '#F7F7F7', border: '1px solid #EAEAEA', color: '#555555'}}>
+              No designs published yet. Visit our Custom Studio or check back shortly.
+            </div>
+          ) : (
+            <div className="lp-products-grid">
+              {displayProducts.map(item => {
+                const isWished = wishlist.includes(item.id);
+                return (
+                  <div key={item.id} className="lp-product-card">
+                    <div className="lp-product-img-wrap">
+                      <span className="lp-product-tag" style={{backgroundColor: item.badgeBg || '#262626'}}>
+                        {item.badge || 'ATELIER EXCLUSIVE'}
+                      </span>
+                      <button
+                        type="button"
+                        className="lp-product-wishlist-btn"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          toggleWishlist(item.id);
+                        }}
+                        title={user ? (isWished ? 'Remove from Wishlist' : 'Save to Wishlist') : 'Sign in to save'}
+                        aria-label="Toggle wishlist"
+                      >
+                        <HeartIcon size={18} fill={isWished ? '#111111' : 'none'} color="#111111" />
+                      </button>
+                      <Link to={`/design/${item.id}`} style={{display: 'block', width: '100%', height: '100%'}}>
+                        {item.imageUrl ? (
+                          <img src={item.imageUrl} alt={item.name} />
+                        ) : (
+                          <div style={{width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#F3F3F3', color: '#888888', fontSize: '0.8rem'}}>
+                            No Image
+                          </div>
+                        )}
+                      </Link>
+                    </div>
+
+                    <Link to={`/design/${item.id}`} className="lp-product-meta" style={{textDecoration: 'none', color: 'inherit'}}>
+                      <div className="lp-product-cat">{item.category?.name || 'COUTURE BLOUSE'}</div>
+                      <h3 className="lp-product-title">{item.name}</h3>
+                      <div className="lp-product-price-row">
+                        <span className="lp-price-mrp">₹ {item.mrp}</span>
+                        <span className="lp-price-sale">₹ {item.price}</span>
+                        <span className="lp-price-off">{item.off}</span>
+                      </div>
+                      <div className="lp-swatch-row">
+                        <span className="lp-swatch-dot" style={{backgroundColor: item.colorHex}} />
+                        <span style={{fontSize: '0.75rem', color: '#666666'}}>{item.colorName}</span>
+                      </div>
+                    </Link>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* 4. FREQUENTLY ASKED QUESTIONS & CONSULTATION */}
+      <section style={{padding: '4.25rem 0', backgroundColor: '#FFFFFF'}}>
+        <div className="container" style={{maxWidth: '860px'}}>
+          <div style={{textAlign: 'center', marginBottom: '2.5rem'}}>
+            <div style={{fontSize: '0.7rem', letterSpacing: '0.18em', textTransform: 'uppercase', color: '#C59B27', fontWeight: 700, marginBottom: '0.35rem'}}>
+              ATELIER CONCIERGE
+            </div>
+            <h2 className="lp-section-title-center" style={{margin: 0}}>
+              FREQUENTLY ASKED QUESTIONS
+            </h2>
+          </div>
+
+          <div style={{borderTop: '1px solid #E5E5E5', marginBottom: '2.25rem'}}>
+            {faqs.map((faq, index) => {
+              const isOpen = openFaq === index;
+              return (
+                <div 
+                  key={index} 
+                  style={{borderBottom: '1px solid #E5E5E5', padding: '1.25rem 0', cursor: 'pointer'}}
+                  onClick={() => toggleFaq(index)}
+                >
+                  <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem'}}>
+                    <h4 style={{margin: 0, fontFamily: 'var(--font-serif)', fontSize: '1.25rem', color: '#111111', fontWeight: 600}}>
+                      {faq.q}
+                    </h4>
+                    <span style={{fontSize: '1.25rem', color: '#C59B27', fontWeight: 400, flexShrink: 0}}>
+                      {isOpen ? '−' : '+'}
+                    </span>
+                  </div>
+                  {isOpen && (
+                    <p style={{marginTop: '0.75rem', color: '#666666', fontSize: '0.92rem', lineHeight: 1.7, marginBottom: 0}}>
+                      {faq.a}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          <div style={{display: 'flex', justifyContent: 'center', gap: '1rem', flexWrap: 'wrap'}}>
+            <button
+              type="button"
+              onClick={() => setShowConsultModal(true)}
+              className="btn btn-primary"
+              style={{gap: '0.5rem'}}
+            >
+              <PhoneIcon size={15} color="#FFFFFF" />
+              <span>Speak With Our Master Tailor</span>
+            </button>
+            <Link to="/guide" className="btn btn-outline">
+              View Full Measure Guide
             </Link>
           </div>
         </div>
@@ -478,11 +538,11 @@ _Sent via Ammaji Fashions Customer Portal_`;
 
       {/* VOICE CONSULTATION & DESIGN INQUIRY MODAL */}
       {showConsultModal && (
-        <div style={{position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2000, padding: '1rem', overflowY: 'auto'}}>
+        <div style={{position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2000, padding: '1rem', overflowY: 'auto'}}>
           <div className="card" style={{width: '560px', maxWidth: '100%', margin: 'auto', padding: '2rem 2.25rem', maxHeight: '90vh', overflowY: 'auto'}}>
             <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.75rem'}}>
               <h3 style={{margin: 0, fontFamily: 'var(--font-serif)', fontSize: '1.45rem', display: 'flex', alignItems: 'center', gap: '0.5rem'}}>
-                <PhoneIcon size={20} color="var(--primary-color)" />
+                <PhoneIcon size={20} color="#111111" />
                 <span>Book Free Voice Call</span>
               </h3>
               <button onClick={() => setShowConsultModal(false)} style={{background: 'none', border: 'none', fontSize: '1.2rem', cursor: 'pointer', color: 'var(--text-muted)'}}>✕</button>
@@ -524,14 +584,14 @@ _Sent via Ammaji Fashions Customer Portal_`;
                     className="btn btn-outline"
                     style={{padding: '0.65rem'}}
                   >
-                    Done & Close
+                    Done
                   </button>
                 </div>
               </div>
             ) : (
               <form onSubmit={handleBookConsultation}>
                 <p style={{fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '1.25rem', lineHeight: 1.5}}>
-                  Have questions about custom embroidery, stitching turnaround time, fabric meters, or neck styling? Book a complimentary voice call with our senior master artisan. All details will be shared directly with the boutique owner on WhatsApp!
+                  Have questions about custom embroidery, stitching turnaround time, fabric meters, or neck styling? Book a complimentary voice call with our senior master artisan.
                 </p>
 
                 <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginBottom: '1rem'}}>
@@ -546,7 +606,7 @@ _Sent via Ammaji Fashions Customer Portal_`;
                       placeholder="your name"
                       value={consultData.name} 
                       onChange={e => setConsultData({...consultData, name: e.target.value})}
-                      style={{width: '100%', padding: '0.65rem', border: '1px solid var(--border-color)', borderRadius: '4px'}}
+                      className="form-control"
                     />
                   </div>
 
@@ -561,7 +621,7 @@ _Sent via Ammaji Fashions Customer Portal_`;
                       placeholder="9999999999"
                       value={consultData.phone} 
                       onChange={e => setConsultData({...consultData, phone: e.target.value})}
-                      style={{width: '100%', padding: '0.65rem', border: '1px solid var(--border-color)', borderRadius: '4px'}}
+                      className="form-control"
                     />
                   </div>
                 </div>
@@ -574,7 +634,7 @@ _Sent via Ammaji Fashions Customer Portal_`;
                       name="consultTopic"
                       value={consultData.topic} 
                       onChange={e => setConsultData({...consultData, topic: e.target.value})}
-                      style={{width: '100%', padding: '0.65rem', border: '1px solid var(--border-color)', borderRadius: '4px'}}
+                      className="form-control"
                     >
                       <option value="Custom Embroidery & Maggam Work">Custom Embroidery & Maggam Work</option>
                       <option value="Stitching Turnaround Time & Urgent Delivery">Stitching Turnaround & Urgent Delivery</option>
@@ -593,7 +653,7 @@ _Sent via Ammaji Fashions Customer Portal_`;
                       name="consultUrgency"
                       value={consultData.urgency} 
                       onChange={e => setConsultData({...consultData, urgency: e.target.value})}
-                      style={{width: '100%', padding: '0.65rem', border: '1px solid var(--border-color)', borderRadius: '4px'}}
+                      className="form-control"
                     >
                       <option value="Standard (7-10 Days)">Standard (7-10 Days)</option>
                       <option value="Express / Urgent (3-5 Days)">Express / Urgent (3-5 Days)</option>
@@ -612,7 +672,7 @@ _Sent via Ammaji Fashions Customer Portal_`;
                       name="consultDate"
                       value={consultData.date} 
                       onChange={e => setConsultData({...consultData, date: e.target.value})}
-                      style={{width: '100%', padding: '0.65rem', border: '1px solid var(--border-color)', borderRadius: '4px'}}
+                      className="form-control"
                     >
                       <option value="Today (Earliest Available)">Today (Earliest Available)</option>
                       <option value="Tomorrow">Tomorrow</option>
@@ -627,7 +687,7 @@ _Sent via Ammaji Fashions Customer Portal_`;
                       name="consultSlot"
                       value={consultData.slot} 
                       onChange={e => setConsultData({...consultData, slot: e.target.value})}
-                      style={{width: '100%', padding: '0.65rem', border: '1px solid var(--border-color)', borderRadius: '4px'}}
+                      className="form-control"
                     >
                       <option value="Morning (10:00 AM - 12:00 PM)">Morning (10:00 AM - 12:00 PM)</option>
                       <option value="Afternoon (02:00 PM - 04:00 PM)">Afternoon (02:00 PM - 04:00 PM)</option>
@@ -645,19 +705,19 @@ _Sent via Ammaji Fashions Customer Portal_`;
                     id="consult-notes"
                     name="consultNotes"
                     rows="3"
-                    placeholder="e.g. I need custom zardosi embroidery for my sister's wedding next Friday. Can you deliver in 4 days? How many meters of fabric should I buy?..."
+                    placeholder="e.g. I need custom zardosi embroidery for my sister's wedding next Friday..."
                     value={consultData.notes} 
                     onChange={e => setConsultData({...consultData, notes: e.target.value})}
-                    style={{width: '100%', padding: '0.65rem', border: '1px solid var(--border-color)', borderRadius: '4px', resize: 'vertical'}}
+                    className="form-control"
                   />
                 </div>
 
                 <button 
                   type="submit" 
                   className="btn btn-primary" 
-                  style={{width: '100%', padding: '0.85rem', fontSize: '1rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem'}}
+                  style={{width: '100%', padding: '0.95rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem'}}
                 >
-                  <PhoneIcon size={18} /> Confirm & Share with Owner on WhatsApp →
+                  <PhoneIcon size={16} /> Confirm &amp; Share on WhatsApp →
                 </button>
               </form>
             )}
@@ -667,5 +727,4 @@ _Sent via Ammaji Fashions Customer Portal_`;
     </div>
   );
 }
-
 export default Home;

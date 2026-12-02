@@ -12,6 +12,7 @@ import {
   InfoIcon 
 } from '../components/Icons';
 import api from '../services/api';
+import { resolveMediaUrl } from '../utils/designImages';
 
 function Checkout() {
   const { id } = useParams();
@@ -47,7 +48,7 @@ function Checkout() {
           name: data.customDesignName,
           price: data.price,
           description: data.customDesignDetails,
-          imageUrl: 'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&q=80&w=800'
+          imageUrl: resolveMediaUrl('/static/images/design-bridal-maggam.jpg')
         });
         setCustomDraftMissing(false);
       } else {
@@ -93,7 +94,9 @@ function Checkout() {
     }
   }, [user]);
 
+  const [houseNo, setHouseNo] = useState('');
   const [address, setAddress] = useState('');
+  const [pincode, setPincode] = useState('');
   const [pickupAddress, setPickupAddress] = useState('');
   const [differentPickup, setDifferentPickup] = useState(false);
   
@@ -154,8 +157,16 @@ function Checkout() {
     if (!user) {
       navigate('/login?reason=checkout_auth');
     } else {
-      setAddress(user.address || '');
-      setPickupAddress(user.address || '');
+      const savedAddr = user.address || '';
+      const commaIdx = savedAddr.indexOf(',');
+      if (commaIdx > 0 && !houseNo) {
+        setHouseNo(savedAddr.slice(0, commaIdx).trim());
+        setAddress(savedAddr.slice(commaIdx + 1).trim());
+      } else {
+        setAddress(savedAddr);
+      }
+      setPincode(user.pincode || '');
+      setPickupAddress(savedAddr);
     }
   }, [user, navigate]);
 
@@ -196,9 +207,10 @@ function Checkout() {
   };
 
   const buildOrderPayload = () => {
-    let finalAddress = address;
+    const formattedDelivery = `${houseNo.trim()}, ${address.trim()} - PIN: ${pincode.trim()}`;
+    let finalAddress = formattedDelivery;
     if (courierOption === 'BOUTIQUE' && differentPickup && pickupAddress) {
-      finalAddress = `DELIVERY: ${address} | PICKUP: ${pickupAddress}`;
+      finalAddress = `DELIVERY: ${formattedDelivery} | PICKUP: ${pickupAddress.trim()}`;
     }
     let finalInstructions = instructions;
     const selectedAddons = Object.keys(addons).filter(key => addons[key]);
@@ -265,8 +277,20 @@ function Checkout() {
       return;
     }
     
-    if (!address) {
-      setError("Please provide a delivery address.");
+    if (!houseNo.trim()) {
+      setError("Please enter House Number, Flat, or Building.");
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    if (!address.trim()) {
+      setError("Please enter Address (Locality, Street, Landmark).");
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    if (!/^[0-9]{6}$/.test(pincode.trim())) {
+      setError("Please enter a valid 6-digit Pincode.");
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
@@ -630,9 +654,60 @@ function Checkout() {
               </div>
             )}
             
-            <div className="form-group" style={{marginTop: '1rem'}}>
-              <label htmlFor="checkout-delivery-address" className="form-label">{courierOption === 'BOUTIQUE' ? 'Delivery (Drop-off) Address' : 'Delivery Address'}</label>
-              <textarea id="checkout-delivery-address" name="address" autoComplete="street-address" className="form-control" rows="2" value={address} onChange={e => setAddress(e.target.value)} required></textarea>
+            <div style={{marginTop: '1.25rem', display: 'grid', gap: '1rem'}}>
+              <div>
+                <label htmlFor="checkout-house-no" className="form-label">
+                  HOUSE NUMBER, FLAT, BUILDING <span style={{color: 'red'}}>*</span>
+                </label>
+                <input
+                  id="checkout-house-no"
+                  name="houseNo"
+                  type="text"
+                  autoComplete="address-line1"
+                  className="form-control"
+                  value={houseNo}
+                  onChange={e => setHouseNo(e.target.value)}
+                  required
+                  placeholder="e.g. Flat 204, Sri Sai Residency, D.No 45-12-8"
+                />
+              </div>
+
+              <div style={{display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '1rem'}} className="responsive-form-grid">
+                <div>
+                  <label htmlFor="checkout-delivery-address" className="form-label">
+                    ADDRESS (LOCALITY, STREET, LANDMARK) <span style={{color: 'red'}}>*</span>
+                  </label>
+                  <textarea
+                    id="checkout-delivery-address"
+                    name="address"
+                    autoComplete="address-line2"
+                    className="form-control"
+                    rows="2"
+                    value={address}
+                    onChange={e => setAddress(e.target.value)}
+                    required
+                    placeholder="e.g. Main Road, Akkayyapalem, Visakhapatnam"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="checkout-pincode" className="form-label">
+                    PINCODE <span style={{color: 'red'}}>*</span>
+                  </label>
+                  <input
+                    id="checkout-pincode"
+                    name="pincode"
+                    type="text"
+                    autoComplete="postal-code"
+                    className="form-control"
+                    maxLength={6}
+                    value={pincode}
+                    onChange={e => setPincode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    required
+                    placeholder="530016"
+                  />
+                </div>
+              </div>
             </div>
 
             {courierOption === 'BOUTIQUE' && (
@@ -711,359 +786,288 @@ function Checkout() {
         )}
 
         {step === 2 && (
-          <div>
-            <h3 style={{fontSize: '2rem', marginBottom: '1rem', textAlign: 'center'}}>Secure Payment</h3>
-            
-            {/* Payment Choice: 20% Advance vs Full Payment */}
-            <div style={{marginBottom: '2rem'}}>
-              <h4 style={{fontSize: '1.15rem', color: 'var(--primary-color)', marginBottom: '1rem'}}>
-                Select Payment Option
-              </h4>
-              <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1rem'}}>
-                <label htmlFor="checkout-payment-advance" style={{
-                  border: '2px solid',
-                  borderColor: paymentType === 'ADVANCE_20' ? 'var(--primary-color)' : 'var(--border-color)',
-                  padding: '1.25rem',
-                  borderRadius: '8px',
-                  cursor: 'pointer',
-                  backgroundColor: paymentType === 'ADVANCE_20' ? 'var(--bg-surface-elevated)' : 'transparent',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '0.4rem',
-                  transition: 'all 0.2s ease'
-                }}>
-                  <div style={{display: 'flex', alignItems: 'center', gap: '0.6rem'}}>
-                    <input 
-                      id="checkout-payment-advance"
-                      type="radio" 
-                      name="paymentType" 
-                      value="ADVANCE_20" 
-                      checked={paymentType === 'ADVANCE_20'} 
-                      onChange={() => setPaymentType('ADVANCE_20')} 
-                    />
-                    <span style={{fontWeight: 700, fontSize: '1.05rem'}}>20% Advance Booking</span>
-                  </div>
-                  <div style={{fontSize: '1.4rem', fontWeight: 'bold', color: 'var(--primary-color)', marginTop: '0.2rem'}}>
-                    ₹{advance20Amount}
-                  </div>
-                  <p style={{fontSize: '0.85rem', color: 'var(--text-muted)', margin: 0}}>
-                    Pay 20% today to confirm your atelier slot. Remaining balance of ₹{finalPayableAmount - advance20Amount} payable upon dispatch.
-                  </p>
-                </label>
-
-                <label htmlFor="checkout-payment-full" style={{
-                  border: '2px solid',
-                  borderColor: paymentType === 'FULL' ? 'var(--primary-color)' : 'var(--border-color)',
-                  padding: '1.25rem',
-                  borderRadius: '8px',
-                  cursor: 'pointer',
-                  backgroundColor: paymentType === 'FULL' ? 'var(--bg-surface-elevated)' : 'transparent',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '0.4rem',
-                  transition: 'all 0.2s ease'
-                }}>
-                  <div style={{display: 'flex', alignItems: 'center', gap: '0.6rem'}}>
-                    <input 
-                      id="checkout-payment-full"
-                      type="radio" 
-                      name="paymentType" 
-                      value="FULL" 
-                      checked={paymentType === 'FULL'} 
-                      onChange={() => setPaymentType('FULL')} 
-                    />
-                    <span style={{fontWeight: 700, fontSize: '1.05rem'}}>Full Payment (100%)</span>
-                  </div>
-                  <div style={{fontSize: '1.4rem', fontWeight: 'bold', color: 'var(--primary-color)', marginTop: '0.2rem'}}>
-                    ₹{finalPayableAmount}
-                  </div>
-                  <p style={{fontSize: '0.85rem', color: 'var(--text-muted)', margin: 0}}>
-                    Complete full payment upfront. Enjoy zero remaining balance when your blouse is ready.
-                  </p>
-                </label>
+          <div style={{maxWidth: '920px', margin: '0 auto'}}>
+            {/* Minimal Top Navigation Bar */}
+            <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.75rem', paddingBottom: '1rem', borderBottom: '1px solid #EAEAEA', flexWrap: 'wrap', gap: '0.75rem'}}>
+              <button
+                type="button"
+                onClick={() => setStep(1)}
+                style={{background: 'none', border: 'none', color: '#111111', fontSize: '0.82rem', fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', cursor: 'pointer', padding: 0}}
+              >
+                ← Back to Details
+              </button>
+              <h3 style={{fontFamily: 'var(--font-serif)', fontSize: '1.75rem', margin: 0, fontWeight: 600, color: '#111111'}}>
+                Complete Payment
+              </h3>
+              <div style={{fontSize: '0.82rem', fontWeight: 600, color: '#666666', display: 'flex', alignItems: 'center', gap: '0.35rem'}}>
+                <ClockIcon size={14} color="#C59B27" />
+                <span>{Math.floor(timeLeft / 60)}:{(timeLeft % 60).toString().padStart(2, '0')}</span>
               </div>
             </div>
 
-            <div style={{backgroundColor: 'var(--bg-surface-elevated)', padding: '2rem', borderRadius: 'var(--radius-md)', marginBottom: '2rem', border: '1px solid var(--border-color)'}}>
-              <h4 style={{marginBottom: '1rem', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.5rem'}}>Payment Breakdown</h4>
-              <div style={{display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem', color: 'var(--text-muted)'}}>
-                <span>Stitching Charges:</span>
-                <span>₹{design.price}</span>
-              </div>
-              <div style={{display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem', color: 'var(--text-muted)'}}>
-                <span>Courier Charges ({courierOption === 'BOUTIQUE' ? 'Pickup & Drop' : 'Self Courier'}):</span>
-                <span style={{fontStyle: 'italic'}}>Excluded (Bill copy will be shared)</span>
-              </div>
-              
-              {addonsTotal > 0 && (
-                <div style={{display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem', color: 'var(--text-muted)'}}>
-                  <span>Premium Add-ons:</span>
-                  <span>₹{addonsTotal}</span>
-                </div>
-              )}
-              
-              <div style={{display: 'flex', justifyContent: 'space-between', marginTop: '1rem', paddingTop: '1rem', borderTop: '1px solid var(--border-color)', fontWeight: 'bold', fontSize: '1.15rem'}}>
-                <span>Stitching Total (Excl. Courier):</span>
-                <span>₹{finalPayableAmount}</span>
-              </div>
-              
-              <div style={{display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem', marginTop: '1.2rem', fontWeight: 'bold', color: 'var(--primary-color)', fontSize: '1.2rem'}}>
-                <span>Payable Today ({paymentType === 'ADVANCE_20' ? '20% Advance' : '100% Full Payment'}):</span>
-                <span>₹{amountToPayToday}</span>
-              </div>
-              
-              <div style={{display: 'flex', justifyContent: 'space-between', color: 'var(--text-muted)', fontSize: '0.95rem'}}>
-                <span>Remaining Balance (Pay upon completion):</span>
-                <span>₹{remainingAmount}</span>
-              </div>
-            </div>
-
-            <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem'}}>
-              <h4 style={{margin: 0}}>Select Payment Method</h4>
-              <div style={{color: 'var(--error-color)', fontWeight: 'bold', fontSize: '1.2rem', display: 'flex', alignItems: 'center', gap: '0.4rem'}}>
-                <ClockIcon size={18} color="var(--error-color)" /> {Math.floor(timeLeft / 60)}:{(timeLeft % 60).toString().padStart(2, '0')}
-              </div>
-            </div>
-
-            <div style={{display: 'flex', gap: '1rem', marginBottom: '2rem', flexWrap: 'wrap'}}>
-              {[
-                { id: 'UPI_QR', label: 'QR Code (UPI)', icon: <QrCodeIcon size={18} /> },
-                { id: 'Card', label: 'Credit / Debit Card', icon: <CreditCardIcon size={18} /> },
-                { id: 'NetBanking', label: 'Net Banking', icon: <BankIcon size={18} /> }
-              ].map(item => (
-                <label htmlFor={`checkout-pay-method-${item.id}`} key={item.id} style={{
-                  border: '2px solid',
-                  borderColor: paymentMethod === item.id ? 'var(--primary-color)' : 'var(--border-color)',
-                  padding: '0.85rem 1.25rem',
-                  borderRadius: '8px',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.5rem',
-                  flex: '1',
-                  minWidth: '170px',
-                  backgroundColor: paymentMethod === item.id ? 'var(--bg-surface-elevated)' : 'transparent',
-                  fontWeight: paymentMethod === item.id ? 700 : 500,
-                  transition: 'all 0.2s ease'
-                }}>
-                  <input id={`checkout-pay-method-${item.id}`} type="radio" name="paymentMethod" value={item.id} checked={paymentMethod === item.id} onChange={(e) => setPaymentMethod(e.target.value)} />
-                  <span style={{display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.95rem'}}>
-                    {item.icon}
-                    <span>{item.label}</span>
-                  </span>
-                </label>
-              ))}
-            </div>
-
-            {/* Payment Details Form */}
-            <div style={{marginBottom: '2rem'}}>
-              {paymentMethod === 'UPI_QR' ? (() => {
-                const displayVpa = (upiData?.vpa || 'ammajifashions@upi').trim();
-                const displayPayee = (upiData?.payeeName || 'Ammaji Fashions').trim();
-                const safePayee = displayPayee.replace(/[^a-zA-Z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
-                const safeNote = `Order-${order?.orderNumber || 'NEW_ORDER'}`;
-                const upiUri = upiData?.upiString || `upi://pay?pa=${displayVpa}&pn=${encodeURIComponent(safePayee)}&am=${amountToPayToday.toFixed(2)}&cu=INR&tn=${encodeURIComponent(safeNote)}`;
-                const qrImageSrc = upiData?.qrCodeDataUrl || `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(upiUri)}`;
-
-                return (
-                  <div style={{
-                    background: 'var(--bg-surface-elevated)', 
-                    border: '1px solid var(--border-color)', 
-                    borderRadius: '12px', 
-                    padding: '2rem 1.5rem', 
-                    textAlign: 'center'
-                  }}>
-                    <div style={{display: 'inline-block', background: '#FFFFFF', padding: '14px', borderRadius: '12px', boxShadow: '0 4px 15px rgba(0,0,0,0.06)', border: '1px solid #E2E8F0'}}>
-                      <img 
-                        src={qrImageSrc} 
-                        alt="UPI QR Code" 
-                        style={{width: '220px', height: '220px', display: 'block'}} 
-                      />
+            <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: '2rem', alignItems: 'start'}}>
+              {/* Left Column: Clean Method & Input Box */}
+              <div>
+                {/* Minimal Payment Amount Toggle */}
+                <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginBottom: '1.5rem'}}>
+                  <button
+                    type="button"
+                    onClick={() => setPaymentType('ADVANCE_20')}
+                    style={{
+                      padding: '0.9rem 1rem',
+                      textAlign: 'left',
+                      cursor: 'pointer',
+                      border: paymentType === 'ADVANCE_20' ? '1.5px solid #111111' : '1px solid #E5E5E5',
+                      backgroundColor: paymentType === 'ADVANCE_20' ? '#FAF8F3' : '#FFFFFF',
+                      transition: 'all 0.15s ease'
+                    }}
+                  >
+                    <div style={{fontSize: '0.7rem', letterSpacing: '0.12em', textTransform: 'uppercase', fontWeight: 700, color: '#C59B27'}}>
+                      20% Advance
                     </div>
+                    <div style={{fontFamily: 'var(--font-serif)', fontSize: '1.45rem', fontWeight: 700, color: '#111111', marginTop: '0.15rem'}}>
+                      ₹{advance20Amount}
+                    </div>
+                  </button>
 
-                    <div style={{marginTop: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.5rem', alignItems: 'center'}}>
-                      <div style={{fontSize: '0.95rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', justifyContent: 'center'}}>
-                        <span>UPI ID:</span>
-                        <span style={{color: 'var(--primary-color)', fontFamily: 'monospace', fontSize: '1.05rem', background: '#FFF', padding: '3px 10px', borderRadius: '4px', border: '1px solid #DDD'}}>{displayVpa}</span>
-                        <button 
-                          type="button" 
-                          onClick={() => handleCopy(displayVpa, 'UPI ID')} 
-                          style={{border: '1px solid #CBD5E1', background: '#F8FAFC', borderRadius: '4px', padding: '3px 8px', fontSize: '0.8rem', cursor: 'pointer', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px'}}
-                        >
-                          {copiedText === 'UPI ID' ? '✓ Copied!' : <><CopyIcon size={12} /> Copy</>}
-                        </button>
-                      </div>
-                      <div style={{fontSize: '0.85rem', color: 'var(--text-muted)'}}>
-                        Payee: <strong>{displayPayee}</strong>
-                      </div>
+                  <button
+                    type="button"
+                    onClick={() => setPaymentType('FULL')}
+                    style={{
+                      padding: '0.9rem 1rem',
+                      textAlign: 'left',
+                      cursor: 'pointer',
+                      border: paymentType === 'FULL' ? '1.5px solid #111111' : '1px solid #E5E5E5',
+                      backgroundColor: paymentType === 'FULL' ? '#FAF8F3' : '#FFFFFF',
+                      transition: 'all 0.15s ease'
+                    }}
+                  >
+                    <div style={{fontSize: '0.7rem', letterSpacing: '0.12em', textTransform: 'uppercase', fontWeight: 700, color: '#666666'}}>
+                      Full Payment
+                    </div>
+                    <div style={{fontFamily: 'var(--font-serif)', fontSize: '1.45rem', fontWeight: 700, color: '#111111', marginTop: '0.15rem'}}>
+                      ₹{finalPayableAmount}
+                    </div>
+                  </button>
+                </div>
 
-                      <a 
-                        href={upiUri} 
-                        className="btn btn-outline" 
-                        style={{marginTop: '0.25rem', fontSize: '0.85rem', padding: '0.45rem 1rem'}}
+                {/* Minimal Method Tab Strip */}
+                <div style={{display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', borderBottom: '1px solid #E5E5E5', marginBottom: '1.5rem'}}>
+                  {[
+                    { id: 'UPI_QR', label: 'UPI QR', icon: <QrCodeIcon size={15} /> },
+                    { id: 'Card', label: 'Card', icon: <CreditCardIcon size={15} /> },
+                    { id: 'NetBanking', label: 'Net Banking', icon: <BankIcon size={15} /> }
+                  ].map(item => {
+                    const active = paymentMethod === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setPaymentMethod(item.id)}
+                        style={{
+                          padding: '0.8rem 0.5rem',
+                          border: 'none',
+                          borderBottom: active ? '2px solid #111111' : '2px solid transparent',
+                          background: 'transparent',
+                          color: active ? '#111111' : '#777777',
+                          fontWeight: active ? 700 : 500,
+                          fontSize: '0.82rem',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: '0.4rem',
+                          cursor: 'pointer'
+                        }}
                       >
-                        Tap to Pay in Mobile App
-                      </a>
-                    </div>
-                  </div>
-                );
-              })() : paymentMethod === 'Card' ? (
-                <div style={{
-                  background: 'var(--bg-surface-elevated)', 
-                  border: '1px solid var(--border-color)', 
-                  borderRadius: '12px', 
-                  padding: '1.75rem',
-                  textAlign: 'left'
-                }}>
-                  <h4 style={{margin: '0 0 1.25rem 0', color: 'var(--text-main)', fontSize: '1.1rem'}}>Credit / Debit Card</h4>
-                  <div style={{display: 'grid', gap: '1rem'}}>
-                    <div>
-                      <label htmlFor="checkout-card-no" className="form-label" style={{fontSize: '0.85rem', fontWeight: 600}}>Card Number <span style={{color:'red'}}>*</span></label>
-                      <input 
-                        id="checkout-card-no"
-                        name="cardNo"
-                        autoComplete="cc-number"
-                        type="text" 
-                        className="form-control" 
-                        placeholder="1234 5678 9012 3456" 
-                        maxLength={19} 
-                        value={paymentDetails.cardNo} 
-                        onChange={(e) => {
-                          const raw = e.target.value.replace(/\D/g, '').slice(0, 16);
-                          const formatted = raw.replace(/(\d{4})(?=\d)/g, '$1 ').trim();
-                          setPaymentDetails({...paymentDetails, cardNo: formatted});
-                        }} 
-                      />
-                    </div>
-                    <div>
-                      <label htmlFor="checkout-card-name" className="form-label" style={{fontSize: '0.85rem', fontWeight: 600}}>Cardholder Name</label>
-                      <input 
-                        id="checkout-card-name"
-                        name="cardName"
-                        autoComplete="cc-name"
-                        type="text" 
-                        className="form-control" 
-                        placeholder="name on card" 
-                        value={paymentDetails.cardName} 
-                        onChange={(e) => setPaymentDetails({...paymentDetails, cardName: e.target.value})} 
-                      />
-                    </div>
-                    <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem'}}>
-                      <div>
-                        <label htmlFor="checkout-card-expiry" className="form-label" style={{fontSize: '0.85rem', fontWeight: 600}}>Expiry (MM/YY) <span style={{color:'red'}}>*</span></label>
-                        <input 
-                          id="checkout-card-expiry"
-                          name="cardExpiry"
-                          autoComplete="cc-exp"
-                          type="text" 
-                          className="form-control" 
-                          placeholder="MM/YY" 
-                          maxLength={5} 
-                          value={paymentDetails.expiry} 
-                          onChange={(e) => {
-                            let val = e.target.value.replace(/\D/g, '').slice(0, 4);
-                            if (val.length >= 3) val = val.slice(0, 2) + '/' + val.slice(2);
-                            setPaymentDetails({...paymentDetails, expiry: val});
-                          }} 
-                        />
-                      </div>
-                      <div>
-                        <label htmlFor="checkout-card-cvv" className="form-label" style={{fontSize: '0.85rem', fontWeight: 600}}>CVV <span style={{color:'red'}}>*</span></label>
-                        <input 
-                          id="checkout-card-cvv"
-                          name="cardCvv"
-                          autoComplete="cc-csc"
-                          type="password" 
-                          className="form-control" 
-                          placeholder="•••" 
-                          maxLength={3} 
-                          value={paymentDetails.cvv} 
-                          onChange={(e) => {
-                            const val = e.target.value.replace(/\D/g, '').slice(0, 3);
-                            setPaymentDetails({...paymentDetails, cvv: val});
-                          }} 
-                        />
-                      </div>
-                    </div>
-                  </div>
+                        {item.icon}
+                        <span>{item.label}</span>
+                      </button>
+                    );
+                  })}
                 </div>
-              ) : (
-                <div style={{
-                  background: 'var(--bg-surface-elevated)', 
-                  border: '1px solid var(--border-color)', 
-                  borderRadius: '12px', 
-                  padding: '1.75rem',
-                  textAlign: 'left'
-                }}>
-                  <h4 style={{margin: '0 0 1.25rem 0', color: 'var(--text-main)', fontSize: '1.1rem'}}>Net Banking / Bank Transfer</h4>
-                  
-                  <div style={{marginBottom: '1.25rem'}}>
-                    <label htmlFor="checkout-bank" className="form-label" style={{fontSize: '0.85rem', fontWeight: 600}}>Select Your Bank</label>
-                    <select 
-                      id="checkout-bank"
-                      name="bank"
-                      className="form-control" 
-                      value={paymentDetails.bank} 
-                      onChange={(e) => setPaymentDetails({...paymentDetails, bank: e.target.value})}
-                      style={{fontSize: '0.95rem', padding: '0.65rem'}}
-                    >
-                      <option value="State Bank of India">State Bank of India (SBI)</option>
-                      <option value="HDFC Bank">HDFC Bank</option>
-                      <option value="ICICI Bank">ICICI Bank</option>
-                      <option value="Axis Bank">Axis Bank</option>
-                      <option value="Kotak Mahindra Bank">Kotak Mahindra Bank</option>
-                      <option value="Federal Bank">Federal Bank</option>
-                      <option value="Punjab National Bank">Punjab National Bank</option>
-                      <option value="Bank of Baroda">Bank of Baroda</option>
-                    </select>
-                  </div>
 
-                  <p style={{fontSize: '0.85rem', color: 'var(--text-muted)', margin: 0}}>
-                    You will be securely redirected to your bank portal to authorize payment.
-                  </p>
+                {/* Active Method Body */}
+                <div style={{backgroundColor: '#FFFFFF', border: '1px solid #E5E5E5', padding: '1.5rem'}}>
+                  {paymentMethod === 'UPI_QR' ? (() => {
+                    const displayVpa = (upiData?.vpa || 'ammajifashions@upi').trim();
+                    const displayPayee = (upiData?.payeeName || 'Ammaji Fashions').trim();
+                    const safePayee = displayPayee.replace(/[^a-zA-Z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+                    const safeNote = `Order-${order?.orderNumber || 'NEW_ORDER'}`;
+                    const upiUri = upiData?.upiString || `upi://pay?pa=${displayVpa}&pn=${encodeURIComponent(safePayee)}&am=${amountToPayToday.toFixed(2)}&cu=INR&tn=${encodeURIComponent(safeNote)}`;
+                    const qrImageSrc = upiData?.qrCodeDataUrl || `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(upiUri)}`;
+
+                    return (
+                      <div style={{textAlign: 'center'}}>
+                        <div style={{display: 'inline-block', padding: '10px', border: '1px solid #EAEAEA', background: '#FFFFFF', marginBottom: '1rem'}}>
+                          <img src={qrImageSrc} alt="UPI QR Code" style={{width: '190px', height: '190px', display: 'block'}} />
+                        </div>
+                        <div style={{fontSize: '0.88rem', color: '#444444', marginBottom: '0.75rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', flexWrap: 'wrap'}}>
+                          <span style={{fontFamily: 'monospace', fontWeight: 600, background: '#F7F7F7', padding: '4px 10px', border: '1px solid #E5E5E5'}}>
+                            {displayVpa}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleCopy(displayVpa, 'UPI ID')}
+                            style={{border: '1px solid #111111', background: '#FFFFFF', padding: '4px 10px', fontSize: '0.76rem', fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px'}}
+                          >
+                            {copiedText === 'UPI ID' ? '✓ Copied' : <><CopyIcon size={12} /> Copy UPI</>}
+                          </button>
+                        </div>
+                        <a href={upiUri} className="btn btn-outline" style={{fontSize: '0.78rem', padding: '0.55rem 1.25rem'}}>
+                          Open UPI App
+                        </a>
+                      </div>
+                    );
+                  })() : paymentMethod === 'Card' ? (
+                    <div style={{display: 'grid', gap: '1rem'}}>
+                      <div>
+                        <label htmlFor="checkout-card-no" className="form-label">Card Number <span style={{color: 'red'}}>*</span></label>
+                        <input
+                          id="checkout-card-no"
+                          name="cardNo"
+                          autoComplete="cc-number"
+                          type="text"
+                          className="form-control"
+                          placeholder="1234 5678 9012 3456"
+                          maxLength={19}
+                          value={paymentDetails.cardNo}
+                          onChange={(e) => {
+                            const raw = e.target.value.replace(/\D/g, '').slice(0, 16);
+                            const formatted = raw.replace(/(\d{4})(?=\d)/g, '$1 ').trim();
+                            setPaymentDetails({...paymentDetails, cardNo: formatted});
+                          }}
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="checkout-card-name" className="form-label">Cardholder Name</label>
+                        <input
+                          id="checkout-card-name"
+                          name="cardName"
+                          autoComplete="cc-name"
+                          type="text"
+                          className="form-control"
+                          placeholder="Name on card"
+                          value={paymentDetails.cardName}
+                          onChange={(e) => setPaymentDetails({...paymentDetails, cardName: e.target.value})}
+                        />
+                      </div>
+                      <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem'}}>
+                        <div>
+                          <label htmlFor="checkout-card-expiry" className="form-label">Expiry (MM/YY) <span style={{color: 'red'}}>*</span></label>
+                          <input
+                            id="checkout-card-expiry"
+                            name="cardExpiry"
+                            autoComplete="cc-exp"
+                            type="text"
+                            className="form-control"
+                            placeholder="MM/YY"
+                            maxLength={5}
+                            value={paymentDetails.expiry}
+                            onChange={(e) => {
+                              let val = e.target.value.replace(/\D/g, '').slice(0, 4);
+                              if (val.length >= 3) val = val.slice(0, 2) + '/' + val.slice(2);
+                              setPaymentDetails({...paymentDetails, expiry: val});
+                            }}
+                          />
+                        </div>
+                        <div>
+                          <label htmlFor="checkout-card-cvv" className="form-label">CVV <span style={{color: 'red'}}>*</span></label>
+                          <input
+                            id="checkout-card-cvv"
+                            name="cardCvv"
+                            autoComplete="cc-csc"
+                            type="password"
+                            className="form-control"
+                            placeholder="•••"
+                            maxLength={3}
+                            value={paymentDetails.cvv}
+                            onChange={(e) => {
+                              const val = e.target.value.replace(/\D/g, '').slice(0, 3);
+                              setPaymentDetails({...paymentDetails, cvv: val});
+                            }}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div>
+                      <label htmlFor="checkout-bank" className="form-label">Select Bank</label>
+                      <select
+                        id="checkout-bank"
+                        name="bank"
+                        className="form-control"
+                        value={paymentDetails.bank}
+                        onChange={(e) => setPaymentDetails({...paymentDetails, bank: e.target.value})}
+                      >
+                        <option value="State Bank of India">State Bank of India (SBI)</option>
+                        <option value="HDFC Bank">HDFC Bank</option>
+                        <option value="ICICI Bank">ICICI Bank</option>
+                        <option value="Axis Bank">Axis Bank</option>
+                        <option value="Kotak Mahindra Bank">Kotak Mahindra Bank</option>
+                        <option value="Federal Bank">Federal Bank</option>
+                        <option value="Punjab National Bank">Punjab National Bank</option>
+                        <option value="Bank of Baroda">Bank of Baroda</option>
+                      </select>
+                      <p style={{fontSize: '0.82rem', color: '#666666', marginTop: '0.75rem', marginBottom: 0}}>
+                        You will authorize payment safely on your selected bank portal.
+                      </p>
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
-            
-            <div style={{textAlign: 'center', marginTop: '2.5rem'}}>
-              <p style={{marginBottom: '1.25rem', fontSize: '1rem', color: 'var(--text-muted)'}}>
-                Amount to Pay Today: <strong style={{color: 'var(--primary-color)', fontSize: '1.25rem'}}>₹{amountToPayToday}</strong> ({paymentType === 'ADVANCE_20' ? '20% Advance Booking' : 'Full Payment'})
-              </p>
-              <div style={{display: 'flex', gap: '1.25rem', justifyContent: 'center', flexWrap: 'wrap'}}>
-                <button 
+              </div>
+
+              {/* Right Column: Compact Order Summary & Single Primary Pay CTA */}
+              <div style={{backgroundColor: '#F7F7F7', border: '1px solid #E5E5E5', padding: '1.5rem'}}>
+                <div style={{fontSize: '0.7rem', letterSpacing: '0.16em', textTransform: 'uppercase', color: '#C59B27', fontWeight: 700, marginBottom: '0.3rem'}}>
+                  ORDER SUMMARY
+                </div>
+                <h4 style={{fontFamily: 'var(--font-serif)', fontSize: '1.35rem', margin: '0 0 1rem 0', paddingBottom: '0.85rem', borderBottom: '1px solid #E5E5E5'}}>
+                  {design?.name || 'Custom Blouse Stitching'}
+                </h4>
+
+                <div style={{display: 'grid', gap: '0.6rem', fontSize: '0.88rem', color: '#555555', marginBottom: '1rem'}}>
+                  <div style={{display: 'flex', justifyContent: 'space-between'}}>
+                    <span>Stitching Base</span>
+                    <span>₹{designPrice}</span>
+                  </div>
+                  {addonsTotal > 0 && (
+                    <div style={{display: 'flex', justifyContent: 'space-between'}}>
+                      <span>Add-ons</span>
+                      <span>₹{addonsTotal}</span>
+                    </div>
+                  )}
+                  <div style={{display: 'flex', justifyContent: 'space-between'}}>
+                    <span>Remaining Balance</span>
+                    <span>₹{remainingAmount}</span>
+                  </div>
+                </div>
+
+                <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', padding: '0.9rem 0', borderTop: '1px solid #DCDCDC', borderBottom: '1px solid #DCDCDC', marginBottom: '1.25rem'}}>
+                  <span style={{fontWeight: 700, fontSize: '0.9rem', textTransform: 'uppercase', letterSpacing: '0.06em'}}>
+                    Due Today
+                  </span>
+                  <span style={{fontFamily: 'var(--font-serif)', fontSize: '1.75rem', fontWeight: 700, color: '#111111'}}>
+                    ₹{amountToPayToday}
+                  </span>
+                </div>
+
+                <button
                   type="button"
-                  onClick={() => handlePayment(true)} 
-                  className="btn btn-primary" 
-                  style={{
-                    backgroundColor: '#16A34A', 
-                    borderColor: '#16A34A', 
-                    color: '#ffffff', 
-                    padding: '0.95rem 3rem', 
-                    fontSize: '1.1rem', 
-                    fontWeight: 'bold', 
-                    borderRadius: '8px', 
-                    cursor: 'pointer',
-                    boxShadow: '0 4px 14px rgba(22, 163, 74, 0.3)'
-                  }} 
+                  onClick={() => handlePayment(true)}
+                  className="btn btn-primary"
+                  style={{width: '100%', padding: '0.95rem 1.5rem', marginBottom: '0.75rem'}}
                   disabled={loading}
                 >
-                  {loading ? 'Processing Payment...' : `Pay ₹${amountToPayToday}`}
+                  {loading ? 'Processing...' : `Pay ₹${amountToPayToday} Now`}
                 </button>
-                <button 
+
+                <button
                   type="button"
-                  onClick={() => handlePayment(false)} 
-                  className="btn btn-outline" 
-                  style={{
-                    borderColor: 'var(--error-color)', 
-                    color: 'var(--error-color)', 
-                    padding: '0.95rem 2rem', 
-                    fontSize: '1rem', 
-                    borderRadius: '8px',
-                    cursor: 'pointer'
-                  }} 
+                  onClick={() => handlePayment(false)}
+                  style={{width: '100%', background: 'transparent', border: 'none', color: '#777777', fontSize: '0.78rem', textDecoration: 'underline', cursor: 'pointer', padding: '0.35rem'}}
                   disabled={loading}
                 >
-                  Cancel
+                  Cancel Order
                 </button>
               </div>
             </div>
@@ -1096,7 +1100,7 @@ function Checkout() {
                   </div>
                   <div>
                     <p style={{color: 'var(--text-main)', fontWeight: 'bold'}}>Please courier your fabric to us.</p>
-                    <p style={{color: 'var(--text-muted)', marginTop: '0.5rem'}}>Pack your unstitched fabric and courier it to our workshop address. You are responsible for the courier charges to send the material to us. Ensure your Order Number ({order.orderNumber}) is written on the package.</p>
+                    <p style={{color: 'var(--text-muted)', marginTop: '0.5rem'}}>Pack your unstitched fabric and courier it to: <strong>Ammaji Fashions Atelier, Akkayyapalem, Visakhapatnam, Andhra Pradesh — 530016</strong>. Write your Order Number ({order.orderNumber}) clearly on the package.</p>
                   </div>
                 </div>
               )}

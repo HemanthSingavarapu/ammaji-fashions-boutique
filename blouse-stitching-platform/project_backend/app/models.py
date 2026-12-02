@@ -164,3 +164,18 @@ class UserSession(Base):
     lastActive = Column("last_active", DateTime, default=datetime.utcnow)
 
     user = relationship("User", back_populates="sessions")
+
+class CarouselSlide(Base):
+    __tablename__ = "carousel_slides"
+
+    id = Column(Integer, primary_key=True, index=True)
+    eyebrow = Column(String(255), nullable=True)
+    title = Column(String(255), nullable=False)
+    subtitle = Column(Text, nullable=True)
+    ctaText = Column("cta_text", String(100), default="EXPLORE DESIGNS")
+    ctaLink = Column("cta_link", String(255), default="/catalogue")
+    imageUrl = Column("image_url", Text, nullable=False)
+    displayOrder = Column("display_order", Integer, default=0)
+    active = Column(Boolean, default=True)
+    createdAt = Column("created_at", DateTime, default=datetime.utcnow)
+    updatedAt = Column("updated_at", DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)

@@ -13,6 +13,7 @@ import {
   MapPinIcon 
 } from '../components/Icons';
 import api from '../services/api';
+import { resolveMediaUrl } from '../utils/designImages';
 
 function DesignDetails() {
   const { id } = useParams();
@@ -31,24 +32,24 @@ function DesignDetails() {
   useEffect(() => {
     api.get(`/designs/${id}`)
       .then(res => {
+        const resolvedImg = resolveMediaUrl(res.data.imageUrl);
         const item = {
           ...res.data,
+          imageUrl: resolvedImg,
           category: res.data.category?.name || 'Designer'
         };
         setDesign(item);
-        setSelectedImage(item.imageUrl || 'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&q=80&w=800');
+        setSelectedImage(resolvedImg);
       })
       .catch(() => {
-        const fallback = {
+        setDesign({
           id: id,
-          name: `Bespoke Designer Blouse`,
-          price: 1800,
-          category: 'Artisanal',
-          description: 'A bespoke artisanal blouse tailored with precision embroidery, handcrafted neck finishing, and customized princess cut.',
-          imageUrl: 'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&q=80&w=800'
-        };
-        setDesign(fallback);
-        setSelectedImage(fallback.imageUrl);
+          name: `Design Unavailable`,
+          price: 0,
+          category: 'Atelier',
+          description: 'Could not load design details from the backend.',
+          imageUrl: ''
+        });
       });
 
     if (user) {
@@ -189,11 +190,11 @@ function DesignDetails() {
                   style={{
                     padding: 0,
                     border: selectedImage === img ? '2px solid var(--primary-color)' : '1px solid var(--border-color)',
-                    borderRadius: '8px',
+                    borderRadius: '2px',
                     overflow: 'hidden',
                     cursor: 'pointer',
                     background: 'none',
-                    opacity: selectedImage === img ? 1 : 0.6,
+                    opacity: selectedImage === img ? 1 : 0.65,
                     transition: 'all 0.2s ease'
                   }}
                 >

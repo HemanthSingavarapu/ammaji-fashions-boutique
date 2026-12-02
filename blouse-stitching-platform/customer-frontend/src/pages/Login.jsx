@@ -156,9 +156,60 @@ function Login() {
   );
 
   return (
-    <div className="container section" style={{maxWidth: '500px'}}>
-      <div className="card" style={{padding: '3rem'}}>
-        <h2 className="section-title">Login</h2>
+    <div style={{backgroundColor: '#FAF9F6', minHeight: '78vh', padding: '3.5rem 1rem', display: 'flex', alignItems: 'center'}}>
+      <div
+        className="container"
+        style={{
+          maxWidth: '920px',
+          padding: 0,
+          backgroundColor: '#FFFFFF',
+          border: '1px solid #E5E5E5',
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+          boxShadow: '0 14px 36px rgba(17, 17, 17, 0.06)'
+        }}
+      >
+        {/* Editorial Luxury Atelier Left Panel */}
+        <div
+          style={{
+            backgroundColor: '#141210',
+            color: '#FFFFFF',
+            padding: '3rem 2.5rem',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+            borderRight: '1px solid #26231E'
+          }}
+        >
+          <div>
+            <div style={{fontSize: '0.68rem', letterSpacing: '0.2em', textTransform: 'uppercase', color: '#C59B27', fontWeight: 700, marginBottom: '0.75rem'}}>
+              AMMAJI ATELIER • VISAKHAPATNAM
+            </div>
+            <h2 style={{fontFamily: 'var(--font-serif)', fontSize: '2.35rem', fontWeight: 500, color: '#FFFFFF', lineHeight: 1.12, marginBottom: '1rem'}}>
+              Welcome Back to Couture Fitting
+            </h2>
+            <p style={{fontSize: '0.9rem', color: '#C7C2BA', lineHeight: 1.65, margin: 0}}>
+              Access your saved body measurements, review custom neckline orders, and track doorstep fabric pickup in real time.
+            </p>
+          </div>
+
+          <div style={{marginTop: '2.5rem', paddingTop: '1.5rem', borderTop: '1px solid #2A2622', display: 'grid', gap: '0.65rem', fontSize: '0.82rem', color: '#E5E0D8'}}>
+            <div><span style={{color: '#C59B27', marginRight: '0.5rem'}}>◆</span> Doorstep Fabric Valet Across India</div>
+            <div><span style={{color: '#C59B27', marginRight: '0.5rem'}}>◆</span> Complimentary 7-Day Fit Alterations</div>
+            <div><span style={{color: '#C59B27', marginRight: '0.5rem'}}>◆</span> Saved Custom Measurement Profiles</div>
+          </div>
+        </div>
+
+        {/* Clean Minimal Login Form Right Panel */}
+        <div style={{padding: '3rem 2.5rem'}}>
+          <div style={{marginBottom: '1.75rem'}}>
+            <div style={{fontSize: '0.68rem', letterSpacing: '0.18em', textTransform: 'uppercase', color: '#C59B27', fontWeight: 700, marginBottom: '0.25rem'}}>
+              CLIENT SIGN IN
+            </div>
+            <h3 style={{fontFamily: 'var(--font-serif)', fontSize: '1.85rem', fontWeight: 600, color: '#111111', margin: 0}}>
+              Login to Your Account
+            </h3>
+          </div>
 
         {/* Remote Session Ended / Terminated Notification */}
         {sessionTerminatedNotice && (
@@ -316,7 +367,7 @@ function Login() {
               className={`form-control ${formErrors.email ? 'input-error' : ''}`} 
               name="email" 
               autoComplete="username"
-              placeholder="xyz@gmail.com or 999999999"
+              placeholder="you@example.com or 10-digit mobile"
               value={formData.email} 
               onChange={handleChange} 
               required 
@@ -333,7 +384,7 @@ function Login() {
                 className={`form-control ${formErrors.password ? 'input-error' : ''}`} 
                 name="password" 
                 autoComplete="current-password"
-                placeholder="password"
+                placeholder="Enter password"
                 value={formData.password} 
                 onChange={handleChange} 
                 required 
@@ -369,14 +420,18 @@ function Login() {
             </Link>
           </div>
           
-          <button type="submit" className="btn btn-primary" style={{width: '100%', marginTop: '0.5rem', padding: '1rem'}} disabled={loading}>
-            {loading ? 'Logging in...' : 'Login'}
+          <button type="submit" className="btn btn-primary" style={{width: '100%', marginTop: '0.5rem', padding: '0.95rem'}} disabled={loading}>
+            {loading ? 'Signing In...' : 'Sign In'}
           </button>
         </form>
         
-        <p style={{textAlign: 'center', marginTop: '1.5rem', color: 'var(--text-muted)'}}>
-          Don't have an account? <Link to="/register" style={{color: 'var(--primary-color)'}}>Register here</Link>
-        </p>
+        <div style={{textAlign: 'center', marginTop: '1.75rem', paddingTop: '1.25rem', borderTop: '1px solid #EFEFEF', color: '#666666', fontSize: '0.88rem'}}>
+          New to Ammaji Fashions?{' '}
+          <Link to="/register" style={{color: '#111111', fontWeight: 600, textDecoration: 'underline'}}>
+            Create an Account
+          </Link>
+        </div>
+        </div>
       </div>
     </div>
   );

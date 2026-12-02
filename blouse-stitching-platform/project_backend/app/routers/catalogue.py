@@ -42,3 +42,12 @@ def get_design(id: int, db: Session = Depends(get_db)):
     if not design:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Design not found")
     return design
+
+@router.get("/carousel", response_model=List[schemas.CarouselSlideResponse])
+def get_carousel_slides(db: Session = Depends(get_db)):
+    return (
+        db.query(models.CarouselSlide)
+        .filter(models.CarouselSlide.active == True)
+        .order_by(models.CarouselSlide.displayOrder.asc(), models.CarouselSlide.id.asc())
+        .all()
+    )

@@ -174,14 +174,14 @@ function CustomStudio() {
       </div>
 
       <div style={{textAlign: 'center', marginBottom: '3rem'}}>
-        <span style={{fontSize: '0.85rem', textTransform: 'uppercase', color: 'var(--primary-color)', fontWeight: 700, letterSpacing: '1.5px'}}>
-          Bespoke Atelier Configurator
-        </span>
-        <h1 style={{fontSize: '3rem', margin: '0.5rem 0 1rem 0', fontFamily: 'var(--font-serif)'}}>
-          Design Your <span>Dream Blouse</span>
+        <div className="atelier-kicker" style={{justifyContent: 'center', marginBottom: '0.65rem'}}>
+          Bespoke Pattern &amp; Fabric Draft
+        </div>
+        <h1 style={{fontSize: 'clamp(2.2rem, 4vw, 3.1rem)', margin: '0.25rem 0 0.85rem 0', fontFamily: 'var(--font-serif)', fontWeight: 500}}>
+          The Custom <em style={{color: 'var(--primary-color)'}}>Blouse Studio</em>
         </h1>
-        <p style={{color: 'var(--text-muted)', maxWidth: '650px', margin: '0 auto', fontSize: '1.05rem'}}>
-          Configure your neckline, back pattern, sleeves, and artisan details. Our master tailors will handcraft your design to perfection.
+        <p style={{color: 'var(--text-muted)', maxWidth: '620px', margin: '0 auto', fontSize: '0.98rem'}}>
+          Configure your neckline, back ties, sleeve proportions, and saree fabric—drafted individually to your body measurements.
         </p>
       </div>
 

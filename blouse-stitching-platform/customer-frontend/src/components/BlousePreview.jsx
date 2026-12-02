@@ -287,11 +287,11 @@ function BlousePreview({
 
   return (
     <div style={{
-      background: 'linear-gradient(145deg, #FFFFFF 0%, #F9FAFB 100%)',
-      borderRadius: '16px',
-      border: '1px solid #E5E7EB',
+      background: 'var(--bg-surface)',
+      borderRadius: '3px',
+      border: '1px solid var(--border-color)',
       padding: '1.5rem',
-      boxShadow: '0 4px 20px rgba(0, 0, 0, 0.05)',
+      boxShadow: 'var(--shadow-sm)',
       marginBottom: '1.75rem'
     }}>
       {/* Header with View Switcher */}
@@ -304,62 +304,56 @@ function BlousePreview({
         gap: '0.75rem'
       }}>
         <div style={{display: 'flex', alignItems: 'center', gap: '0.5rem'}}>
-          <span style={{
-            display: 'inline-block',
-            width: '8px',
-            height: '8px',
-            borderRadius: '50%',
-            backgroundColor: '#10B981',
-            boxShadow: '0 0 8px #10B981'
-          }}></span>
-          <span style={{fontSize: '0.85rem', fontWeight: 700, color: '#374151', textTransform: 'uppercase', letterSpacing: '0.05em'}}>
-            Interactive Visualizer
+          <span style={{fontSize: '0.72rem', fontWeight: 600, color: 'var(--primary-color)', textTransform: 'uppercase', letterSpacing: '0.16em'}}>
+            Atelier Pattern Draft
           </span>
         </div>
 
-        {/* View Switcher Pills */}
+        {/* View Switcher Tabs */}
         <div style={{
           display: 'inline-flex',
-          background: '#F3F4F6',
-          borderRadius: '24px',
-          padding: '3px',
-          border: '1px solid #E5E7EB'
+          background: 'var(--bg-surface-elevated)',
+          borderRadius: '2px',
+          padding: '2px',
+          border: '1px solid var(--border-color)'
         }}>
           <button
             type="button"
             onClick={() => setView('front')}
             style={{
               padding: '0.35rem 0.9rem',
-              borderRadius: '20px',
+              borderRadius: '2px',
               border: 'none',
-              fontSize: '0.82rem',
+              fontSize: '0.72rem',
+              letterSpacing: '0.1em',
+              textTransform: 'uppercase',
               fontWeight: 600,
               cursor: 'pointer',
               transition: 'all 0.2s',
-              background: currentView === 'front' ? '#9B2335' : 'transparent',
-              color: currentView === 'front' ? '#fff' : '#4B5563',
-              boxShadow: currentView === 'front' ? '0 2px 6px rgba(155, 35, 53, 0.3)' : 'none'
+              background: currentView === 'front' ? 'var(--primary-color)' : 'transparent',
+              color: currentView === 'front' ? '#FFFDF9' : 'var(--text-muted)'
             }}
           >
-            👗 Front View
+            Front View
           </button>
           <button
             type="button"
             onClick={() => setView('back')}
             style={{
               padding: '0.35rem 0.9rem',
-              borderRadius: '20px',
+              borderRadius: '2px',
               border: 'none',
-              fontSize: '0.82rem',
+              fontSize: '0.72rem',
+              letterSpacing: '0.1em',
+              textTransform: 'uppercase',
               fontWeight: 600,
               cursor: 'pointer',
               transition: 'all 0.2s',
-              background: currentView === 'back' ? '#9B2335' : 'transparent',
-              color: currentView === 'back' ? '#fff' : '#4B5563',
-              boxShadow: currentView === 'back' ? '0 2px 6px rgba(155, 35, 53, 0.3)' : 'none'
+              background: currentView === 'back' ? 'var(--primary-color)' : 'transparent',
+              color: currentView === 'back' ? '#FFFDF9' : 'var(--text-muted)'
             }}
           >
-            🎀 Back View
+            Back View
           </button>
         </div>
       </div>

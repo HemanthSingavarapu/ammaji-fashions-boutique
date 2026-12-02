@@ -9,6 +9,7 @@ function AdminLayout() {
     { path: '/orders', label: 'Orders', icon: '🛍️' },
     { path: '/categories', label: 'Categories', icon: '📁' },
     { path: '/designs', label: 'Designs', icon: '✨' },
+    { path: '/carousel', label: 'Hero Carousel', icon: '🖼️' },
     { path: '/customers', label: 'Customers', icon: '👥' },
     { path: '/settings', label: 'Settings', icon: '⚙️' },
   ];
@@ -83,7 +84,7 @@ function AdminLayout() {
 
           <div style={{display: 'flex', alignItems: 'center', gap: '1.25rem'}}>
             <a 
-              href={typeof window !== 'undefined' && window.location.origin.includes('localhost') ? 'http://localhost:5180' : 'https://ammaji-fashions.vercel.app'} 
+              href={typeof window !== 'undefined' && (window.location.origin.includes('localhost') || window.location.origin.includes('127.0.0.1')) ? 'http://127.0.0.1:5180' : 'https://ammaji-fashions.vercel.app'} 
               target="_blank" 
               rel="noreferrer" 
               className="btn btn-outline" 

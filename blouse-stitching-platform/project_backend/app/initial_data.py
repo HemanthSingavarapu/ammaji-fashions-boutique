@@ -73,7 +73,7 @@ def seed_database(db: Session):
             name="Bridal Heavy Maggam Work",
             price=3500.0,
             categoryId=bridal.id,
-            imageUrl="https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&q=80&w=800",
+            imageUrl="/static/images/design-bridal-maggam.jpg",
             description="Exquisite heavy maggam work blouse with intricate gold zardosi embroidery and bridal stone detailing.",
             featured=True,
             active=True
@@ -82,7 +82,7 @@ def seed_database(db: Session):
             name="Temple Silk Embroidery",
             price=1800.0,
             categoryId=traditional.id,
-            imageUrl="https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&q=80&w=800",
+            imageUrl="/static/images/design-temple-silk.jpg",
             description="Classic temple jewelry inspired silk blouse with pure gold zari piping and elbow sleeves.",
             featured=True,
             active=True
@@ -91,11 +91,35 @@ def seed_database(db: Session):
             name="Contemporary Minimalist",
             price=1200.0,
             categoryId=designer.id,
-            imageUrl="https://images.unsplash.com/photo-1550617931-e17a7b70dce2?auto=format&fit=crop&q=80&w=800",
+            imageUrl="/static/images/design-sweetheart-back.jpg",
             description="Modern sweetheart backless blouse with contrast handcrafted latkans and lightweight silk lining.",
             featured=True,
             active=True
         )
-        db.add_all([d1, d2, d3])
+        d4 = models.Design(
+            name="Royal Velvet Queen Anne Collar",
+            price=2650.0,
+            categoryId=bridal.id,
+            imageUrl="/static/images/design-velvet-queen.jpg",
+            description="Sumptuous midnight velvet blouse crafted with an architectural Queen Anne neckline and zari cuffs.",
+            featured=True,
+            active=True
+        )
+        db.add_all([d1, d2, d3, d4])
         db.commit()
         print("Default designs seeded successfully!")
+
+    # Clean up legacy initial seed image URLs (cupcake/broken Unsplash IDs) once without touching custom uploads
+    legacy_map = [
+        ("1550617931", "/static/images/design-sweetheart-back.jpg"),
+        ("1610030469983", "/static/images/design-bridal-maggam.jpg"),
+        ("1583391733956", "/static/images/design-temple-silk.jpg"),
+    ]
+    updated_legacy = False
+    for fragment, replacement_path in legacy_map:
+        rows = db.query(models.Design).filter(models.Design.imageUrl.contains(fragment)).all()
+        for row in rows:
+            row.imageUrl = replacement_path
+            updated_legacy = True
+    if updated_legacy:
+        db.commit()

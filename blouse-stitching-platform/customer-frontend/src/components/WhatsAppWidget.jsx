@@ -9,26 +9,27 @@ export default function WhatsAppWidget() {
       rel="noopener noreferrer"
       style={{
         position: 'fixed',
-        bottom: '30px',
-        right: '30px',
-        backgroundColor: '#25D366',
-        color: 'white',
-        width: '60px',
-        height: '60px',
+        bottom: '26px',
+        right: '26px',
+        backgroundColor: '#111111',
+        border: '1.5px solid #C59B27',
+        color: '#D4AF37',
+        width: '54px',
+        height: '54px',
         borderRadius: '50%',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        boxShadow: '0 4px 10px rgba(0,0,0,0.3)',
+        boxShadow: '0 6px 20px rgba(0,0,0,0.28)',
         zIndex: 1000,
         textDecoration: 'none',
-        transition: 'transform 0.3s ease'
+        transition: 'transform 0.25s ease'
       }}
-      onMouseOver={(e) => e.currentTarget.style.transform = 'scale(1.1)'}
+      onMouseOver={(e) => e.currentTarget.style.transform = 'scale(1.08)'}
       onMouseOut={(e) => e.currentTarget.style.transform = 'scale(1)'}
-      title="Chat with us on WhatsApp"
+      title="Chat with Ammaji Atelier Concierge on WhatsApp"
     >
-      <WhatsAppIcon size={32} color="#ffffff" />
+      <WhatsAppIcon size={26} color="#D4AF37" />
     </a>
   );
 }

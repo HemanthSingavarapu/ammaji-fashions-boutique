@@ -6,7 +6,7 @@ function Register() {
   const navigate = useNavigate();
   
   const [formData, setFormData] = useState({
-    name: '', email: '', password: '', confirmPassword: '', mobile: '', address: '', city: '', state: '', pincode: ''
+    name: '', email: '', password: '', confirmPassword: '', mobile: '', houseNo: '', address: '', city: '', state: '', pincode: ''
   });
   
   const [formErrors, setFormErrors] = useState({});
@@ -30,8 +30,10 @@ function Register() {
       case 'mobile':
         if (!/^[6-9][0-9]{9}$/.test(value)) return "Number should be in 10 digits.";
         return "";
+      case 'houseNo':
+        return !value.trim() ? "House number, flat, or building is required." : "";
       case 'address':
-        return value.length < 5 ? "Please provide a complete address." : "";
+        return value.trim().length < 5 ? "Please enter locality, street, and landmark." : "";
       case 'city':
         return !value ? "City is required." : "";
       case 'pincode':
@@ -92,7 +94,7 @@ function Register() {
         email: formData.email.trim().toLowerCase(),
         password: formData.password,
         mobile: formData.mobile.trim(),
-        address: formData.address.trim(),
+        address: `${formData.houseNo.trim()}, ${formData.address.trim()}`,
         city: formData.city.trim(),
         state: formData.state.trim(),
         pincode: formData.pincode.trim()
@@ -263,9 +265,19 @@ function Register() {
   }
 
   return (
-    <div className="container section" style={{maxWidth: '800px'}}>
-      <div className="card" style={{padding: '3rem'}}>
-        <h2 className="section-title">Create an Account</h2>
+    <div style={{backgroundColor: '#FAF9F6', padding: '3.25rem 1rem'}}>
+      <div className="container" style={{maxWidth: '820px', backgroundColor: '#FFFFFF', border: '1px solid #E5E5E5', padding: '2.75rem 2.5rem', boxShadow: '0 14px 36px rgba(17, 17, 17, 0.05)'}}>
+        <div style={{borderBottom: '1px solid #EAEAEA', paddingBottom: '1.25rem', marginBottom: '1.75rem'}}>
+          <div style={{fontSize: '0.68rem', letterSpacing: '0.18em', textTransform: 'uppercase', color: '#C59B27', fontWeight: 700, marginBottom: '0.25rem'}}>
+            AMMAJI ATELIER MEMBERSHIP
+          </div>
+          <h2 style={{fontFamily: 'var(--font-serif)', fontSize: '2.1rem', fontWeight: 600, color: '#111111', margin: 0}}>
+            Create Your Fitting Account
+          </h2>
+          <p style={{color: '#666666', fontSize: '0.88rem', margin: '0.35rem 0 0 0'}}>
+            Save your fitting profile and pickup address for seamless bespoke orders across India.
+          </p>
+        </div>
         {globalError && (
           <div style={{
             backgroundColor: '#FEF2F2',
@@ -327,17 +339,20 @@ function Register() {
         )}
         
         <form onSubmit={handleSubmit}>
+          <div style={{fontSize: '0.7rem', letterSpacing: '0.16em', textTransform: 'uppercase', color: '#111111', fontWeight: 700, marginBottom: '0.9rem', paddingBottom: '0.4rem', borderBottom: '1px solid #EFEFEF'}}>
+            01 • Account &amp; Contact Details
+          </div>
           
           <div className="responsive-form-grid">
             <div className="form-group" style={{marginBottom: 0}}>
               <label htmlFor="reg-name" className="form-label">Full Name <span style={{color: 'red'}}>*</span></label>
-              <input id="reg-name" type="text" className={`form-control ${formErrors.name ? 'input-error' : ''}`} name="name" autoComplete="name" value={formData.name} onChange={handleChange} required placeholder="your name" />
+              <input id="reg-name" type="text" className={`form-control ${formErrors.name ? 'input-error' : ''}`} name="name" autoComplete="name" value={formData.name} onChange={handleChange} required placeholder="Full Name" />
               <ErrorMsg msg={formErrors.name} />
             </div>
             
             <div className="form-group" style={{marginBottom: 0}}>
               <label htmlFor="reg-email" className="form-label">Email Address <span style={{color: 'red'}}>*</span></label>
-              <input id="reg-email" type="email" className={`form-control ${formErrors.email ? 'input-error' : ''}`} name="email" autoComplete="email" value={formData.email} onChange={handleChange} required placeholder="xyz@gmail.com" />
+              <input id="reg-email" type="email" className={`form-control ${formErrors.email ? 'input-error' : ''}`} name="email" autoComplete="email" value={formData.email} onChange={handleChange} required placeholder="you@example.com" />
               <ErrorMsg msg={formErrors.email} />
             </div>
           </div>
@@ -425,43 +440,76 @@ function Register() {
           <div className="responsive-form-grid">
             <div className="form-group" style={{marginBottom: 0}}>
               <label htmlFor="reg-mobile" className="form-label">Mobile Number <span style={{color: 'red'}}>*</span></label>
-              <input id="reg-mobile" type="tel" className={`form-control ${formErrors.mobile ? 'input-error' : ''}`} name="mobile" autoComplete="tel" value={formData.mobile} onChange={handleChange} required placeholder="9999999999" maxLength="10" />
+              <input id="reg-mobile" type="tel" className={`form-control ${formErrors.mobile ? 'input-error' : ''}`} name="mobile" autoComplete="tel" value={formData.mobile} onChange={handleChange} required placeholder="10-digit mobile number" maxLength="10" />
               <ErrorMsg msg={formErrors.mobile} />
             </div>
             
             <div className="form-group" style={{marginBottom: 0}}>
-              <label htmlFor="reg-pincode" className="form-label">Pincode <span style={{color: 'red'}}>*</span></label>
-              <input id="reg-pincode" type="text" className={`form-control ${formErrors.pincode ? 'input-error' : ''}`} name="pincode" autoComplete="postal-code" value={formData.pincode} onChange={handleChange} required maxLength="6" placeholder="pincode" />
+              <label htmlFor="reg-pincode" className="form-label">PINCODE <span style={{color: 'red'}}>*</span></label>
+              <input id="reg-pincode" type="text" className={`form-control ${formErrors.pincode ? 'input-error' : ''}`} name="pincode" autoComplete="postal-code" value={formData.pincode} onChange={handleChange} required maxLength="6" placeholder="530016" />
               <ErrorMsg msg={formErrors.pincode} />
             </div>
           </div>
 
+          <div style={{fontSize: '0.7rem', letterSpacing: '0.16em', textTransform: 'uppercase', color: '#111111', fontWeight: 700, marginTop: '1.75rem', marginBottom: '0.9rem', paddingBottom: '0.4rem', borderBottom: '1px solid #EFEFEF'}}>
+            02 • Doorstep Pickup &amp; Delivery Address
+          </div>
+
+          <div className="form-group" style={{marginBottom: '1rem'}}>
+            <label htmlFor="reg-house-no" className="form-label">HOUSE NUMBER, FLAT, BUILDING <span style={{color: 'red'}}>*</span></label>
+            <input
+              id="reg-house-no"
+              type="text"
+              className={`form-control ${formErrors.houseNo ? 'input-error' : ''}`}
+              name="houseNo"
+              autoComplete="address-line1"
+              value={formData.houseNo}
+              onChange={handleChange}
+              required
+              placeholder="e.g. Flat 204, Sri Sai Residency, D.No 45-12-8"
+            />
+            <ErrorMsg msg={formErrors.houseNo} />
+          </div>
+
           <div className="form-group" style={{marginBottom: '1.5rem'}}>
-            <label htmlFor="reg-address" className="form-label">Street Address <span style={{color: 'red'}}>*</span></label>
-            <textarea id="reg-address" className={`form-control ${formErrors.address ? 'input-error' : ''}`} name="address" autoComplete="street-address" rows="2" value={formData.address} onChange={handleChange} required placeholder="street address"></textarea>
+            <label htmlFor="reg-address" className="form-label">ADDRESS (LOCALITY, STREET, LANDMARK) <span style={{color: 'red'}}>*</span></label>
+            <textarea
+              id="reg-address"
+              className={`form-control ${formErrors.address ? 'input-error' : ''}`}
+              name="address"
+              autoComplete="address-line2"
+              rows="2"
+              value={formData.address}
+              onChange={handleChange}
+              required
+              placeholder="e.g. Main Road, Akkayyapalem, Near Highway Junction"
+            ></textarea>
             <ErrorMsg msg={formErrors.address} />
           </div>
           
           <div className="responsive-form-grid">
             <div className="form-group" style={{marginBottom: 0}}>
               <label htmlFor="reg-city" className="form-label">City <span style={{color: 'red'}}>*</span></label>
-              <input id="reg-city" type="text" className={`form-control ${formErrors.city ? 'input-error' : ''}`} name="city" autoComplete="address-level2" value={formData.city} onChange={handleChange} required placeholder="city" />
+              <input id="reg-city" type="text" className={`form-control ${formErrors.city ? 'input-error' : ''}`} name="city" autoComplete="address-level2" value={formData.city} onChange={handleChange} required placeholder="Visakhapatnam" />
               <ErrorMsg msg={formErrors.city} />
             </div>
             <div className="form-group" style={{marginBottom: 0}}>
               <label htmlFor="reg-state" className="form-label">State</label>
-              <input id="reg-state" type="text" className="form-control" name="state" autoComplete="address-level1" value={formData.state} onChange={handleChange} placeholder="state" />
+              <input id="reg-state" type="text" className={`form-control`} name="state" autoComplete="address-level1" value={formData.state} onChange={handleChange} placeholder="Andhra Pradesh" />
             </div>
           </div>
           
-          <button type="submit" className="btn btn-primary" style={{width: '100%', marginTop: '1rem', padding: '1rem'}} disabled={loading}>
-            {loading ? 'Creating Account...' : 'Register'}
+          <button type="submit" className="btn btn-primary" style={{width: '100%', marginTop: '1.5rem', padding: '0.95rem'}} disabled={loading}>
+            {loading ? 'Creating Account...' : 'Create Account'}
           </button>
         </form>
         
-        <p style={{textAlign: 'center', marginTop: '1.5rem', color: 'var(--text-muted)'}}>
-          Already have an account? <Link to="/login" style={{color: 'var(--primary-color)'}}>Login here</Link>
-        </p>
+        <div style={{textAlign: 'center', marginTop: '1.5rem', paddingTop: '1.25rem', borderTop: '1px solid #EFEFEF', color: '#666666', fontSize: '0.88rem'}}>
+          Already registered with Ammaji Fashions?{' '}
+          <Link to="/login" style={{color: '#111111', fontWeight: 600, textDecoration: 'underline'}}>
+            Sign In here
+          </Link>
+        </div>
       </div>
     </div>
   );

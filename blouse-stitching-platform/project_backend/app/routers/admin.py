@@ -364,3 +364,70 @@ def delete_design(
     db.delete(design)
     db.commit()
     return Response(status_code=status.HTTP_200_OK)
+
+# --- Hero Carousel Management ---
+@router.get("/carousel", response_model=List[schemas.CarouselSlideResponse])
+def admin_get_carousel_slides(
+    admin: models.User = Depends(get_current_admin),
+    db: Session = Depends(get_db)
+):
+    return (
+        db.query(models.CarouselSlide)
+        .order_by(models.CarouselSlide.displayOrder.asc(), models.CarouselSlide.id.asc())
+        .all()
+    )
+
+@router.post("/carousel", response_model=schemas.CarouselSlideResponse)
+def create_carousel_slide(
+    slide: schemas.CarouselSlideCreate,
+    admin: models.User = Depends(get_current_admin),
+    db: Session = Depends(get_db)
+):
+    new_slide = models.CarouselSlide(
+        eyebrow=slide.eyebrow,
+        title=slide.title,
+        subtitle=slide.subtitle,
+        ctaText=slide.ctaText or "EXPLORE DESIGNS",
+        ctaLink=slide.ctaLink or "/catalogue",
+        imageUrl=slide.imageUrl,
+        displayOrder=slide.displayOrder or 0,
+        active=slide.active,
+    )
+    db.add(new_slide)
+    db.commit()
+    db.refresh(new_slide)
+    return new_slide
+
+@router.put("/carousel/{id}", response_model=schemas.CarouselSlideResponse)
+def update_carousel_slide(
+    id: int,
+    slide_details: schemas.CarouselSlideUpdate,
+    admin: models.User = Depends(get_current_admin),
+    db: Session = Depends(get_db)
+):
+    slide = db.query(models.CarouselSlide).filter(models.CarouselSlide.id == id).first()
+    if not slide:
+        raise HTTPException(status_code=404, detail="Carousel slide not found")
+
+    for field in ["eyebrow", "title", "subtitle", "ctaText", "ctaLink", "imageUrl", "displayOrder", "active"]:
+        val = getattr(slide_details, field)
+        if val is not None:
+            setattr(slide, field, val)
+
+    db.commit()
+    db.refresh(slide)
+    return slide
+
+@router.delete("/carousel/{id}")
+def delete_carousel_slide(
+    id: int,
+    admin: models.User = Depends(get_current_admin),
+    db: Session = Depends(get_db)
+):
+    slide = db.query(models.CarouselSlide).filter(models.CarouselSlide.id == id).first()
+    if not slide:
+        raise HTTPException(status_code=404, detail="Carousel slide not found")
+
+    db.delete(slide)
+    db.commit()
+    return Response(status_code=status.HTTP_200_OK)

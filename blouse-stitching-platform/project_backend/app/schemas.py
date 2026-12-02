@@ -252,3 +252,34 @@ class PaymentResponse(BaseModel):
     createdAt: Optional[datetime] = None
 
     model_config = ConfigDict(from_attributes=True)
+
+# --- Carousel Slide Schemas ---
+class CarouselSlideBase(BaseModel):
+    eyebrow: Optional[str] = "AMMAJI ATELIER • VISAKHAPATNAM"
+    title: str
+    subtitle: Optional[str] = None
+    ctaText: Optional[str] = "EXPLORE DESIGNS"
+    ctaLink: Optional[str] = "/catalogue"
+    imageUrl: str
+    displayOrder: int = 0
+    active: bool = True
+
+class CarouselSlideCreate(CarouselSlideBase):
+    pass
+
+class CarouselSlideUpdate(BaseModel):
+    eyebrow: Optional[str] = None
+    title: Optional[str] = None
+    subtitle: Optional[str] = None
+    ctaText: Optional[str] = None
+    ctaLink: Optional[str] = None
+    imageUrl: Optional[str] = None
+    displayOrder: Optional[int] = None
+    active: Optional[bool] = None
+
+class CarouselSlideResponse(CarouselSlideBase):
+    id: int
+    createdAt: Optional[datetime] = None
+    updatedAt: Optional[datetime] = None
+
+    model_config = ConfigDict(from_attributes=True)

@@ -6,6 +6,7 @@ import Login from './pages/Login';
 
 import Categories from './pages/Categories';
 import Designs from './pages/Designs';
+import Carousel from './pages/Carousel';
 import Customers from './pages/Customers';
 import Settings from './pages/Settings';
 
@@ -18,6 +19,7 @@ function App() {
         <Route path="orders" element={<Orders />} />
         <Route path="categories" element={<Categories />} />
         <Route path="designs" element={<Designs />} />
+        <Route path="carousel" element={<Carousel />} />
         <Route path="customers" element={<Customers />} />
         <Route path="settings" element={<Settings />} />
       </Route>

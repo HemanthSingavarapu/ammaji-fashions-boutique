@@ -55,9 +55,11 @@ export const SewingIcon = ({ size = 20, color = 'currentColor', className = '', 
 
 export const TapeMeasureIcon = ({ size = 20, color = 'currentColor', className = '', style = {} }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} style={style}>
-    <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
-    <line x1="12" y1="9" x2="12" y2="13" />
-    <line x1="12" y1="17" x2="12.01" y2="17" />
+    <path d="M12 20h9" />
+    <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+    <path d="m14 6 3 3" />
+    <path d="m11 9 2 2" />
+    <path d="m8 12 2 2" />
   </svg>
 );
 

@@ -72,15 +72,55 @@ function Login() {
   );
 
   return (
-    <div style={{minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'var(--admin-bg)'}}>
-      <div className="card" style={{width: '420px', maxWidth: '92%', padding: '2.5rem 2rem', boxShadow: '0 4px 20px rgba(0,0,0,0.08)'}}>
-        <div style={{textAlign: 'center', marginBottom: '1.75rem'}}>
-          <div style={{fontSize: '2.5rem', marginBottom: '0.5rem'}}>✂️</div>
-          <h2 style={{margin: 0, fontSize: '1.6rem'}}>Ammaji Fashions Admin</h2>
-          <p style={{color: 'var(--text-muted)', fontSize: '0.85rem', marginTop: '0.25rem'}}>
-            Sign in to manage tailoring orders & catalog
-          </p>
+    <div style={{minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#FAF9F6', padding: '1.5rem'}}>
+      <div
+        className="card"
+        style={{
+          width: '820px',
+          maxWidth: '96%',
+          padding: 0,
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+          border: '1px solid #E5E5E5',
+          borderRadius: '0px',
+          overflow: 'hidden',
+          boxShadow: '0 16px 40px rgba(17, 17, 17, 0.08)'
+        }}
+      >
+        {/* Left Atelier Admin Identity Panel */}
+        <div style={{backgroundColor: '#141210', color: '#FFFFFF', padding: '2.75rem 2.25rem', display: 'flex', flexDirection: 'column', justifyContent: 'space-between'}}>
+          <div>
+            <div style={{display: 'inline-flex', alignItems: 'center', gap: '0.6rem', marginBottom: '1.25rem'}}>
+              <svg width="26" height="26" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+                <polygon points="14,2 23,6 26,14 23,22 14,26 5,22 2,14 5,6" stroke="#C59B27" strokeWidth="1.4" fill="#141210" />
+                <path d="M14 7.5 L9.5 19.5 M14 7.5 L18.5 19.5 M11 15.5 H17" stroke="#FFFFFF" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              <span style={{fontSize: '0.68rem', letterSpacing: '0.2em', textTransform: 'uppercase', color: '#C59B27', fontWeight: 700}}>
+                AMMAJI ATELIER • ADMIN
+              </span>
+            </div>
+            <h2 style={{margin: 0, fontFamily: 'Georgia, serif', fontSize: '2rem', fontWeight: 500, color: '#FFFFFF', lineHeight: 1.15}}>
+              Workshop &amp; Catalog Control
+            </h2>
+            <p style={{color: '#B8B2A9', fontSize: '0.88rem', lineHeight: 1.6, marginTop: '0.85rem'}}>
+              Manage hero carousel banners, couture designs, custom measurements, and customer orders from Akkayyapalem Atelier.
+            </p>
+          </div>
+          <div style={{fontSize: '0.75rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: '#8F887E', paddingTop: '1.25rem', borderTop: '1px solid #2A2622'}}>
+            Visakhapatnam, AP — 530016
+          </div>
         </div>
+
+        {/* Right Sign-In Form */}
+        <div style={{padding: '2.75rem 2.25rem', backgroundColor: '#FFFFFF'}}>
+          <div style={{marginBottom: '1.5rem'}}>
+            <div style={{fontSize: '0.68rem', letterSpacing: '0.16em', textTransform: 'uppercase', color: '#C59B27', fontWeight: 700, marginBottom: '0.25rem'}}>
+              STAFF AUTHENTICATION
+            </div>
+            <h3 style={{margin: 0, fontSize: '1.55rem', fontFamily: 'Georgia, serif', color: '#111111'}}>
+              Admin Sign In
+            </h3>
+          </div>
         
         {error && (
           <div style={{color: '#991B1B', backgroundColor: '#FEE2E2', border: '1px solid #FCA5A5', padding: '0.75rem', borderRadius: '4px', marginBottom: '1.25rem', fontSize: '0.85rem', textAlign: 'center'}}>
@@ -140,28 +180,25 @@ function Login() {
           
           <button 
             type="submit" 
-            className="btn btn-primary" 
-            style={{width: '100%', padding: '0.75rem', fontSize: '0.95rem'}}
+            className="btn" 
+            style={{width: '100%', padding: '0.88rem', fontSize: '0.82rem', letterSpacing: '0.14em', textTransform: 'uppercase', fontWeight: 600, backgroundColor: '#111111', color: '#FFFFFF', border: '1px solid #111111', borderRadius: '0px', cursor: 'pointer'}}
             disabled={loading}
           >
             {loading ? 'Authenticating...' : 'Sign In to Dashboard'}
           </button>
         </form>
 
-        {/* Credentials Helper Box */}
-        <div style={{marginTop: '1.5rem', padding: '0.85rem', background: '#F8FAFC', border: '1px dashed #CBD5E1', borderRadius: '6px', fontSize: '0.8rem', color: '#475569'}}>
-          <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem'}}>
-            <strong style={{color: 'var(--text-main)'}}>Default Admin Credentials:</strong>
-            <button 
-              type="button" 
-              onClick={handleFillCredentials}
-              style={{background: 'none', border: 'none', color: 'var(--primary)', cursor: 'pointer', fontWeight: 600, padding: 0, fontSize: '0.75rem'}}
-            >
-              Fill Credentials
-            </button>
-          </div>
-          <div>Email: <code>admin@blouse.com</code></div>
-          <div>Password: <code>admin123</code></div>
+        {/* Minimal Credentials Quick-Fill Footer */}
+        <div style={{marginTop: '1.35rem', paddingTop: '1rem', borderTop: '1px solid #EFEFEF', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.78rem', color: '#666666'}}>
+          <span>Default: <strong style={{color: '#111111'}}>admin@blouse.com</strong></span>
+          <button 
+            type="button" 
+            onClick={handleFillCredentials}
+            style={{background: 'none', border: 'none', color: '#111111', textDecoration: 'underline', cursor: 'pointer', fontWeight: 600, padding: 0, fontSize: '0.78rem'}}
+          >
+            Fill Credentials
+          </button>
+        </div>
         </div>
       </div>
     </div>

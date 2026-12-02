@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import api from '../services/api';
+import { compressImageToDataUrl, resolveBackendAssetUrl } from '../utils/imageUpload';
 
 function Designs() {
   const [designs, setDesigns] = useState([]);
@@ -27,15 +28,12 @@ function Designs() {
 
   useEffect(() => { fetchData(); }, []);
 
-  const handleImageFile = (file) => {
-    if (file && file.type.startsWith('image/')) {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        setFormData(prev => ({...prev, imageUrl: e.target.result}));
-      };
-      reader.readAsDataURL(file);
-    } else {
-      alert("Please upload a valid image file.");
+  const handleImageFile = async (file) => {
+    try {
+      const dataUrl = await compressImageToDataUrl(file, 960, 0.86);
+      setFormData(prev => ({...prev, imageUrl: dataUrl}));
+    } catch (err) {
+      alert(err.message || "Please upload a valid image file.");
     }
   };
 
@@ -63,8 +61,8 @@ function Designs() {
     const payload = {
       ...formData,
       category: { id: formData.category },
-      // If URL is omitted, default to a placeholder
-      imageUrl: formData.imageUrl || 'https://images.unsplash.com/photo-1550617931-e17a7b70dce2?auto=format&fit=crop&q=80'
+      // If URL is omitted, default to backend static bridal showcase
+      imageUrl: formData.imageUrl || '/static/images/design-bridal-maggam.jpg'
     };
     
     if (editingId) {
@@ -227,7 +225,7 @@ function Designs() {
                     {designs.map(des => (
                       <tr key={des.id}>
                         <td>
-                          <img src={des.imageUrl} alt={des.name} style={{ width: '48px', height: '48px', objectFit: 'cover', borderRadius: '4px', border: '1px solid var(--border)' }} />
+                          <img src={resolveBackendAssetUrl(des.imageUrl)} alt={des.name} style={{ width: '48px', height: '48px', objectFit: 'cover', borderRadius: '4px', border: '1px solid var(--border)' }} />
                         </td>
                         <td>
                           <div style={{fontWeight: 600}}>{des.name}</div>

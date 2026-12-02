@@ -1,14 +1,35 @@
 import { NavLink, Link, useNavigate } from 'react-router-dom';
-import { useContext, useState } from 'react';
+import { useContext, useState, useEffect } from 'react';
 import { AuthContext } from '../context/AuthContext';
-import { UserIcon, HeartIcon } from './Icons';
+import { UserIcon, HeartIcon, SearchIcon, MapPinIcon, ShoppingBagIcon, PhoneIcon } from './Icons';
 import './Navbar.css';
+
+const SEARCH_PLACEHOLDERS = [
+  'Search Bridal Maggam',
+  'Search Kanjeevaram Silk',
+  'Search Temple Sleeves',
+  'Search Deep Back Dori',
+  'Search Velvet Couture'
+];
 
 function Navbar() {
   const { user, logout } = useContext(AuthContext);
   const navigate = useNavigate();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [showWishlistAuthModal, setShowWishlistAuthModal] = useState(false);
+  const [showPincodeModal, setShowPincodeModal] = useState(false);
+  const [navPincode, setNavPincode] = useState('');
+  const [pincodeResult, setPincodeResult] = useState(null);
+  const [deliveryCity, setDeliveryCity] = useState('Add delivery location');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [placeholderIdx, setPlaceholderIdx] = useState(0);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setPlaceholderIdx(prev => (prev + 1) % SEARCH_PLACEHOLDERS.length);
+    }, 3200);
+    return () => clearInterval(timer);
+  }, []);
 
   const handleLogout = () => {
     logout();
@@ -28,114 +49,302 @@ function Navbar() {
     }
   };
 
+  const handleNavSearch = (e) => {
+    e.preventDefault();
+    const q = searchQuery.trim();
+    closeMobileMenu();
+    if (q) {
+      navigate(`/catalogue?q=${encodeURIComponent(q)}`);
+    } else {
+      navigate('/catalogue');
+    }
+  };
+
+  const handleCheckNavPincode = (e) => {
+    e.preventDefault();
+    const clean = navPincode.replace(/\D/g, '');
+    if (clean.length !== 6) {
+      setPincodeResult({ ok: false, msg: 'Please enter a valid 6-digit Indian PIN code.' });
+      return;
+    }
+    if (clean.startsWith('530')) {
+      setDeliveryCity(`PIN ${clean} (Visakhapatnam)`);
+      setPincodeResult({ ok: true, msg: `Same-day Visakhapatnam Fabric Valet Pickup & 4-day express stitching available at ${clean}.` });
+    } else {
+      setDeliveryCity(`PIN ${clean}`);
+      setPincodeResult({ ok: true, msg: `Complimentary Insured Fabric Pickup & 5–6 day doorstep delivery across Andhra Pradesh & India available at ${clean}.` });
+    }
+  };
+
   return (
     <>
+      {/* TIER 2: Dark Charcoal Utility & Account Bar */}
+      <div className="lp-tier-2">
+        <div className="lp-tier-2-inner">
+          <div className="lp-tier-2-left">
+            <span className="lp-brands-tag">
+              AMMAJI ATELIER <span style={{color: '#C59B27'}}>•</span> VISAKHAPATNAM
+            </span>
+            <button
+              type="button"
+              onClick={() => setShowPincodeModal(true)}
+              className="lp-delivery-loc"
+            >
+              <span>Delivering to</span>
+              <strong>{deliveryCity}</strong>
+            </button>
+          </div>
+
+          <div className="lp-tier-2-right">
+            <Link to="/track" className="lp-util-item">
+              <MapPinIcon size={13} />
+              <span>Track Order</span>
+            </Link>
+            <span className="lp-util-divider" />
+            <a
+              href="https://wa.me/918341085629?text=Hi%20Ammaji%20Fashions,%20I%20would%20like%20assistance%20with%20custom%20blouse%20stitching."
+              target="_blank"
+              rel="noopener noreferrer"
+              className="lp-util-item"
+            >
+              <PhoneIcon size={13} />
+              <span>Contact Us</span>
+            </a>
+            <span className="lp-util-divider" />
+            {user ? (
+              <>
+                <Link to="/profile" className="lp-util-item">
+                  <UserIcon size={13} />
+                  <span>{user.name ? user.name.split(' ')[0] : 'Profile'}</span>
+                </Link>
+                <span className="lp-util-divider" />
+                <button type="button" onClick={handleLogout} className="lp-util-item">
+                  <span>Logout</span>
+                </button>
+              </>
+            ) : (
+              <>
+                <Link to="/login" className="lp-util-item">
+                  <UserIcon size={13} />
+                  <span>Log In</span>
+                </Link>
+                <span className="lp-util-divider" />
+                <Link to="/register" className="lp-util-item" style={{color: '#D4AF37'}}>
+                  <span>Register</span>
+                </Link>
+              </>
+            )}
+            <span className="lp-util-divider" />
+            <Link to="/wishlist" onClick={handleWishlistClick} className="lp-util-item" aria-label="Wishlist">
+              <HeartIcon size={15} />
+            </Link>
+            <span className="lp-util-divider" />
+            <Link to="/studio" className="lp-util-item" aria-label="Custom Studio">
+              <ShoppingBagIcon size={15} />
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      {/* TIER 3: Crisp White Sticky Main Navigation */}
       <header className="navbar">
         <div className="navbar-container">
-          {/* Column 1: Brand Name Anchored Top Left */}
-          <Link to="/" className="navbar-brand-name" onClick={closeMobileMenu}>
-            Ammaji Fashions<span className="brand-dot">.</span>
-          </Link>
+          <div className="navbar-left-cluster">
+            {/* Heritage Atelier Monogram Crest + Wordmark */}
+            <Link to="/" className="navbar-brand-name" onClick={closeMobileMenu}>
+              <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+                {/* Architectural Heritage Octagon Frame */}
+                <polygon points="14,2 23,6 26,14 23,22 14,26 5,22 2,14 5,6" stroke="#111111" strokeWidth="1.4" fill="#FFFFFF" />
+                <polygon points="14,4.5 21,7.5 23.5,14 21,20.5 14,23.5 7,20.5 4.5,14 7,7.5" stroke="#C59B27" strokeWidth="0.9" fill="none" />
+                {/* Refined Monogram 'A' + Lotus Petal Motif */}
+                <path d="M14 7.5 L9.5 19.5 M14 7.5 L18.5 19.5 M11 15.5 H17" stroke="#111111" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                <circle cx="14" cy="6" r="1" fill="#C59B27" />
+              </svg>
+              <span className="brand-main-wordmark">AMMAJI FASHIONS</span>
+            </Link>
 
-          {/* Column 2: Center Navigation Links (Exact Center) */}
-          <nav className={`nav-center-menu ${isMobileMenuOpen ? 'active' : ''}`}>
-            <ul className="nav-menu">
-              <li>
-                <NavLink to="/" className="nav-link" onClick={closeMobileMenu}>
-                  Home
-                </NavLink>
-              </li>
-              <li>
-                <NavLink to="/catalogue" className="nav-link" onClick={closeMobileMenu}>
-                  Catalogue
-                </NavLink>
-              </li>
-              <li>
-                <NavLink to="/studio" className="nav-link" onClick={closeMobileMenu}>
-                  Custom Studio
-                </NavLink>
-              </li>
-              <li>
-                <NavLink to="/track" className="nav-link" onClick={closeMobileMenu}>
-                  Track Order
-                </NavLink>
-              </li>
-            </ul>
-
-            {/* Mobile-Only Drawer Actions */}
-            <div className="mobile-drawer-footer">
-              <NavLink 
-                to="/wishlist" 
-                className="navbar-wishlist-btn" 
-                onClick={handleWishlistClick}
-              >
-                <span className="heart-icon" style={{display: 'inline-flex', alignItems: 'center'}}><HeartIcon size={16} /></span>
-                <span>My Wishlist</span>
-              </NavLink>
-              {user ? (
-                <div style={{display: 'flex', gap: '0.5rem', width: '100%'}}>
-                  <NavLink to="/profile" className="navbar-user-pill" onClick={closeMobileMenu} style={{flex: 1, justifyContent: 'center', display: 'inline-flex', alignItems: 'center', gap: '0.4rem'}}>
-                    <UserIcon size={16} /> {user.name ? user.name.split(' ')[0] : 'Account'}
+            {/* Primary Nav Links */}
+            <nav className={`nav-center-menu ${isMobileMenuOpen ? 'active' : ''}`}>
+              <ul className="nav-menu">
+                <li>
+                  <NavLink to="/" end className="nav-link" onClick={closeMobileMenu}>
+                    HOME
                   </NavLink>
-                  <button onClick={handleLogout} className="navbar-logout-btn">
-                    Logout
-                  </button>
-                </div>
-              ) : (
-                <div style={{display: 'flex', gap: '0.75rem', width: '100%'}}>
-                  <NavLink to="/login" className="nav-link login-link" onClick={closeMobileMenu} style={{flex: 1, textAlign: 'center'}}>
-                    Sign In
-                  </NavLink>
-                  <Link to="/register" className="navbar-register-btn" onClick={closeMobileMenu} style={{flex: 1, textAlign: 'center'}}>
-                    Register
+                </li>
+                <li>
+                  <Link to="/catalogue?category=Bridal" className="nav-link nav-link-sale" onClick={closeMobileMenu}>
+                    BRIDAL
                   </Link>
-                </div>
-              )}
-            </div>
-          </nav>
+                </li>
+                <li>
+                  <NavLink to="/catalogue" className="nav-link" onClick={closeMobileMenu}>
+                    NEW IN
+                  </NavLink>
+                </li>
+                <li>
+                  <NavLink to="/studio" className="nav-link" onClick={closeMobileMenu}>
+                    CUSTOM STUDIO
+                  </NavLink>
+                </li>
+                <li>
+                  <NavLink to="/guide" className="nav-link" onClick={closeMobileMenu}>
+                    MEASURE GUIDE
+                  </NavLink>
+                </li>
+                <li>
+                  <NavLink to="/track" className="nav-link" onClick={closeMobileMenu}>
+                    TRACK ORDER
+                  </NavLink>
+                </li>
+              </ul>
 
-          {/* Column 3: Right Action Utilities Cluster (Desktop) */}
-          <div className="nav-right-cluster">
-            {/* Wishlist Link with unauthenticated prompt */}
-            <NavLink 
-              to="/wishlist" 
-              className="navbar-wishlist-btn" 
-              onClick={handleWishlistClick} 
-              title="Saved Designs"
-            >
-              <span className="heart-icon" style={{display: 'inline-flex', alignItems: 'center'}}><HeartIcon size={16} /></span>
-              <span className="wishlist-text">Wishlist</span>
-            </NavLink>
-
-            {/* User Account Controls */}
-            {user ? (
-              <div className="navbar-auth-group">
-                <NavLink to="/profile" className="navbar-user-pill" onClick={closeMobileMenu}>
-                  <span className="user-avatar-icon" style={{display: 'inline-flex', alignItems: 'center'}}><UserIcon size={16} /></span>
-                  <span className="user-name">{user.name ? user.name.split(' ')[0] : 'Account'}</span>
-                </NavLink>
-                <button onClick={handleLogout} className="navbar-logout-btn">
-                  Logout
-                </button>
-              </div>
-            ) : (
-              <div className="navbar-auth-group">
-                <NavLink to="/login" className="nav-link login-link" onClick={closeMobileMenu}>
-                  Sign In
-                </NavLink>
-                <Link to="/register" className="navbar-register-btn" onClick={closeMobileMenu}>
-                  Register
+              {/* Mobile Drawer Footer */}
+              <div className="mobile-drawer-footer">
+                <Link
+                  to="/wishlist"
+                  className="btn btn-outline"
+                  style={{width: '100%'}}
+                  onClick={handleWishlistClick}
+                >
+                  My Wishlist
                 </Link>
+                {user ? (
+                  <div style={{display: 'flex', gap: '0.5rem', width: '100%'}}>
+                    <Link to="/profile" className="btn btn-primary" onClick={closeMobileMenu} style={{flex: 1}}>
+                      {user.name ? user.name.split(' ')[0] : 'Profile'}
+                    </Link>
+                    <button onClick={handleLogout} className="btn btn-outline" style={{flex: 1}}>
+                      Logout
+                    </button>
+                  </div>
+                ) : (
+                  <div style={{display: 'flex', gap: '0.75rem', width: '100%'}}>
+                    <Link to="/login" className="btn btn-outline" onClick={closeMobileMenu} style={{flex: 1}}>
+                      Log In
+                    </Link>
+                    <Link to="/register" className="btn btn-primary" onClick={closeMobileMenu} style={{flex: 1}}>
+                      Register
+                    </Link>
+                  </div>
+                )}
+              </div>
+            </nav>
+          </div>
+
+          {/* Right Utilities: Bottom-Border Search + Valet Pill + Crest Stamp */}
+          <div className="nav-right-cluster">
+            <form onSubmit={handleNavSearch} className="lp-search-form">
+              <SearchIcon size={15} color="#111111" />
+              <input
+                id="nav-search-input"
+                name="q"
+                aria-label="Search blouse styles"
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={SEARCH_PLACEHOLDERS[placeholderIdx]}
+                className="lp-search-input"
+              />
+            </form>
+
+            <button
+              type="button"
+              onClick={() => setShowPincodeModal(true)}
+              className="lp-express-pill"
+            >
+              <MapPinIcon size={13} color="#FFFFFF" />
+              Valet Pickup! <span>Check Pincode</span>
+            </button>
+          </div>
+
+          {/* Mobile Menu Toggle */}
+          <button
+            type="button"
+            className="mobile-menu-icon"
+            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+            aria-label={isMobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={isMobileMenuOpen}
+          >
+            {isMobileMenuOpen ? <span>✕</span> : <span>☰</span>}
+          </button>
+        </div>
+      </header>
+
+      {/* PINCODE VALET CHECKER MODAL */}
+      {showPincodeModal && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(0,0,0,0.6)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 3000,
+            padding: '1rem'
+          }}
+          onClick={() => setShowPincodeModal(false)}
+        >
+          <div
+            style={{
+              width: '440px',
+              maxWidth: '100%',
+              backgroundColor: '#FFFFFF',
+              padding: '2rem',
+              border: '1px solid #EAEAEA',
+              boxShadow: '0 20px 40px rgba(0,0,0,0.2)',
+              position: 'relative'
+            }}
+            onClick={e => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setShowPincodeModal(false)}
+              style={{position: 'absolute', top: '14px', right: '16px', background: 'none', border: 'none', fontSize: '1.15rem', cursor: 'pointer', color: '#666'}}
+              aria-label="Close pincode modal"
+            >
+              ✕
+            </button>
+            <div style={{fontSize: '0.7rem', letterSpacing: '0.16em', textTransform: 'uppercase', color: '#C59B27', fontWeight: 700, marginBottom: '0.35rem'}}>
+              DOORSTEP FABRIC VALET
+            </div>
+            <h3 style={{fontFamily: 'var(--font-serif)', fontSize: '1.6rem', marginBottom: '0.5rem'}}>
+              Check Pickup &amp; Stitching Serviceability
+            </h3>
+            <p style={{fontSize: '0.88rem', color: '#666666', marginBottom: '1.25rem'}}>
+              Enter your delivery PIN code to verify doorstep saree fabric pickup and return turnaround time.
+            </p>
+            <form onSubmit={handleCheckNavPincode} style={{display: 'flex', gap: '0.5rem'}}>
+              <input
+                id="nav-pincode-input"
+                name="pincode"
+                aria-label="Enter 6-digit PIN code"
+                type="text"
+                className="form-control"
+                placeholder="e.g. 530016"
+                maxLength={6}
+                value={navPincode}
+                onChange={e => setNavPincode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+              />
+              <button type="submit" className="btn btn-primary" style={{whiteSpace: 'nowrap', padding: '0 1.4rem'}}>
+                Check
+              </button>
+            </form>
+            {pincodeResult && (
+              <div style={{
+                marginTop: '1rem',
+                padding: '0.85rem',
+                backgroundColor: pincodeResult.ok ? '#F0FDF4' : '#FEF2F2',
+                border: `1px solid ${pincodeResult.ok ? '#BBF7D0' : '#FECACA'}`,
+                color: pincodeResult.ok ? '#166534' : '#991B1B',
+                fontSize: '0.85rem'
+              }}>
+                {pincodeResult.msg}
               </div>
             )}
           </div>
-
-          {/* Mobile Hamburger Toggle Icon */}
-          <div className="mobile-menu-icon" onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} aria-label="Toggle navigation">
-            {isMobileMenuOpen ? <span>✕</span> : <span>☰</span>}
-          </div>
         </div>
-      </header>
+      )}
 
       {/* WISHLIST AUTHENTICATION PROMPT MODAL */}
       {showWishlistAuthModal && (
