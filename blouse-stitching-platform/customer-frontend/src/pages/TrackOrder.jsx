@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useLocation, Link, useNavigate } from 'react-router-dom';
 import { 
+  ArrowLeftIcon,
   SearchIcon, 
   CopyIcon, 
   RefreshIcon, 
@@ -129,26 +130,14 @@ function TrackOrder() {
 
   return (
     <div className="container section" style={{maxWidth: '850px'}}>
-      <div style={{marginBottom: '1.25rem'}}>
-        <button
+      <div style={{marginBottom: '1rem'}}>
+        <button 
           type="button"
-          onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate('/'))}
-          style={{
-            background: 'none',
-            border: 'none',
-            color: '#111111',
-            fontSize: '0.82rem',
-            fontWeight: 600,
-            letterSpacing: '0.1em',
-            textTransform: 'uppercase',
-            cursor: 'pointer',
-            padding: 0,
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '0.35rem'
-          }}
+          onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate('/'))} 
+          className="btn btn-outline" 
+          style={{padding: '0.45rem 1rem', fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', cursor: 'pointer'}}
         >
-          ← Back
+          <ArrowLeftIcon size={16} /> Back
         </button>
       </div>
       <h2 className="section-title">Track Stitching <span>Progress</span></h2>
