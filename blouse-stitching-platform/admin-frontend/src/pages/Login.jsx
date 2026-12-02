@@ -74,53 +74,31 @@ function Login() {
   return (
     <div style={{minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#FAF9F6', padding: '1.5rem'}}>
       <div
-        className="card"
         style={{
-          width: '820px',
-          maxWidth: '96%',
-          padding: 0,
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
-          border: '1px solid #E5E5E5',
-          borderRadius: '0px',
-          overflow: 'hidden',
-          boxShadow: '0 16px 40px rgba(17, 17, 17, 0.08)'
+          width: '100%',
+          maxWidth: '420px',
+          backgroundColor: '#FFFFFF',
+          border: '1px solid #EAEAEA',
+          padding: '2.75rem 2.25rem',
+          boxShadow: '0 8px 30px rgba(17, 17, 17, 0.04)'
         }}
       >
-        {/* Left Atelier Admin Identity Panel */}
-        <div style={{backgroundColor: '#141210', color: '#FFFFFF', padding: '2.75rem 2.25rem', display: 'flex', flexDirection: 'column', justifyContent: 'space-between'}}>
-          <div>
-            <div style={{display: 'inline-flex', alignItems: 'center', gap: '0.6rem', marginBottom: '1.25rem'}}>
-              <svg width="26" height="26" viewBox="0 0 28 28" fill="none" aria-hidden="true">
-                <polygon points="14,2 23,6 26,14 23,22 14,26 5,22 2,14 5,6" stroke="#C59B27" strokeWidth="1.4" fill="#141210" />
-                <path d="M14 7.5 L9.5 19.5 M14 7.5 L18.5 19.5 M11 15.5 H17" stroke="#FFFFFF" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-              <span style={{fontSize: '0.68rem', letterSpacing: '0.2em', textTransform: 'uppercase', color: '#C59B27', fontWeight: 700}}>
-                AMMAJI ATELIER • ADMIN
-              </span>
-            </div>
-            <h2 style={{margin: 0, fontFamily: 'Georgia, serif', fontSize: '2rem', fontWeight: 500, color: '#FFFFFF', lineHeight: 1.15}}>
-              Workshop &amp; Catalog Control
-            </h2>
-            <p style={{color: '#B8B2A9', fontSize: '0.88rem', lineHeight: 1.6, marginTop: '0.85rem'}}>
-              Manage hero carousel banners, couture designs, custom measurements, and customer orders from Akkayyapalem Atelier.
-            </p>
+        <div style={{textAlign: 'center', marginBottom: '2rem'}}>
+          <svg width="30" height="30" viewBox="0 0 28 28" fill="none" aria-hidden="true" style={{marginBottom: '0.65rem'}}>
+            <polygon points="14,2 23,6 26,14 23,22 14,26 5,22 2,14 5,6" stroke="#111111" strokeWidth="1.4" fill="#FFFFFF" />
+            <polygon points="14,4.5 21,7.5 23.5,14 21,20.5 14,23.5 7,20.5 4.5,14 7,7.5" stroke="#C59B27" strokeWidth="0.9" fill="none" />
+            <path d="M14 7.5 L9.5 19.5 M14 7.5 L18.5 19.5 M11 15.5 H17" stroke="#111111" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          <div style={{fontSize: '0.66rem', letterSpacing: '0.2em', textTransform: 'uppercase', color: '#C59B27', fontWeight: 700, marginBottom: '0.3rem'}}>
+            AMMAJI ATELIER • ADMIN
           </div>
-          <div style={{fontSize: '0.75rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: '#8F887E', paddingTop: '1.25rem', borderTop: '1px solid #2A2622'}}>
-            Visakhapatnam, AP — 530016
-          </div>
+          <h2 style={{margin: 0, fontFamily: 'Georgia, serif', fontSize: '1.85rem', fontWeight: 600, color: '#111111'}}>
+            Admin Sign In
+          </h2>
+          <p style={{color: '#666666', fontSize: '0.84rem', margin: '0.35rem 0 0 0'}}>
+            Workshop, Carousel &amp; Order Management
+          </p>
         </div>
-
-        {/* Right Sign-In Form */}
-        <div style={{padding: '2.75rem 2.25rem', backgroundColor: '#FFFFFF'}}>
-          <div style={{marginBottom: '1.5rem'}}>
-            <div style={{fontSize: '0.68rem', letterSpacing: '0.16em', textTransform: 'uppercase', color: '#C59B27', fontWeight: 700, marginBottom: '0.25rem'}}>
-              STAFF AUTHENTICATION
-            </div>
-            <h3 style={{margin: 0, fontSize: '1.55rem', fontFamily: 'Georgia, serif', color: '#111111'}}>
-              Admin Sign In
-            </h3>
-          </div>
         
         {error && (
           <div style={{color: '#991B1B', backgroundColor: '#FEE2E2', border: '1px solid #FCA5A5', padding: '0.75rem', borderRadius: '4px', marginBottom: '1.25rem', fontSize: '0.85rem', textAlign: 'center'}}>
@@ -198,7 +176,6 @@ function Login() {
           >
             Fill Credentials
           </button>
-        </div>
         </div>
       </div>
     </div>

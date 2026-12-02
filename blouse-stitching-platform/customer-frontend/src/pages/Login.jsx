@@ -156,60 +156,33 @@ function Login() {
   );
 
   return (
-    <div style={{backgroundColor: '#FAF9F6', minHeight: '78vh', padding: '3.5rem 1rem', display: 'flex', alignItems: 'center'}}>
+    <div style={{backgroundColor: '#FAF9F6', minHeight: '78vh', padding: '3.5rem 1rem', display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
       <div
-        className="container"
         style={{
-          maxWidth: '920px',
-          padding: 0,
+          width: '100%',
+          maxWidth: '440px',
           backgroundColor: '#FFFFFF',
-          border: '1px solid #E5E5E5',
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
-          boxShadow: '0 14px 36px rgba(17, 17, 17, 0.06)'
+          border: '1px solid #EAEAEA',
+          padding: '2.75rem 2.25rem',
+          boxShadow: '0 8px 30px rgba(17, 17, 17, 0.04)'
         }}
       >
-        {/* Editorial Luxury Atelier Left Panel */}
-        <div
-          style={{
-            backgroundColor: '#141210',
-            color: '#FFFFFF',
-            padding: '3rem 2.5rem',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-            borderRight: '1px solid #26231E'
-          }}
-        >
-          <div>
-            <div style={{fontSize: '0.68rem', letterSpacing: '0.2em', textTransform: 'uppercase', color: '#C59B27', fontWeight: 700, marginBottom: '0.75rem'}}>
-              AMMAJI ATELIER • VISAKHAPATNAM
-            </div>
-            <h2 style={{fontFamily: 'var(--font-serif)', fontSize: '2.35rem', fontWeight: 500, color: '#FFFFFF', lineHeight: 1.12, marginBottom: '1rem'}}>
-              Welcome Back to Couture Fitting
-            </h2>
-            <p style={{fontSize: '0.9rem', color: '#C7C2BA', lineHeight: 1.65, margin: 0}}>
-              Access your saved body measurements, review custom neckline orders, and track doorstep fabric pickup in real time.
-            </p>
+        <div style={{textAlign: 'center', marginBottom: '2rem'}}>
+          <svg width="30" height="30" viewBox="0 0 28 28" fill="none" aria-hidden="true" style={{marginBottom: '0.65rem'}}>
+            <polygon points="14,2 23,6 26,14 23,22 14,26 5,22 2,14 5,6" stroke="#111111" strokeWidth="1.4" fill="#FFFFFF" />
+            <polygon points="14,4.5 21,7.5 23.5,14 21,20.5 14,23.5 7,20.5 4.5,14 7,7.5" stroke="#C59B27" strokeWidth="0.9" fill="none" />
+            <path d="M14 7.5 L9.5 19.5 M14 7.5 L18.5 19.5 M11 15.5 H17" stroke="#111111" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          <div style={{fontSize: '0.66rem', letterSpacing: '0.2em', textTransform: 'uppercase', color: '#C59B27', fontWeight: 700, marginBottom: '0.3rem'}}>
+            AMMAJI ATELIER
           </div>
-
-          <div style={{marginTop: '2.5rem', paddingTop: '1.5rem', borderTop: '1px solid #2A2622', display: 'grid', gap: '0.65rem', fontSize: '0.82rem', color: '#E5E0D8'}}>
-            <div><span style={{color: '#C59B27', marginRight: '0.5rem'}}>◆</span> Doorstep Fabric Valet Across India</div>
-            <div><span style={{color: '#C59B27', marginRight: '0.5rem'}}>◆</span> Complimentary 7-Day Fit Alterations</div>
-            <div><span style={{color: '#C59B27', marginRight: '0.5rem'}}>◆</span> Saved Custom Measurement Profiles</div>
-          </div>
+          <h2 style={{fontFamily: 'var(--font-serif)', fontSize: '2rem', fontWeight: 600, color: '#111111', margin: 0}}>
+            Sign In
+          </h2>
+          <p style={{fontSize: '0.86rem', color: '#666666', margin: '0.35rem 0 0 0'}}>
+            Access your fittings, orders, and wishlist
+          </p>
         </div>
-
-        {/* Clean Minimal Login Form Right Panel */}
-        <div style={{padding: '3rem 2.5rem'}}>
-          <div style={{marginBottom: '1.75rem'}}>
-            <div style={{fontSize: '0.68rem', letterSpacing: '0.18em', textTransform: 'uppercase', color: '#C59B27', fontWeight: 700, marginBottom: '0.25rem'}}>
-              CLIENT SIGN IN
-            </div>
-            <h3 style={{fontFamily: 'var(--font-serif)', fontSize: '1.85rem', fontWeight: 600, color: '#111111', margin: 0}}>
-              Login to Your Account
-            </h3>
-          </div>
 
         {/* Remote Session Ended / Terminated Notification */}
         {sessionTerminatedNotice && (
@@ -425,12 +398,11 @@ function Login() {
           </button>
         </form>
         
-        <div style={{textAlign: 'center', marginTop: '1.75rem', paddingTop: '1.25rem', borderTop: '1px solid #EFEFEF', color: '#666666', fontSize: '0.88rem'}}>
+        <div style={{textAlign: 'center', marginTop: '1.5rem', paddingTop: '1.25rem', borderTop: '1px solid #EFEFEF', color: '#666666', fontSize: '0.86rem'}}>
           New to Ammaji Fashions?{' '}
           <Link to="/register" style={{color: '#111111', fontWeight: 600, textDecoration: 'underline'}}>
             Create an Account
           </Link>
-        </div>
         </div>
       </div>
     </div>

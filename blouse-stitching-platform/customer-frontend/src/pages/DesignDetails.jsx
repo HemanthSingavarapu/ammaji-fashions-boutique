@@ -1,5 +1,5 @@
 import { useState, useEffect, useContext } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import { 
   HeartIcon, 
@@ -17,9 +17,11 @@ import { resolveMediaUrl } from '../utils/designImages';
 
 function DesignDetails() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const { user } = useContext(AuthContext);
   const [design, setDesign] = useState(null);
   const [selectedImage, setSelectedImage] = useState('');
+  const [preparingOrder, setPreparingOrder] = useState(false);
   
   // Pincode checker state
   const [pincode, setPincode] = useState('');
@@ -88,9 +90,37 @@ function DesignDetails() {
     }
   };
 
+  const handleOrderDesign = async () => {
+    if (!design || preparingOrder) return;
+    setPreparingOrder(true);
+    let preloadedMeasurements = null;
+    try {
+      if (user) {
+        const res = await api.get('/users/me/measurements');
+        preloadedMeasurements = res.data || null;
+      } else {
+        await new Promise((r) => setTimeout(r, 280));
+      }
+    } catch {
+      // Proceed even if measurements haven't been saved yet
+    }
+    navigate(`/checkout/${design.id}`, {
+      state: { preloadedDesign: design, preloadedMeasurements }
+    });
+  };
+
   if (!design) return (
-    <div className="container section" style={{textAlign: 'center', padding: '5rem 1rem'}}>
-      <p style={{color: 'var(--text-muted)'}}>Loading design details...</p>
+    <div className="container section" style={{maxWidth: '1100px', margin: '0 auto', padding: '3rem 1rem'}}>
+      <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '3.5rem', alignItems: 'start'}}>
+        <div style={{height: '460px', backgroundColor: '#F3F2EE', animation: 'fadeIn 0.4s ease'}} />
+        <div style={{display: 'grid', gap: '1rem', paddingTop: '1rem'}}>
+          <div style={{width: '40%', height: '14px', backgroundColor: '#EFECE6'}} />
+          <div style={{width: '75%', height: '32px', backgroundColor: '#EAE6DF'}} />
+          <div style={{width: '30%', height: '24px', backgroundColor: '#EFECE6'}} />
+          <div style={{width: '100%', height: '72px', backgroundColor: '#F5F3EE', marginTop: '0.5rem'}} />
+          <div style={{width: '100%', height: '48px', backgroundColor: '#EAE6DF', marginTop: '1rem'}} />
+        </div>
+      </div>
     </div>
   );
 
@@ -314,25 +344,44 @@ function DesignDetails() {
 
           {/* Action CTAs */}
           <div style={{display: 'flex', gap: '1rem', flexWrap: 'wrap', marginBottom: '2rem'}}>
-            <Link 
-              to={`/checkout/${design.id}`} 
-              className="btn btn-primary" 
+            <button
+              type="button"
+              onClick={handleOrderDesign}
+              disabled={preparingOrder}
+              className="btn btn-primary"
               style={{
-                flex: 1, 
-                minWidth: '220px', 
-                padding: '1rem 2rem', 
-                fontSize: '1.05rem', 
-                textAlign: 'center', 
-                textDecoration: 'none',
+                flex: 1,
+                minWidth: '220px',
+                padding: '1rem 2rem',
+                fontSize: '0.88rem',
                 fontWeight: 600,
                 display: 'inline-flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                gap: '0.4rem'
+                gap: '0.6rem',
+                opacity: preparingOrder ? 0.88 : 1
               }}
             >
-              Order This Design
-            </Link>
+              {preparingOrder ? (
+                <>
+                  <span
+                    style={{
+                      width: '16px',
+                      height: '16px',
+                      border: '2px solid rgba(255,255,255,0.35)',
+                      borderTopColor: '#D4AF37',
+                      borderRadius: '50%',
+                      display: 'inline-block',
+                      animation: 'spinOrderBtn 0.75s linear infinite'
+                    }}
+                  />
+                  <span>Preparing Order Details...</span>
+                  <style>{`@keyframes spinOrderBtn { to { transform: rotate(360deg); } }`}</style>
+                </>
+              ) : (
+                'Order This Design'
+              )}
+            </button>
 
             <a 
               href={`https://wa.me/918341085629?text=Hi%20Ammaji%20Fashions,%20I%20am%20interested%20in%20ordering%20design%20${encodeURIComponent(design.name)}%20(ID:%20${design.id}).`}

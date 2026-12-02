@@ -22,7 +22,7 @@ function Checkout() {
   const customData = location.state;
   
   const [step, setStep] = useState(1);
-  const [design, setDesign] = useState(null);
+  const [design, setDesign] = useState(() => customData?.preloadedDesign || null);
   const [loading, setLoading] = useState(false);
   const [order, setOrder] = useState(null);
   const [error, setError] = useState('');
@@ -57,18 +57,31 @@ function Checkout() {
       return;
     }
     if (id && id !== 'custom') {
+      if (customData?.preloadedDesign && String(customData.preloadedDesign.id) === String(id)) {
+        setDesign(customData.preloadedDesign);
+      }
       api.get(`/designs/${id}`)
         .then(res => setDesign(res.data))
-        .catch(err => {
-          // Fallback if network or mock ID
-          setDesign({ id, price: 3500, name: "Bridal Heavy Blouse" });
+        .catch(() => {
+          if (!customData?.preloadedDesign) {
+            setDesign({ id, price: 3500, name: "Bridal Heavy Blouse" });
+          }
         });
     }
   }, [id, customData]);
   
-  const [measurement, setMeasurement] = useState({
-    bust: '', waist: '', shoulder: '', blouseLength: '', 
-    sleeveLength: '', armhole: '', frontNeck: '', backNeck: ''
+  const [measurement, setMeasurement] = useState(() => {
+    const pre = customData?.preloadedMeasurements;
+    return {
+      bust: pre?.bust ?? '',
+      waist: pre?.waist ?? '',
+      shoulder: pre?.shoulder ?? '',
+      blouseLength: pre?.blouseLength ?? '',
+      sleeveLength: pre?.sleeveLength ?? '',
+      armhole: pre?.armhole ?? '',
+      frontNeck: pre?.frontNeck ?? '',
+      backNeck: pre?.backNeck ?? ''
+    };
   });
   const [measurementType, setMeasurementType] = useState('CUSTOM'); // 'CUSTOM' or 'SAMPLE_BLOUSE'
   const [sampleBlouseNotes, setSampleBlouseNotes] = useState('');
