@@ -58,55 +58,7 @@ def login(request: schemas.AuthRequest, db: Session = Depends(get_db)):
     except Exception:
         pass
 
-    # Active session limit: maximum 2 active devices simultaneously
-    if user.role != "ADMIN":
-        # Clean up stale sessions older than 7 days
-        cutoff = datetime.utcnow() - timedelta(days=7)
-        db.query(models.UserSession).filter(
-            models.UserSession.userId == user.id,
-            models.UserSession.lastActive < cutoff
-        ).delete()
-        db.commit()
-
-        # If user explicitly selected "Log out other devices", wipe all their existing sessions
-        if request.force_logout:
-            db.query(models.UserSession).filter(models.UserSession.userId == user.id).delete()
-            db.commit()
-        else:
-            active_sessions = db.query(models.UserSession).filter(
-                models.UserSession.userId == user.id
-            ).order_by(models.UserSession.createdAt.asc()).all()
-
-            if len(active_sessions) >= 2:
-                return JSONResponse(
-                    status_code=status.HTTP_403_FORBIDDEN,
-                    content={
-                        "code": "SESSION_LIMIT_EXCEEDED",
-                        "message": "Active session limit reached (maximum 2 devices). Please log out from other devices to continue.",
-                        "activeDevices": [
-                            {
-                                "id": s.id,
-                                "deviceInfo": s.deviceInfo or "Device",
-                                "lastActive": s.lastActive.strftime("%d %b %Y, %I:%M %p") if s.lastActive else "Recently active"
-                            }
-                            for s in active_sessions
-                        ]
-                    }
-                )
-
     token = create_access_token(data={"sub": user.email, "role": user.role})
-    
-    # Register this active device session
-    new_session = models.UserSession(
-        userId=user.id,
-        token=token,
-        deviceInfo=request.device_info or "Web Browser",
-        createdAt=datetime.utcnow(),
-        lastActive=datetime.utcnow()
-    )
-    db.add(new_session)
-    db.commit()
-
     user_data = schemas.UserResponse.model_validate(user)
     return {"token": token, "user": user_data}
 

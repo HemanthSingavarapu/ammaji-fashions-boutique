@@ -96,21 +96,6 @@ def get_current_user(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-    # Validate active device session for customers
-    if user.role != "ADMIN":
-        session_record = db.query(models.UserSession).filter(models.UserSession.token == token).first()
-        if not session_record:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Session expired or logged out from another device. Please log in again.",
-                headers={"WWW-Authenticate": "Bearer"},
-            )
-        # Only update lastActive in DB if more than 60s elapsed to prevent write-lock contention
-        now = datetime.utcnow()
-        if not session_record.lastActive or (now - session_record.lastActive).total_seconds() > 60:
-            session_record.lastActive = now
-            db.commit()
-
     return user
 
 def get_optional_current_user(

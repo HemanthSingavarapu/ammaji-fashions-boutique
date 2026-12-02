@@ -1,4 +1,4 @@
-import { createContext, useState, useEffect, useRef } from 'react';
+import { createContext, useState, useEffect } from 'react';
 import api, { setManualLogout } from '../services/api';
 
 export const AuthContext = createContext();
@@ -6,35 +6,8 @@ export const AuthContext = createContext();
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
-  const channelRef = useRef(null);
 
   useEffect(() => {
-    // Cross-tab broadcast channel for instant multi-tab sync in the same browser
-    if (typeof BroadcastChannel !== 'undefined') {
-      try {
-        const bc = new BroadcastChannel('ammaji_auth_sync');
-        bc.onmessage = (event) => {
-          if (event.data?.type === 'FORCE_LOGOUT_EVENT') {
-            sessionStorage.removeItem('token');
-            sessionStorage.removeItem('user');
-            try {
-              localStorage.removeItem('token');
-              localStorage.removeItem('user');
-            } catch (e) {}
-            setUser(null);
-            if (window.location.pathname !== '/login') {
-              sessionStorage.setItem(
-                'logout_reason',
-                'You were logged out because you signed in from another device or terminated active sessions.'
-              );
-              window.location.href = '/login?reason=session_terminated';
-            }
-          }
-        };
-        channelRef.current = bc;
-      } catch (e) {}
-    }
-
     // Read session-only storage
     const storedUser = sessionStorage.getItem('user');
     const token = sessionStorage.getItem('token');
@@ -57,11 +30,6 @@ export const AuthProvider = ({ children }) => {
 
     return () => {
       window.removeEventListener('auth:logged_out', handleLoggedOut);
-      if (channelRef.current) {
-        try {
-          channelRef.current.close();
-        } catch (e) {}
-      }
     };
   }, []);
 
@@ -122,19 +90,12 @@ export const AuthProvider = ({ children }) => {
     };
   }, [isLoggedIn]);
 
-  const login = (token, userData, isForceLogout = false) => {
+  const login = (token, userData) => {
     setManualLogout(false);
     sessionStorage.removeItem('logout_reason');
     sessionStorage.setItem('token', token);
     sessionStorage.setItem('user', JSON.stringify(userData));
     setUser(userData);
-
-    // If force logout was performed, broadcast to other tabs to immediately exit
-    if (isForceLogout && channelRef.current) {
-      try {
-        channelRef.current.postMessage({ type: 'FORCE_LOGOUT_EVENT' });
-      } catch (e) {}
-    }
   };
 
   const logout = async () => {

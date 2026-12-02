@@ -35,32 +35,28 @@ api.interceptors.response.use(
         url.includes('/auth/logout');
       const hasActiveSession = Boolean(sessionStorage.getItem('token'));
 
-      // Do NOT trigger session-terminated redirect for auth endpoints, manual logouts, or already-cleared sessions
+      // Do NOT trigger session redirect for auth endpoints, manual logouts, or already-cleared sessions
       if (!isAuthEndpoint && !isManualLogout && hasActiveSession) {
         sessionStorage.removeItem('token');
         sessionStorage.removeItem('user');
+        sessionStorage.removeItem('logout_reason');
         try {
           localStorage.removeItem('token');
           localStorage.removeItem('user');
         } catch (e) {}
 
-        sessionStorage.setItem(
-          'logout_reason',
-          'You were logged out because you signed in from another device or terminated active sessions.'
-        );
-
-        // Notify in-memory context and cross-tab listeners
+        // Notify in-memory context
         if (typeof window !== 'undefined') {
           window.dispatchEvent(
             new CustomEvent('auth:logged_out', {
-              detail: error.response?.data?.detail || 'Session expired or logged out from another device.'
+              detail: error.response?.data?.detail || 'Session expired. Please sign in again.'
             })
           );
 
           // Only redirect if not already on login or register page
           const path = window.location.pathname;
           if (path !== '/login' && path !== '/register') {
-            window.location.href = '/login?reason=session_terminated';
+            window.location.href = '/login';
           }
         }
       }
