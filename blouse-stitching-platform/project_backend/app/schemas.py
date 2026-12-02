@@ -48,6 +48,14 @@ class ResetPasswordRequest(BaseModel):
     resetToken: str
     newPassword: str
 
+class ProfileUpdateRequest(BaseModel):
+    name: Optional[str] = None
+    email: Optional[str] = None
+    address: Optional[str] = None
+    city: Optional[str] = None
+    state: Optional[str] = None
+    pincode: Optional[str] = None
+
 # --- Category Schemas ---
 class CategoryBase(BaseModel):
     name: str

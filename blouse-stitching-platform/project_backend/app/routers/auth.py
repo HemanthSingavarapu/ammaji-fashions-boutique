@@ -1,6 +1,7 @@
 from datetime import datetime, timedelta
+import re
 from typing import Optional
-from fastapi import APIRouter, Depends, status, Response
+from fastapi import APIRouter, Depends, HTTPException, status, Response
 from fastapi.responses import JSONResponse, PlainTextResponse
 from fastapi.security import HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
@@ -8,7 +9,7 @@ from sqlalchemy import func
 
 from app.database import get_db
 from app import models, schemas
-from app.persistent_store import save_user_to_registry
+from app.persistent_store import save_user_to_registry, remove_user_from_registry
 from app.realtime import notify_storefront
 from app.security import (
     security_scheme,
@@ -119,6 +120,70 @@ def get_my_profile(
     current_user: models.User = Depends(get_current_user)
 ):
     return schemas.UserResponse.model_validate(current_user)
+
+@router.put("/me")
+def update_my_profile(
+    request: schemas.ProfileUpdateRequest,
+    current_user: models.User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Allows customers to update name, email, and delivery address details.
+    Registered mobile number cannot be changed. Issues a fresh JWT if email changes.
+    """
+    old_email = (current_user.email or "").strip().lower()
+
+    if request.name is not None:
+        clean_name = request.name.strip()
+        if not clean_name:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Name cannot be empty.")
+        current_user.name = clean_name
+
+    if request.email is not None:
+        clean_email = request.email.strip().lower()
+        if not clean_email or not re.match(r"^[^\s@]+@[^\s@]+\.[^\s@]+$", clean_email):
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Please enter a valid email address.")
+        if clean_email != old_email:
+            existing = db.query(models.User).filter(
+                func.lower(models.User.email) == clean_email,
+                models.User.id != current_user.id
+            ).first()
+            if existing:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="This email address is already registered to another account."
+                )
+            current_user.email = clean_email
+
+    if request.address is not None:
+        current_user.address = request.address.strip()
+    if request.city is not None:
+        current_user.city = request.city.strip()
+    if request.state is not None:
+        current_user.state = request.state.strip()
+    if request.pincode is not None:
+        clean_pin = request.pincode.strip()
+        if clean_pin and not re.match(r"^\d{6}$", clean_pin):
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="PIN code must be exactly 6 digits.")
+        current_user.pincode = clean_pin
+
+    current_user.updatedAt = datetime.utcnow()
+    db.commit()
+    db.refresh(current_user)
+
+    try:
+        if old_email and old_email != (current_user.email or "").strip().lower():
+            remove_user_from_registry(old_email)
+        save_user_to_registry(current_user)
+    except Exception:
+        pass
+
+    notify_storefront("users")
+    fresh_token = create_access_token(data={"sub": current_user.email, "role": current_user.role})
+    return {
+        "token": fresh_token,
+        "user": schemas.UserResponse.model_validate(current_user)
+    }
 
 @router.get("/active-sessions")
 def get_active_sessions(

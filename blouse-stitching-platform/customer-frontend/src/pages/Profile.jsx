@@ -17,7 +17,7 @@ import { formatISTDateTime } from '../utils/dateTime';
 import { getReorderTarget } from '../utils/orderActions';
 
 function Profile() {
-  const { user, refreshUser } = useContext(AuthContext);
+  const { user, login, refreshUser } = useContext(AuthContext);
   const navigate = useNavigate();
   const [orders, setOrders] = useState([]);
   const [error, setError] = useState('');
@@ -30,7 +30,82 @@ function Profile() {
   });
   const [measSaved, setMeasSaved] = useState(false);
   const [showProfileDetails, setShowProfileDetails] = useState(false);
+  const [isEditingProfile, setIsEditingProfile] = useState(false);
+  const [profileForm, setProfileForm] = useState({
+    name: '',
+    email: '',
+    address: '',
+    city: '',
+    state: '',
+    pincode: ''
+  });
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [profileSavedMsg, setProfileSavedMsg] = useState('');
+  const [profileError, setProfileError] = useState('');
   const [showMeasurements, setShowMeasurements] = useState(false);
+
+  const startEditingProfile = () => {
+    setProfileForm({
+      name: user?.name || '',
+      email: user?.email || '',
+      address: user?.address || '',
+      city: user?.city || '',
+      state: user?.state || '',
+      pincode: user?.pincode || ''
+    });
+    setProfileError('');
+    setProfileSavedMsg('');
+    setShowProfileDetails(true);
+    setIsEditingProfile(true);
+  };
+
+  const handleSaveProfile = async (e) => {
+    e.preventDefault();
+    setProfileError('');
+    setProfileSavedMsg('');
+
+    const cleanName = profileForm.name.trim();
+    const cleanEmail = profileForm.email.trim().toLowerCase();
+    const cleanPin = profileForm.pincode.trim();
+
+    if (!cleanName) {
+      setProfileError('Full name is required.');
+      return;
+    }
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setProfileError('Please enter a valid email address.');
+      return;
+    }
+    if (cleanPin && !/^\d{6}$/.test(cleanPin)) {
+      setProfileError('PIN code must be exactly 6 digits.');
+      return;
+    }
+
+    setProfileSaving(true);
+    try {
+      const res = await api.put('/auth/me', {
+        name: cleanName,
+        email: cleanEmail,
+        address: profileForm.address.trim(),
+        city: profileForm.city.trim(),
+        state: profileForm.state.trim(),
+        pincode: cleanPin
+      });
+      if (res.data?.token && res.data?.user) {
+        login(res.data.token, res.data.user);
+      } else {
+        await refreshUser?.();
+      }
+      setIsEditingProfile(false);
+      setProfileSavedMsg('✓ Profile details updated successfully!');
+      setTimeout(() => setProfileSavedMsg(''), 4000);
+    } catch (err) {
+      const detail = err.response?.data?.detail;
+      setProfileError(typeof detail === 'string' ? detail : 'Failed to update profile details.');
+    } finally {
+      setProfileSaving(false);
+    }
+  };
 
   const ChevronIcon = ({ open }) => (
     <svg
@@ -201,29 +276,185 @@ function Profile() {
             </button>
 
             {showProfileDetails && (
-              <div style={{marginTop: '1.15rem', paddingTop: '0.85rem', borderTop: '1px solid #F1F1F1', display: 'flex', flexDirection: 'column', fontSize: '0.9rem'}}>
-                <div style={{padding: '0.65rem 0', borderBottom: '1px solid #F5F5F5'}}>
-                  <span style={{display: 'block', fontSize: '0.68rem', textTransform: 'uppercase', letterSpacing: '0.08em', color: '#888888', marginBottom: '0.15rem'}}>Full Name</span>
-                  <strong style={{color: '#111111'}}>{user.name || 'Not set'}</strong>
-                </div>
-                <div style={{padding: '0.65rem 0', borderBottom: '1px solid #F5F5F5'}}>
-                  <span style={{display: 'block', fontSize: '0.68rem', textTransform: 'uppercase', letterSpacing: '0.08em', color: '#888888', marginBottom: '0.15rem'}}>Email Address</span>
-                  <strong style={{color: '#111111', wordBreak: 'break-word'}}>{user.email}</strong>
-                </div>
-                <div style={{padding: '0.65rem 0', borderBottom: '1px solid #F5F5F5'}}>
-                  <span style={{display: 'block', fontSize: '0.68rem', textTransform: 'uppercase', letterSpacing: '0.08em', color: '#888888', marginBottom: '0.15rem'}}>Mobile Number</span>
-                  <strong style={{color: '#111111'}}>{user.mobile || 'Not set'}</strong>
-                </div>
-                <div style={{paddingTop: '0.65rem'}}>
-                  <span style={{display: 'block', fontSize: '0.68rem', textTransform: 'uppercase', letterSpacing: '0.08em', color: '#888888', marginBottom: '0.15rem'}}>Delivery Address</span>
-                  <span style={{color: '#333333', lineHeight: 1.5, display: 'block'}}>
-                    {user.address
-                      ? [user.address, user.city, user.state, user.pincode ? `PIN ${user.pincode}` : '']
-                          .filter(Boolean)
-                          .join(', ')
-                      : 'No address set'}
-                  </span>
-                </div>
+              <div style={{marginTop: '1.15rem', paddingTop: '0.85rem', borderTop: '1px solid #F1F1F1'}}>
+                {profileSavedMsg && (
+                  <div style={{backgroundColor: '#F0FDF4', border: '1px solid #BBF7D0', color: '#166534', padding: '0.6rem 0.85rem', fontSize: '0.82rem', fontWeight: 600, marginBottom: '0.9rem'}}>
+                    {profileSavedMsg}
+                  </div>
+                )}
+
+                {!isEditingProfile ? (
+                  <div style={{display: 'flex', flexDirection: 'column', fontSize: '0.9rem'}}>
+                    <div style={{padding: '0.65rem 0', borderBottom: '1px solid #F5F5F5'}}>
+                      <span style={{display: 'block', fontSize: '0.68rem', textTransform: 'uppercase', letterSpacing: '0.08em', color: '#888888', marginBottom: '0.15rem'}}>Full Name</span>
+                      <strong style={{color: '#111111'}}>{user.name || 'Not set'}</strong>
+                    </div>
+                    <div style={{padding: '0.65rem 0', borderBottom: '1px solid #F5F5F5'}}>
+                      <span style={{display: 'block', fontSize: '0.68rem', textTransform: 'uppercase', letterSpacing: '0.08em', color: '#888888', marginBottom: '0.15rem'}}>Email Address</span>
+                      <strong style={{color: '#111111', wordBreak: 'break-word'}}>{user.email}</strong>
+                    </div>
+                    <div style={{padding: '0.65rem 0', borderBottom: '1px solid #F5F5F5'}}>
+                      <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
+                        <span style={{fontSize: '0.68rem', textTransform: 'uppercase', letterSpacing: '0.08em', color: '#888888'}}>Mobile Number</span>
+                        <span style={{fontSize: '0.66rem', color: '#888888'}}>Cannot be changed</span>
+                      </div>
+                      <strong style={{color: '#111111', display: 'block', marginTop: '0.15rem'}}>{user.mobile || 'Not set'}</strong>
+                    </div>
+                    <div style={{padding: '0.65rem 0 1rem 0'}}>
+                      <span style={{display: 'block', fontSize: '0.68rem', textTransform: 'uppercase', letterSpacing: '0.08em', color: '#888888', marginBottom: '0.15rem'}}>Delivery Address</span>
+                      <span style={{color: '#333333', lineHeight: 1.5, display: 'block'}}>
+                        {user.address
+                          ? [user.address, user.city, user.state, user.pincode ? `PIN ${user.pincode}` : '']
+                              .filter(Boolean)
+                              .join(', ')
+                          : 'No address set'}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={startEditingProfile}
+                      className="btn btn-outline"
+                      style={{width: '100%', padding: '0.6rem 1rem', fontSize: '0.82rem'}}
+                    >
+                      Edit Email &amp; Address
+                    </button>
+                  </div>
+                ) : (
+                  <form onSubmit={handleSaveProfile} style={{display: 'flex', flexDirection: 'column', gap: '0.85rem'}}>
+                    {profileError && (
+                      <div style={{backgroundColor: '#FEF2F2', border: '1px solid #FECACA', color: '#991B1B', padding: '0.6rem 0.85rem', fontSize: '0.82rem'}}>
+                        {profileError}
+                      </div>
+                    )}
+
+                    <div>
+                      <label htmlFor="edit-profile-name" style={{fontSize: '0.76rem', fontWeight: 600, display: 'block', marginBottom: '0.25rem'}}>
+                        Full Name *
+                      </label>
+                      <input
+                        id="edit-profile-name"
+                        type="text"
+                        className="form-control"
+                        value={profileForm.name}
+                        onChange={(e) => setProfileForm({ ...profileForm, name: e.target.value })}
+                        required
+                      />
+                    </div>
+
+                    <div>
+                      <label htmlFor="edit-profile-email" style={{fontSize: '0.76rem', fontWeight: 600, display: 'block', marginBottom: '0.25rem'}}>
+                        Email Address *
+                      </label>
+                      <input
+                        id="edit-profile-email"
+                        type="email"
+                        className="form-control"
+                        value={profileForm.email}
+                        onChange={(e) => setProfileForm({ ...profileForm, email: e.target.value })}
+                        required
+                      />
+                    </div>
+
+                    <div>
+                      <label htmlFor="edit-profile-mobile" style={{fontSize: '0.76rem', fontWeight: 600, display: 'block', marginBottom: '0.25rem', color: '#666666'}}>
+                        Mobile Number (Locked)
+                      </label>
+                      <input
+                        id="edit-profile-mobile"
+                        type="text"
+                        className="form-control"
+                        value={user.mobile || 'Not set'}
+                        readOnly
+                        disabled
+                        style={{backgroundColor: '#F3F4F6', color: '#6B7280', cursor: 'not-allowed'}}
+                      />
+                      <span style={{fontSize: '0.72rem', color: '#888888', display: 'block', marginTop: '0.2rem'}}>
+                        Registered phone number cannot be changed.
+                      </span>
+                    </div>
+
+                    <div>
+                      <label htmlFor="edit-profile-address" style={{fontSize: '0.76rem', fontWeight: 600, display: 'block', marginBottom: '0.25rem'}}>
+                        Street / House / Flat Address
+                      </label>
+                      <textarea
+                        id="edit-profile-address"
+                        className="form-control"
+                        rows="2"
+                        value={profileForm.address}
+                        onChange={(e) => setProfileForm({ ...profileForm, address: e.target.value })}
+                        placeholder="House no, street, locality..."
+                      />
+                    </div>
+
+                    <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.7rem'}}>
+                      <div>
+                        <label htmlFor="edit-profile-city" style={{fontSize: '0.76rem', fontWeight: 600, display: 'block', marginBottom: '0.25rem'}}>
+                          City
+                        </label>
+                        <input
+                          id="edit-profile-city"
+                          type="text"
+                          className="form-control"
+                          value={profileForm.city}
+                          onChange={(e) => setProfileForm({ ...profileForm, city: e.target.value })}
+                          placeholder="Visakhapatnam"
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="edit-profile-state" style={{fontSize: '0.76rem', fontWeight: 600, display: 'block', marginBottom: '0.25rem'}}>
+                          State
+                        </label>
+                        <input
+                          id="edit-profile-state"
+                          type="text"
+                          className="form-control"
+                          value={profileForm.state}
+                          onChange={(e) => setProfileForm({ ...profileForm, state: e.target.value })}
+                          placeholder="Andhra Pradesh"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label htmlFor="edit-profile-pincode" style={{fontSize: '0.76rem', fontWeight: 600, display: 'block', marginBottom: '0.25rem'}}>
+                        PIN Code (6 digits)
+                      </label>
+                      <input
+                        id="edit-profile-pincode"
+                        type="text"
+                        maxLength={6}
+                        className="form-control"
+                        value={profileForm.pincode}
+                        onChange={(e) => setProfileForm({ ...profileForm, pincode: e.target.value.replace(/\D/g, '').slice(0, 6) })}
+                        placeholder="530016"
+                      />
+                    </div>
+
+                    <div style={{display: 'flex', gap: '0.65rem', marginTop: '0.25rem'}}>
+                      <button
+                        type="submit"
+                        className="btn btn-primary"
+                        disabled={profileSaving}
+                        style={{flex: 1, padding: '0.65rem'}}
+                      >
+                        {profileSaving ? 'Saving...' : 'Save Details'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsEditingProfile(false);
+                          setProfileError('');
+                        }}
+                        className="btn btn-outline"
+                        disabled={profileSaving}
+                        style={{padding: '0.65rem 1rem'}}
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </form>
+                )}
               </div>
             )}
           </div>
