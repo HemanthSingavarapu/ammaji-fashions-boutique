@@ -78,8 +78,9 @@ function Navbar() {
 
   return (
     <>
-      {/* TIER 2: Dark Charcoal Utility & Account Bar */}
-      <div className="lp-tier-2">
+      <div className="lp-sticky-header">
+        {/* TIER 2: Dark Charcoal Utility & Account Bar */}
+        <div className="lp-tier-2">
         <div className="lp-tier-2-inner">
           <div className="lp-tier-2-left">
             <span className="lp-brands-tag">
@@ -260,6 +261,7 @@ function Navbar() {
           </button>
         </div>
       </header>
+      </div>
 
       {/* PINCODE VALET CHECKER MODAL */}
       {showPincodeModal && (

@@ -19,6 +19,14 @@
   text-align: center;
 }
 
+/* Combined Sticky Header Wrapper (Tier 2 Utility Bar + Tier 3 Main Navbar) */
+.lp-sticky-header {
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  width: 100%;
+}
+
 /* Tier 2: Dark Utility & Account Bar */
 .lp-tier-2 {
   background-color: #1E1E1E;
@@ -109,9 +117,7 @@
 
 /* Tier 3: Sticky Crisp White Main Navbar */
 .navbar {
-  position: sticky;
-  top: 0;
-  z-index: 1000;
+  position: relative;
   background-color: #FFFFFF;
   border-bottom: 1px solid #EAEAEA;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
