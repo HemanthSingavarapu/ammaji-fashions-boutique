@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { useLocation, Link } from 'react-router-dom';
+import { useLocation, Link, useNavigate } from 'react-router-dom';
 import { 
   SearchIcon, 
   CopyIcon, 
@@ -13,6 +13,7 @@ import { useStorefrontSync } from '../utils/realtime';
 
 function TrackOrder() {
   const location = useLocation();
+  const navigate = useNavigate();
   const searchParams = new URLSearchParams(location.search);
   const initialOrderId = location.state?.orderNumber || searchParams.get('orderId') || searchParams.get('orderNumber') || '';
   const [orderId, setOrderId] = useState(initialOrderId);
@@ -128,6 +129,28 @@ function TrackOrder() {
 
   return (
     <div className="container section" style={{maxWidth: '850px'}}>
+      <div style={{marginBottom: '1.25rem'}}>
+        <button
+          type="button"
+          onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
+          style={{
+            background: 'none',
+            border: 'none',
+            color: '#111111',
+            fontSize: '0.82rem',
+            fontWeight: 600,
+            letterSpacing: '0.1em',
+            textTransform: 'uppercase',
+            cursor: 'pointer',
+            padding: 0,
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.35rem'
+          }}
+        >
+          ← Back
+        </button>
+      </div>
       <h2 className="section-title">Track Stitching <span>Progress</span></h2>
       <p style={{textAlign: 'center', color: 'var(--text-muted)', marginTop: '-1.5rem', marginBottom: '2.5rem'}}>
         Enter your order reference code to watch your bespoke blouse journey through our atelier.
