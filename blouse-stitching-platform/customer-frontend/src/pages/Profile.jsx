@@ -29,7 +29,29 @@ function Profile() {
     bust: '', waist: '', shoulder: '', blouseLength: '', sleeveLength: '', armhole: '', frontNeck: '', backNeck: '', otherMeasurements: ''
   });
   const [measSaved, setMeasSaved] = useState(false);
+  const [showProfileDetails, setShowProfileDetails] = useState(false);
   const [showMeasurements, setShowMeasurements] = useState(false);
+
+  const ChevronIcon = ({ open }) => (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="#111111"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      style={{
+        flexShrink: 0,
+        transform: open ? 'rotate(180deg)' : 'rotate(0deg)',
+        transition: 'transform 0.2s ease'
+      }}
+      aria-hidden="true"
+    >
+      <polyline points="6 9 12 15 18 9" />
+    </svg>
+  );
 
   const userId = user?.id;
   const fetchOrders = useCallback(() => {
@@ -108,53 +130,38 @@ function Profile() {
   return (
     <div className="container section" style={{maxWidth: '1160px'}}>
       {/* Top Banner */}
-      <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1.5rem', borderBottom: '1px solid #EAEAEA', paddingBottom: '1.5rem'}}>
+      <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem', flexWrap: 'wrap', gap: '1.5rem', borderBottom: '1px solid #EAEAEA', paddingBottom: '1.5rem'}}>
         <div style={{display: 'flex', alignItems: 'center', gap: '1.15rem'}}>
-          <div style={{width: '60px', height: '60px', borderRadius: '50%', backgroundColor: '#111111', border: '1.5px solid #C59B27', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.65rem', fontWeight: 600, fontFamily: 'var(--font-serif)'}}>
+          <div style={{width: '62px', height: '62px', borderRadius: '50%', backgroundColor: '#111111', border: '1.5px solid #C59B27', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.65rem', fontWeight: 600, fontFamily: 'var(--font-serif)', flexShrink: 0}}>
             {user.name ? user.name.charAt(0).toUpperCase() : 'U'}
           </div>
           <div>
             <span style={{fontSize: '0.68rem', letterSpacing: '0.18em', textTransform: 'uppercase', color: '#C59B27', fontWeight: 700, display: 'block', marginBottom: '0.2rem'}}>
               MY ACCOUNT
             </span>
-            <h2 style={{margin: 0, fontFamily: 'var(--font-serif)', fontSize: '1.95rem', color: '#111111'}}>Namaste, {user.name || 'Guest'}!</h2>
-            <p style={{margin: '0.2rem 0 0 0', color: 'var(--text-muted)', fontSize: '0.9rem'}}>{user.email}{user.mobile ? ` • ${user.mobile}` : ''}</p>
+            <h2 style={{margin: 0, fontFamily: 'var(--font-serif)', fontSize: '2rem', color: '#111111', lineHeight: 1.15}}>
+              Namaste, {user.name || 'Guest'}!
+            </h2>
+            <p style={{margin: '0.25rem 0 0 0', color: '#666666', fontSize: '0.9rem'}}>
+              {user.email}{user.mobile ? ` • ${user.mobile}` : ''}
+            </p>
           </div>
         </div>
 
         <div style={{display: 'flex', gap: '0.85rem', flexWrap: 'wrap'}}>
-          <div style={{background: '#FAF9F6', padding: '0.65rem 1.15rem', border: '1px solid #EAEAEA', textAlign: 'center', minWidth: '96px'}}>
-            <span style={{fontSize: '0.68rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em'}}>Orders</span>
-            <strong style={{display: 'block', fontSize: '1.25rem', color: '#111111'}}>{orders.length}</strong>
+          <div style={{background: '#FAF9F6', padding: '0.7rem 1.2rem', border: '1px solid #EAEAEA', textAlign: 'center', minWidth: '96px'}}>
+            <span style={{fontSize: '0.66rem', color: '#777777', textTransform: 'uppercase', letterSpacing: '0.08em'}}>Orders</span>
+            <strong style={{display: 'block', fontSize: '1.25rem', color: '#111111', marginTop: '0.1rem'}}>{orders.length}</strong>
           </div>
-          <div style={{background: '#FAF9F6', padding: '0.65rem 1.15rem', border: '1px solid #EAEAEA', textAlign: 'center', minWidth: '96px'}}>
-            <span style={{fontSize: '0.68rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em'}}>Active</span>
-            <strong style={{display: 'block', fontSize: '1.25rem', color: '#1E40AF'}}>{activeOrdersCount}</strong>
+          <div style={{background: '#FAF9F6', padding: '0.7rem 1.2rem', border: '1px solid #EAEAEA', textAlign: 'center', minWidth: '96px'}}>
+            <span style={{fontSize: '0.66rem', color: '#777777', textTransform: 'uppercase', letterSpacing: '0.08em'}}>Active</span>
+            <strong style={{display: 'block', fontSize: '1.25rem', color: '#1E40AF', marginTop: '0.1rem'}}>{activeOrdersCount}</strong>
           </div>
-          <div style={{background: '#FAF9F6', padding: '0.65rem 1.15rem', border: '1px solid #EAEAEA', textAlign: 'center', minWidth: '110px'}}>
-            <span style={{fontSize: '0.68rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em'}}>Total Spend</span>
-            <strong style={{display: 'block', fontSize: '1.25rem', color: '#166534'}}>₹{totalSpent.toLocaleString('en-IN')}</strong>
+          <div style={{background: '#FAF9F6', padding: '0.7rem 1.2rem', border: '1px solid #EAEAEA', textAlign: 'center', minWidth: '116px'}}>
+            <span style={{fontSize: '0.66rem', color: '#777777', textTransform: 'uppercase', letterSpacing: '0.08em'}}>Total Spend</span>
+            <strong style={{display: 'block', fontSize: '1.25rem', color: '#166534', marginTop: '0.1rem'}}>₹{totalSpent.toLocaleString('en-IN')}</strong>
           </div>
         </div>
-      </div>
-
-      {/* Quick Shortcuts Bar */}
-      <div style={{display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '2rem'}}>
-        <Link to="/orders" className="btn btn-primary" style={{padding: '0.5rem 1.1rem', fontSize: '0.82rem', textDecoration: 'none'}}>
-          My Orders ({orders.length})
-        </Link>
-        <Link to="/catalogue" className="btn btn-outline" style={{padding: '0.5rem 1.1rem', fontSize: '0.82rem', textDecoration: 'none'}}>
-          Browse Designs
-        </Link>
-        <Link to="/studio" className="btn btn-outline" style={{padding: '0.5rem 1.1rem', fontSize: '0.82rem', textDecoration: 'none'}}>
-          Custom Studio
-        </Link>
-        <Link to="/track" className="btn btn-outline" style={{padding: '0.5rem 1.1rem', fontSize: '0.82rem', textDecoration: 'none'}}>
-          Track Order
-        </Link>
-        <Link to="/wishlist" className="btn btn-outline" style={{padding: '0.5rem 1.1rem', fontSize: '0.82rem', textDecoration: 'none'}}>
-          Wishlist
-        </Link>
       </div>
       
       {error && <div style={{backgroundColor: 'var(--error-color)', color: 'white', padding: '1rem', borderRadius: 'var(--radius-md)', marginBottom: '2rem'}}>{error}</div>}
@@ -162,34 +169,63 @@ function Profile() {
       <div style={{display: 'flex', gap: '2rem', flexWrap: 'wrap', alignItems: 'flex-start'}}>
         {/* Left Column: Account Summary & Hidden-by-Default Measurements */}
         <div style={{flex: '1 1 320px', maxWidth: '400px', width: '100%'}}>
-          <div className="card" style={{padding: '1.75rem', marginBottom: '1.25rem', border: '1px solid #EAEAEA', backgroundColor: '#FFFFFF'}}>
-            <h3 style={{fontFamily: 'var(--font-serif)', borderBottom: '1px solid #F1F1F1', paddingBottom: '0.75rem', marginBottom: '1.15rem', marginTop: 0, fontSize: '1.3rem', color: '#111111'}}>
-              Profile Details
-            </h3>
-            <div style={{display: 'flex', flexDirection: 'column', gap: '0.75rem', fontSize: '0.9rem'}}>
+          {/* Collapsible Profile Details Card (Hidden by Default) */}
+          <div className="card" style={{padding: '1.25rem 1.75rem', marginBottom: '1.25rem', border: '1px solid #EAEAEA', backgroundColor: '#FFFFFF'}}>
+            <button
+              type="button"
+              onClick={() => setShowProfileDetails(prev => !prev)}
+              aria-expanded={showProfileDetails}
+              style={{
+                width: '100%',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: '0.75rem',
+                background: 'none',
+                border: 'none',
+                padding: '0.25rem 0',
+                cursor: 'pointer',
+                textAlign: 'left',
+                color: '#111111'
+              }}
+            >
               <div>
-                <span style={{display: 'block', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.08em', color: '#888888'}}>Full Name</span>
-                <strong style={{color: '#111111'}}>{user.name || 'Not set'}</strong>
-              </div>
-              <div>
-                <span style={{display: 'block', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.08em', color: '#888888'}}>Email Address</span>
-                <strong style={{color: '#111111'}}>{user.email}</strong>
-              </div>
-              <div>
-                <span style={{display: 'block', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.08em', color: '#888888'}}>Mobile Number</span>
-                <strong style={{color: '#111111'}}>{user.mobile || 'Not set'}</strong>
-              </div>
-              <div>
-                <span style={{display: 'block', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.08em', color: '#888888'}}>Delivery Address</span>
-                <span style={{color: '#333333', lineHeight: 1.45, display: 'block'}}>
-                  {user.address
-                    ? [user.address, user.city, user.state, user.pincode ? `PIN ${user.pincode}` : '']
-                        .filter(Boolean)
-                        .join(', ')
-                    : 'No address set'}
+                <h3 style={{fontFamily: 'var(--font-serif)', margin: 0, fontSize: '1.2rem', color: '#111111'}}>
+                  Profile Details
+                </h3>
+                <span style={{fontSize: '0.78rem', color: '#666666'}}>
+                  {user.name || user.email} {user.pincode ? `• PIN ${user.pincode}` : '(Click to view)'}
                 </span>
               </div>
-            </div>
+              <ChevronIcon open={showProfileDetails} />
+            </button>
+
+            {showProfileDetails && (
+              <div style={{marginTop: '1.15rem', paddingTop: '0.85rem', borderTop: '1px solid #F1F1F1', display: 'flex', flexDirection: 'column', fontSize: '0.9rem'}}>
+                <div style={{padding: '0.65rem 0', borderBottom: '1px solid #F5F5F5'}}>
+                  <span style={{display: 'block', fontSize: '0.68rem', textTransform: 'uppercase', letterSpacing: '0.08em', color: '#888888', marginBottom: '0.15rem'}}>Full Name</span>
+                  <strong style={{color: '#111111'}}>{user.name || 'Not set'}</strong>
+                </div>
+                <div style={{padding: '0.65rem 0', borderBottom: '1px solid #F5F5F5'}}>
+                  <span style={{display: 'block', fontSize: '0.68rem', textTransform: 'uppercase', letterSpacing: '0.08em', color: '#888888', marginBottom: '0.15rem'}}>Email Address</span>
+                  <strong style={{color: '#111111', wordBreak: 'break-word'}}>{user.email}</strong>
+                </div>
+                <div style={{padding: '0.65rem 0', borderBottom: '1px solid #F5F5F5'}}>
+                  <span style={{display: 'block', fontSize: '0.68rem', textTransform: 'uppercase', letterSpacing: '0.08em', color: '#888888', marginBottom: '0.15rem'}}>Mobile Number</span>
+                  <strong style={{color: '#111111'}}>{user.mobile || 'Not set'}</strong>
+                </div>
+                <div style={{paddingTop: '0.65rem'}}>
+                  <span style={{display: 'block', fontSize: '0.68rem', textTransform: 'uppercase', letterSpacing: '0.08em', color: '#888888', marginBottom: '0.15rem'}}>Delivery Address</span>
+                  <span style={{color: '#333333', lineHeight: 1.5, display: 'block'}}>
+                    {user.address
+                      ? [user.address, user.city, user.state, user.pincode ? `PIN ${user.pincode}` : '']
+                          .filter(Boolean)
+                          .join(', ')
+                      : 'No address set'}
+                  </span>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Collapsible Saved Measurements Card (Hidden by Default) */}
@@ -222,24 +258,7 @@ function Profile() {
                     : 'View or update your blouse fit (Inches)'}
                 </span>
               </div>
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="#111111"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                style={{
-                  flexShrink: 0,
-                  transform: showMeasurements ? 'rotate(180deg)' : 'rotate(0deg)',
-                  transition: 'transform 0.2s ease'
-                }}
-                aria-hidden="true"
-              >
-                <polyline points="6 9 12 15 18 9" />
-              </svg>
+              <ChevronIcon open={showMeasurements} />
             </button>
 
             {showMeasurements && (
@@ -279,23 +298,26 @@ function Profile() {
         {/* Right Column: Order History */}
         <div style={{flex: '2 1 420px', width: '100%'}}>
           <div className="card" style={{padding: '1.75rem 2rem', border: '1px solid #EAEAEA', backgroundColor: '#FFFFFF'}}>
-            <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.75rem', marginBottom: '2rem', flexWrap: 'wrap', gap: '0.75rem'}}>
-              <h3 style={{fontFamily: 'var(--font-sans)', margin: 0, fontSize: '1.25rem'}}>
+            <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #F1F1F1', paddingBottom: '0.85rem', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '0.75rem'}}>
+              <h3 style={{fontFamily: 'var(--font-serif)', margin: 0, fontSize: '1.35rem', color: '#111111'}}>
                 My Stitching Orders
               </h3>
-              <Link to="/orders" className="btn btn-outline" style={{padding: '0.4rem 0.9rem', fontSize: '0.8rem', textDecoration: 'none'}}>
+              <Link to="/orders" className="btn btn-outline" style={{padding: '0.45rem 0.95rem', fontSize: '0.8rem', textDecoration: 'none'}}>
                 Open Full Order History →
               </Link>
             </div>
             
             {orders.length === 0 ? (
               <div style={{textAlign: 'center', padding: '3rem 1rem'}}>
-                <div style={{display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '64px', height: '64px', borderRadius: '50%', background: 'rgba(155, 35, 53, 0.08)', color: 'var(--primary-color)', marginBottom: '1rem'}}>
-                  <ShoppingBagIcon size={32} />
+                <div style={{display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '64px', height: '64px', borderRadius: '50%', background: '#FAF6ED', color: '#C59B27', marginBottom: '1rem'}}>
+                  <ShoppingBagIcon size={30} />
                 </div>
-                <h4 style={{fontSize: '1.2rem', marginBottom: '0.5rem'}}>No orders placed yet</h4>
-                <p style={{color: 'var(--text-muted)', marginBottom: '1.5rem', fontSize: '0.95rem'}}>Choose a design from our collection or build a custom blouse in our studio.</p>
-                <Link to="/catalogue" className="btn btn-primary">Browse Catalogue</Link>
+                <h4 style={{fontFamily: 'var(--font-serif)', fontSize: '1.35rem', marginBottom: '0.45rem', color: '#111111'}}>No orders placed yet</h4>
+                <p style={{color: '#666666', marginBottom: '1.5rem', fontSize: '0.92rem'}}>Choose a design from our collection or build a custom blouse in our studio.</p>
+                <div style={{display: 'flex', gap: '0.75rem', justifyContent: 'center', flexWrap: 'wrap'}}>
+                  <Link to="/catalogue" className="btn btn-primary" style={{textDecoration: 'none'}}>Browse Catalogue</Link>
+                  <Link to="/studio" className="btn btn-outline" style={{textDecoration: 'none'}}>Custom Studio</Link>
+                </div>
               </div>
             ) : (
               <div style={{display: 'flex', flexDirection: 'column', gap: '1.25rem'}}>
@@ -308,7 +330,7 @@ function Profile() {
                     : (order.paymentType === 'ADVANCE_20' ? Math.round(order.amount * 0.20) : order.amount);
                   
                   return (
-                    <div key={order.id} style={{padding: '1.5rem', backgroundColor: 'var(--bg-surface-elevated)', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)'}}>
+                    <div key={order.id} style={{padding: '1.35rem 1.5rem', backgroundColor: '#FAFAFA', border: '1px solid #EAEAEA'}}>
                       <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem'}}>
                         <div>
                           <div style={{display: 'flex', alignItems: 'center', gap: '0.75rem'}}>
