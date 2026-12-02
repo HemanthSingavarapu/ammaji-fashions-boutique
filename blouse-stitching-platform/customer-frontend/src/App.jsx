@@ -12,6 +12,7 @@ import TrackOrder from './pages/TrackOrder';
 import MeasurementsGuide from './pages/MeasurementsGuide';
 import Wishlist from './pages/Wishlist';
 import Success from './pages/Success';
+import MyOrders from './pages/MyOrders';
 import CustomStudio from './pages/CustomStudio';
 import ForgotPassword from './pages/ForgotPassword';
 import ScrollToTop from './components/ScrollToTop';
@@ -37,6 +38,7 @@ function App() {
             <Route path="/checkout" element={<Checkout />} />
             <Route path="/checkout/:id" element={<Checkout />} />
             <Route path="/success" element={<Success />} />
+            <Route path="/orders" element={<MyOrders />} />
             <Route path="/track" element={<TrackOrder />} />
             <Route path="/guide" element={<MeasurementsGuide />} />
             <Route path="/wishlist" element={<Wishlist />} />

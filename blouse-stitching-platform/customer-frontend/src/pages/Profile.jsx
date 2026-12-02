@@ -1,6 +1,6 @@
 import { useContext, useEffect, useState, useCallback } from 'react';
 import { AuthContext } from '../context/AuthContext';
-import { Navigate, Link } from 'react-router-dom';
+import { Navigate, Link, useNavigate } from 'react-router-dom';
 import { 
   ShoppingBagIcon, 
   MapPinIcon, 
@@ -14,9 +14,11 @@ import {
 import api from '../services/api';
 import { useStorefrontSync } from '../utils/realtime';
 import { formatISTDateTime } from '../utils/dateTime';
+import { getReorderTarget } from '../utils/orderActions';
 
 function Profile() {
   const { user, refreshUser } = useContext(AuthContext);
+  const navigate = useNavigate();
   const [orders, setOrders] = useState([]);
   const [error, setError] = useState('');
   const [confirmCancelOrder, setConfirmCancelOrder] = useState(null);
@@ -232,9 +234,14 @@ function Profile() {
         {/* Right Column: Order History */}
         <div style={{flex: '2', minWidth: '280px', width: '100%'}}>
           <div className="card" style={{padding: '2.5rem', border: '1px solid var(--border-color)'}}>
-            <h3 style={{fontFamily: 'var(--font-sans)', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.75rem', marginBottom: '2rem', fontSize: '1.25rem'}}>
-              My Stitching Orders
-            </h3>
+            <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.75rem', marginBottom: '2rem', flexWrap: 'wrap', gap: '0.75rem'}}>
+              <h3 style={{fontFamily: 'var(--font-sans)', margin: 0, fontSize: '1.25rem'}}>
+                My Stitching Orders
+              </h3>
+              <Link to="/orders" className="btn btn-outline" style={{padding: '0.4rem 0.9rem', fontSize: '0.8rem', textDecoration: 'none'}}>
+                Open Full Order History →
+              </Link>
+            </div>
             
             {orders.length === 0 ? (
               <div style={{textAlign: 'center', padding: '3rem 1rem'}}>
@@ -302,6 +309,18 @@ function Profile() {
                           >
                             Track <MapPinIcon size={13} />
                           </Link>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const { path, state } = getReorderTarget(order);
+                              navigate(path, { state });
+                            }}
+                            className="btn btn-outline"
+                            style={{padding: '0.45rem 0.9rem', fontSize: '0.85rem', borderColor: '#C59B27', color: '#8B6B11', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '0.35rem'}}
+                          >
+                            <RefreshIcon size={13} /> Reorder
+                          </button>
 
                           {(order.paymentStatus === 'SUCCESS' || order.paymentStatus === 'UNDER_REVIEW') && (
                             <>

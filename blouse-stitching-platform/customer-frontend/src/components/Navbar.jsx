@@ -114,6 +114,10 @@ function Navbar() {
             <span className="lp-util-divider" />
             {user ? (
               <>
+                <Link to="/orders" className="lp-util-item">
+                  <span>My Orders</span>
+                </Link>
+                <span className="lp-util-divider" />
                 <Link to="/profile" className="lp-util-item">
                   <UserIcon size={13} />
                   <span>{user.name ? user.name.split(' ')[0] : 'Profile'}</span>
@@ -192,6 +196,16 @@ function Navbar() {
 
               {/* Mobile Drawer Footer */}
               <div className="mobile-drawer-footer">
+                {user && (
+                  <Link
+                    to="/orders"
+                    className="btn btn-outline"
+                    style={{width: '100%'}}
+                    onClick={closeMobileMenu}
+                  >
+                    My Orders
+                  </Link>
+                )}
                 <Link
                   to="/wishlist"
                   className="btn btn-outline"

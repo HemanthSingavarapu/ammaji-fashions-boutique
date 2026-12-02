@@ -83,29 +83,33 @@ function Checkout() {
       backNeck: pre?.backNeck ?? ''
     };
   });
-  const [measurementType, setMeasurementType] = useState('CUSTOM'); // 'CUSTOM' or 'SAMPLE_BLOUSE'
-  const [sampleBlouseNotes, setSampleBlouseNotes] = useState('');
+  const [measurementType, setMeasurementType] = useState(
+    () => customData?.preloadedMeasurementType || 'CUSTOM'
+  ); // 'CUSTOM' or 'SAMPLE_BLOUSE'
+  const [sampleBlouseNotes, setSampleBlouseNotes] = useState(
+    () => customData?.preloadedSampleBlouseNotes || ''
+  );
   
   useEffect(() => {
-    if (user) {
+    if (user && !customData?.isReorder) {
       api.get('/users/me/measurements')
         .then(res => {
           if (res.data) {
             setMeasurement(prev => ({
-              bust: res.data.bust != null ? res.data.bust : prev.bust,
-              waist: res.data.waist != null ? res.data.waist : prev.waist,
-              shoulder: res.data.shoulder != null ? res.data.shoulder : prev.shoulder,
-              blouseLength: res.data.blouseLength != null ? res.data.blouseLength : prev.blouseLength,
-              sleeveLength: res.data.sleeveLength != null ? res.data.sleeveLength : prev.sleeveLength,
-              armhole: res.data.armhole != null ? res.data.armhole : prev.armhole,
-              frontNeck: res.data.frontNeck != null ? res.data.frontNeck : prev.frontNeck,
-              backNeck: res.data.backNeck != null ? res.data.backNeck : prev.backNeck
+              bust: prev.bust !== '' && prev.bust != null ? prev.bust : (res.data.bust ?? ''),
+              waist: prev.waist !== '' && prev.waist != null ? prev.waist : (res.data.waist ?? ''),
+              shoulder: prev.shoulder !== '' && prev.shoulder != null ? prev.shoulder : (res.data.shoulder ?? ''),
+              blouseLength: prev.blouseLength !== '' && prev.blouseLength != null ? prev.blouseLength : (res.data.blouseLength ?? ''),
+              sleeveLength: prev.sleeveLength !== '' && prev.sleeveLength != null ? prev.sleeveLength : (res.data.sleeveLength ?? ''),
+              armhole: prev.armhole !== '' && prev.armhole != null ? prev.armhole : (res.data.armhole ?? ''),
+              frontNeck: prev.frontNeck !== '' && prev.frontNeck != null ? prev.frontNeck : (res.data.frontNeck ?? ''),
+              backNeck: prev.backNeck !== '' && prev.backNeck != null ? prev.backNeck : (res.data.backNeck ?? '')
             }));
           }
         })
         .catch(() => {});
     }
-  }, [user]);
+  }, [user, customData?.isReorder]);
 
   const [houseNo, setHouseNo] = useState('');
   const [address, setAddress] = useState('');
@@ -433,6 +437,21 @@ function Checkout() {
     <div className="container section" style={{maxWidth: '850px'}}>
       <h2 className="section-title" style={{marginBottom: '2rem'}}>Complete Your Order</h2>
       
+      {customData?.isReorder && (
+        <div style={{
+          backgroundColor: '#FAF6ED',
+          border: '1px solid #E5D4A1',
+          color: '#785A12',
+          padding: '0.9rem 1.15rem',
+          borderRadius: '6px',
+          marginBottom: '1.5rem',
+          fontSize: '0.92rem',
+          fontWeight: 500
+        }}>
+          Reordering from <strong>#{customData.reorderFromOrderNumber}</strong> — Your previous fitting and measurements are pre-filled below.
+        </div>
+      )}
+
       {error && <div style={{color: 'white', backgroundColor: 'var(--error-color)', padding: '1rem', borderRadius: '6px', marginBottom: '2rem'}}>{error}</div>}
 
       <div className="card" style={{padding: '3rem'}}>
