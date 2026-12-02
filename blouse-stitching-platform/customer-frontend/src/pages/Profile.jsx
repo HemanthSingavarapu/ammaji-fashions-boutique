@@ -189,16 +189,16 @@ function Profile() {
             </div>
             
             <form onSubmit={saveMeasurements} style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem'}}>
-              <div><label style={{fontSize:'0.8rem', fontWeight: 600}}>Bust</label><input type="number" step="0.5" className="form-control" value={measurements.bust || ''} onChange={e=>setMeasurements({...measurements, bust: e.target.value})} placeholder="34" /></div>
-              <div><label style={{fontSize:'0.8rem', fontWeight: 600}}>Waist</label><input type="number" step="0.5" className="form-control" value={measurements.waist || ''} onChange={e=>setMeasurements({...measurements, waist: e.target.value})} placeholder="28" /></div>
-              <div><label style={{fontSize:'0.8rem', fontWeight: 600}}>Shoulder</label><input type="number" step="0.5" className="form-control" value={measurements.shoulder || ''} onChange={e=>setMeasurements({...measurements, shoulder: e.target.value})} placeholder="14.5" /></div>
-              <div><label style={{fontSize:'0.8rem', fontWeight: 600}}>Blouse Len</label><input type="number" step="0.5" className="form-control" value={measurements.blouseLength || ''} onChange={e=>setMeasurements({...measurements, blouseLength: e.target.value})} placeholder="14" /></div>
-              <div><label style={{fontSize:'0.8rem', fontWeight: 600}}>Sleeve Len</label><input type="number" step="0.5" className="form-control" value={measurements.sleeveLength || ''} onChange={e=>setMeasurements({...measurements, sleeveLength: e.target.value})} placeholder="10.5" /></div>
-              <div><label style={{fontSize:'0.8rem', fontWeight: 600}}>Armhole</label><input type="number" step="0.5" className="form-control" value={measurements.armhole || ''} onChange={e=>setMeasurements({...measurements, armhole: e.target.value})} placeholder="16" /></div>
+              <div><label htmlFor="profile-bust" style={{fontSize:'0.8rem', fontWeight: 600}}>Bust</label><input id="profile-bust" name="bust" type="number" step="0.5" className="form-control" value={measurements.bust || ''} onChange={e=>setMeasurements({...measurements, bust: e.target.value})} placeholder="34" /></div>
+              <div><label htmlFor="profile-waist" style={{fontSize:'0.8rem', fontWeight: 600}}>Waist</label><input id="profile-waist" name="waist" type="number" step="0.5" className="form-control" value={measurements.waist || ''} onChange={e=>setMeasurements({...measurements, waist: e.target.value})} placeholder="28" /></div>
+              <div><label htmlFor="profile-shoulder" style={{fontSize:'0.8rem', fontWeight: 600}}>Shoulder</label><input id="profile-shoulder" name="shoulder" type="number" step="0.5" className="form-control" value={measurements.shoulder || ''} onChange={e=>setMeasurements({...measurements, shoulder: e.target.value})} placeholder="14.5" /></div>
+              <div><label htmlFor="profile-blouseLength" style={{fontSize:'0.8rem', fontWeight: 600}}>Blouse Len</label><input id="profile-blouseLength" name="blouseLength" type="number" step="0.5" className="form-control" value={measurements.blouseLength || ''} onChange={e=>setMeasurements({...measurements, blouseLength: e.target.value})} placeholder="14" /></div>
+              <div><label htmlFor="profile-sleeveLength" style={{fontSize:'0.8rem', fontWeight: 600}}>Sleeve Len</label><input id="profile-sleeveLength" name="sleeveLength" type="number" step="0.5" className="form-control" value={measurements.sleeveLength || ''} onChange={e=>setMeasurements({...measurements, sleeveLength: e.target.value})} placeholder="10.5" /></div>
+              <div><label htmlFor="profile-armhole" style={{fontSize:'0.8rem', fontWeight: 600}}>Armhole</label><input id="profile-armhole" name="armhole" type="number" step="0.5" className="form-control" value={measurements.armhole || ''} onChange={e=>setMeasurements({...measurements, armhole: e.target.value})} placeholder="16" /></div>
               
               <div style={{gridColumn: '1 / span 2'}}>
-                <label style={{fontSize:'0.8rem', fontWeight: 600}}>Special Fit Notes</label>
-                <textarea className="form-control" rows="2" placeholder="e.g. Broad shoulders, prefer 2-inch inner margin..." value={measurements.otherMeasurements || ''} onChange={e=>setMeasurements({...measurements, otherMeasurements: e.target.value})}></textarea>
+                <label htmlFor="profile-otherMeasurements" style={{fontSize:'0.8rem', fontWeight: 600}}>Special Fit Notes</label>
+                <textarea id="profile-otherMeasurements" name="otherMeasurements" className="form-control" rows="2" placeholder="e.g. Broad shoulders, prefer 2-inch inner margin..." value={measurements.otherMeasurements || ''} onChange={e=>setMeasurements({...measurements, otherMeasurements: e.target.value})}></textarea>
               </div>
 
               <div style={{gridColumn: '1 / span 2'}}>

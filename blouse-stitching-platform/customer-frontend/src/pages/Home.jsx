@@ -345,10 +345,12 @@ _Sent via Ammaji Fashions Customer Portal_`;
         <div className="card" style={{padding: '2.5rem', background: '#fff', border: '1px solid var(--border-color)'}}>
           <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2rem', flexWrap: 'wrap'}}>
             <div>
-              <label style={{display: 'block', fontWeight: 600, marginBottom: '0.5rem', fontSize: '0.95rem'}}>
+              <label htmlFor="home-calc-bust" style={{display: 'block', fontWeight: 600, marginBottom: '0.5rem', fontSize: '0.95rem'}}>
                 Your Bust Size (Inches)
               </label>
               <select 
+                id="home-calc-bust"
+                name="calcBust"
                 value={calcBust} 
                 onChange={e => setCalcBust(e.target.value)}
                 style={{width: '100%', padding: '0.75rem', border: '1px solid var(--border-color)', borderRadius: '6px', fontSize: '1rem'}}
@@ -364,10 +366,12 @@ _Sent via Ammaji Fashions Customer Portal_`;
             </div>
 
             <div>
-              <label style={{display: 'block', fontWeight: 600, marginBottom: '0.5rem', fontSize: '0.95rem'}}>
+              <label htmlFor="home-calc-sleeve" style={{display: 'block', fontWeight: 600, marginBottom: '0.5rem', fontSize: '0.95rem'}}>
                 Desired Sleeve Length
               </label>
               <select 
+                id="home-calc-sleeve"
+                name="calcSleeve"
                 value={calcSleeve} 
                 onChange={e => setCalcSleeve(e.target.value)}
                 style={{width: '100%', padding: '0.75rem', border: '1px solid var(--border-color)', borderRadius: '6px', fontSize: '1rem'}}
@@ -532,8 +536,11 @@ _Sent via Ammaji Fashions Customer Portal_`;
 
                 <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginBottom: '1rem'}}>
                   <div>
-                    <label style={{display: 'block', fontSize: '0.85rem', fontWeight: 600, marginBottom: '0.35rem'}}>Your Full Name *</label>
+                    <label htmlFor="consult-name" style={{display: 'block', fontSize: '0.85rem', fontWeight: 600, marginBottom: '0.35rem'}}>Your Full Name *</label>
                     <input 
+                      id="consult-name"
+                      name="consultName"
+                      autoComplete="name"
                       type="text" 
                       required 
                       placeholder="your name"
@@ -544,8 +551,11 @@ _Sent via Ammaji Fashions Customer Portal_`;
                   </div>
 
                   <div>
-                    <label style={{display: 'block', fontSize: '0.85rem', fontWeight: 600, marginBottom: '0.35rem'}}>WhatsApp / Phone *</label>
+                    <label htmlFor="consult-phone" style={{display: 'block', fontSize: '0.85rem', fontWeight: 600, marginBottom: '0.35rem'}}>WhatsApp / Phone *</label>
                     <input 
+                      id="consult-phone"
+                      name="consultPhone"
+                      autoComplete="tel"
                       type="tel" 
                       required 
                       placeholder="9999999999"
@@ -558,8 +568,10 @@ _Sent via Ammaji Fashions Customer Portal_`;
 
                 <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginBottom: '1rem'}}>
                   <div>
-                    <label style={{display: 'block', fontSize: '0.85rem', fontWeight: 600, marginBottom: '0.35rem'}}>Inquiry Topic</label>
+                    <label htmlFor="consult-topic" style={{display: 'block', fontSize: '0.85rem', fontWeight: 600, marginBottom: '0.35rem'}}>Inquiry Topic</label>
                     <select 
+                      id="consult-topic"
+                      name="consultTopic"
                       value={consultData.topic} 
                       onChange={e => setConsultData({...consultData, topic: e.target.value})}
                       style={{width: '100%', padding: '0.65rem', border: '1px solid var(--border-color)', borderRadius: '4px'}}
@@ -575,8 +587,10 @@ _Sent via Ammaji Fashions Customer Portal_`;
                   </div>
 
                   <div>
-                    <label style={{display: 'block', fontSize: '0.85rem', fontWeight: 600, marginBottom: '0.35rem'}}>Expected Stitching Time</label>
+                    <label htmlFor="consult-urgency" style={{display: 'block', fontSize: '0.85rem', fontWeight: 600, marginBottom: '0.35rem'}}>Expected Stitching Time</label>
                     <select 
+                      id="consult-urgency"
+                      name="consultUrgency"
                       value={consultData.urgency} 
                       onChange={e => setConsultData({...consultData, urgency: e.target.value})}
                       style={{width: '100%', padding: '0.65rem', border: '1px solid var(--border-color)', borderRadius: '4px'}}
@@ -592,8 +606,10 @@ _Sent via Ammaji Fashions Customer Portal_`;
 
                 <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginBottom: '1rem'}}>
                   <div>
-                    <label style={{display: 'block', fontSize: '0.85rem', fontWeight: 600, marginBottom: '0.35rem'}}>Preferred Call Day</label>
+                    <label htmlFor="consult-date" style={{display: 'block', fontSize: '0.85rem', fontWeight: 600, marginBottom: '0.35rem'}}>Preferred Call Day</label>
                     <select 
+                      id="consult-date"
+                      name="consultDate"
                       value={consultData.date} 
                       onChange={e => setConsultData({...consultData, date: e.target.value})}
                       style={{width: '100%', padding: '0.65rem', border: '1px solid var(--border-color)', borderRadius: '4px'}}
@@ -605,8 +621,10 @@ _Sent via Ammaji Fashions Customer Portal_`;
                     </select>
                   </div>
                   <div>
-                    <label style={{display: 'block', fontSize: '0.85rem', fontWeight: 600, marginBottom: '0.35rem'}}>Preferred Time Window</label>
+                    <label htmlFor="consult-slot" style={{display: 'block', fontSize: '0.85rem', fontWeight: 600, marginBottom: '0.35rem'}}>Preferred Time Window</label>
                     <select 
+                      id="consult-slot"
+                      name="consultSlot"
                       value={consultData.slot} 
                       onChange={e => setConsultData({...consultData, slot: e.target.value})}
                       style={{width: '100%', padding: '0.65rem', border: '1px solid var(--border-color)', borderRadius: '4px'}}
@@ -620,10 +638,12 @@ _Sent via Ammaji Fashions Customer Portal_`;
                 </div>
 
                 <div style={{marginBottom: '1.25rem'}}>
-                  <label style={{display: 'block', fontSize: '0.85rem', fontWeight: 600, marginBottom: '0.35rem'}}>
+                  <label htmlFor="consult-notes" style={{display: 'block', fontSize: '0.85rem', fontWeight: 600, marginBottom: '0.35rem'}}>
                     Ask Anything! (Designs, Fabric, Urgency, Delivery Date...)
                   </label>
                   <textarea 
+                    id="consult-notes"
+                    name="consultNotes"
                     rows="3"
                     placeholder="e.g. I need custom zardosi embroidery for my sister's wedding next Friday. Can you deliver in 4 days? How many meters of fabric should I buy?..."
                     value={consultData.notes} 

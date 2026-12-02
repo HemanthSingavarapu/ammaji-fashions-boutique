@@ -330,26 +330,28 @@ function Register() {
           
           <div className="responsive-form-grid">
             <div className="form-group" style={{marginBottom: 0}}>
-              <label className="form-label">Full Name <span style={{color: 'red'}}>*</span></label>
-              <input type="text" className={`form-control ${formErrors.name ? 'input-error' : ''}`} name="name" value={formData.name} onChange={handleChange} required placeholder="your name" />
+              <label htmlFor="reg-name" className="form-label">Full Name <span style={{color: 'red'}}>*</span></label>
+              <input id="reg-name" type="text" className={`form-control ${formErrors.name ? 'input-error' : ''}`} name="name" autoComplete="name" value={formData.name} onChange={handleChange} required placeholder="your name" />
               <ErrorMsg msg={formErrors.name} />
             </div>
             
             <div className="form-group" style={{marginBottom: 0}}>
-              <label className="form-label">Email Address <span style={{color: 'red'}}>*</span></label>
-              <input type="email" className={`form-control ${formErrors.email ? 'input-error' : ''}`} name="email" value={formData.email} onChange={handleChange} required placeholder="xyz@gmail.com" />
+              <label htmlFor="reg-email" className="form-label">Email Address <span style={{color: 'red'}}>*</span></label>
+              <input id="reg-email" type="email" className={`form-control ${formErrors.email ? 'input-error' : ''}`} name="email" autoComplete="email" value={formData.email} onChange={handleChange} required placeholder="xyz@gmail.com" />
               <ErrorMsg msg={formErrors.email} />
             </div>
           </div>
           
           <div className="responsive-form-grid">
             <div className="form-group" style={{marginBottom: 0}}>
-              <label className="form-label">Password <span style={{color: 'red'}}>*</span></label>
+              <label htmlFor="reg-password" className="form-label">Password <span style={{color: 'red'}}>*</span></label>
               <div style={{position: 'relative', display: 'flex', alignItems: 'center'}}>
                 <input 
+                  id="reg-password"
                   type={showPassword ? 'text' : 'password'} 
                   className={`form-control ${formErrors.password ? 'input-error' : ''}`} 
                   name="password" 
+                  autoComplete="new-password"
                   value={formData.password} 
                   onChange={handleChange} 
                   required 
@@ -381,12 +383,14 @@ function Register() {
             </div>
 
             <div className="form-group" style={{marginBottom: 0}}>
-              <label className="form-label">Confirm Password <span style={{color: 'red'}}>*</span></label>
+              <label htmlFor="reg-confirm-password" className="form-label">Confirm Password <span style={{color: 'red'}}>*</span></label>
               <div style={{position: 'relative', display: 'flex', alignItems: 'center'}}>
                 <input 
+                  id="reg-confirm-password"
                   type={showConfirmPassword ? 'text' : 'password'} 
                   className={`form-control ${formErrors.confirmPassword ? 'input-error' : ''}`} 
                   name="confirmPassword" 
+                  autoComplete="new-password"
                   value={formData.confirmPassword} 
                   onChange={handleChange} 
                   required 
@@ -420,33 +424,33 @@ function Register() {
           
           <div className="responsive-form-grid">
             <div className="form-group" style={{marginBottom: 0}}>
-              <label className="form-label">Mobile Number <span style={{color: 'red'}}>*</span></label>
-              <input type="tel" className={`form-control ${formErrors.mobile ? 'input-error' : ''}`} name="mobile" value={formData.mobile} onChange={handleChange} required placeholder="9999999999" maxLength="10" />
+              <label htmlFor="reg-mobile" className="form-label">Mobile Number <span style={{color: 'red'}}>*</span></label>
+              <input id="reg-mobile" type="tel" className={`form-control ${formErrors.mobile ? 'input-error' : ''}`} name="mobile" autoComplete="tel" value={formData.mobile} onChange={handleChange} required placeholder="9999999999" maxLength="10" />
               <ErrorMsg msg={formErrors.mobile} />
             </div>
             
             <div className="form-group" style={{marginBottom: 0}}>
-              <label className="form-label">Pincode <span style={{color: 'red'}}>*</span></label>
-              <input type="text" className={`form-control ${formErrors.pincode ? 'input-error' : ''}`} name="pincode" value={formData.pincode} onChange={handleChange} required maxLength="6" placeholder="pincode" />
+              <label htmlFor="reg-pincode" className="form-label">Pincode <span style={{color: 'red'}}>*</span></label>
+              <input id="reg-pincode" type="text" className={`form-control ${formErrors.pincode ? 'input-error' : ''}`} name="pincode" autoComplete="postal-code" value={formData.pincode} onChange={handleChange} required maxLength="6" placeholder="pincode" />
               <ErrorMsg msg={formErrors.pincode} />
             </div>
           </div>
 
           <div className="form-group" style={{marginBottom: '1.5rem'}}>
-            <label className="form-label">Street Address <span style={{color: 'red'}}>*</span></label>
-            <textarea className={`form-control ${formErrors.address ? 'input-error' : ''}`} name="address" rows="2" value={formData.address} onChange={handleChange} required placeholder="street address"></textarea>
+            <label htmlFor="reg-address" className="form-label">Street Address <span style={{color: 'red'}}>*</span></label>
+            <textarea id="reg-address" className={`form-control ${formErrors.address ? 'input-error' : ''}`} name="address" autoComplete="street-address" rows="2" value={formData.address} onChange={handleChange} required placeholder="street address"></textarea>
             <ErrorMsg msg={formErrors.address} />
           </div>
           
           <div className="responsive-form-grid">
             <div className="form-group" style={{marginBottom: 0}}>
-              <label className="form-label">City <span style={{color: 'red'}}>*</span></label>
-              <input type="text" className={`form-control ${formErrors.city ? 'input-error' : ''}`} name="city" value={formData.city} onChange={handleChange} required placeholder="city" />
+              <label htmlFor="reg-city" className="form-label">City <span style={{color: 'red'}}>*</span></label>
+              <input id="reg-city" type="text" className={`form-control ${formErrors.city ? 'input-error' : ''}`} name="city" autoComplete="address-level2" value={formData.city} onChange={handleChange} required placeholder="city" />
               <ErrorMsg msg={formErrors.city} />
             </div>
             <div className="form-group" style={{marginBottom: 0}}>
-              <label className="form-label">State</label>
-              <input type="text" className="form-control" name="state" value={formData.state} onChange={handleChange} placeholder="state" />
+              <label htmlFor="reg-state" className="form-label">State</label>
+              <input id="reg-state" type="text" className="form-control" name="state" autoComplete="address-level1" value={formData.state} onChange={handleChange} placeholder="state" />
             </div>
           </div>
           

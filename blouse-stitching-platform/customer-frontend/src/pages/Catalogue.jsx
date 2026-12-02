@@ -117,6 +117,9 @@ function Catalogue() {
 
           <div style={{display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'nowrap', flex: '1 1 280px'}}>
             <select 
+              id="catalogue-sort"
+              name="sortOrder"
+              aria-label="Sort designs"
               className="form-control" 
               value={sortOrder} 
               onChange={(e) => setSortOrder(e.target.value)}
@@ -132,6 +135,9 @@ function Catalogue() {
                 <SearchIcon size={16} />
               </span>
               <input 
+                id="catalogue-search"
+                name="search"
+                aria-label="Search blouse designs"
                 type="text" 
                 className="form-control search-input" 
                 placeholder="Search styles..." 

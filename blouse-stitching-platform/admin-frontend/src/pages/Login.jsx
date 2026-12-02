@@ -90,8 +90,11 @@ function Login() {
         
         <form onSubmit={handleLogin}>
           <div style={{marginBottom: '1rem'}}>
-            <label style={{display: 'block', marginBottom: '0.4rem', fontWeight: 500, fontSize: '0.85rem'}}>Admin Email</label>
+            <label htmlFor="admin-login-email" style={{display: 'block', marginBottom: '0.4rem', fontWeight: 500, fontSize: '0.85rem'}}>Admin Email</label>
             <input 
+              id="admin-login-email"
+              name="email"
+              autoComplete="email"
               type="email" 
               required 
               style={{width: '100%', padding: '0.7rem', border: '1px solid var(--border)', borderRadius: '4px', fontSize: '0.9rem'}} 
@@ -100,9 +103,12 @@ function Login() {
             />
           </div>
           <div style={{marginBottom: '1.5rem'}}>
-            <label style={{display: 'block', marginBottom: '0.4rem', fontWeight: 500, fontSize: '0.85rem'}}>Password</label>
+            <label htmlFor="admin-login-password" style={{display: 'block', marginBottom: '0.4rem', fontWeight: 500, fontSize: '0.85rem'}}>Password</label>
             <div style={{position: 'relative', display: 'flex', alignItems: 'center'}}>
               <input 
+                id="admin-login-password"
+                name="password"
+                autoComplete="current-password"
                 type={showPassword ? 'text' : 'password'} 
                 required 
                 style={{width: '100%', padding: '0.7rem 2.5rem 0.7rem 0.7rem', border: '1px solid var(--border)', borderRadius: '4px', fontSize: '0.9rem'}} 

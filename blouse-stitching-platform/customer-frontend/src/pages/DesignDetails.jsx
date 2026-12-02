@@ -366,6 +366,10 @@ function DesignDetails() {
             </div>
             <form onSubmit={handleCheckPincode} style={{display: 'flex', gap: '0.5rem'}}>
               <input 
+                id="design-pincode"
+                name="pincode"
+                aria-label="Enter 6-digit PIN code"
+                autoComplete="postal-code"
                 type="text" 
                 placeholder="Enter 6-digit PIN code (e.g. 560001)" 
                 value={pincode} 

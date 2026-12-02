@@ -62,8 +62,10 @@ function Categories() {
           <form onSubmit={handleSubmit} className="card">
             <h3 style={{marginBottom: '1.5rem'}}>{editingId ? 'Edit Category' : 'Add New Category'}</h3>
             <div className="form-group" style={{ marginBottom: '1.5rem' }}>
-              <label style={{display: 'block', marginBottom: '0.5rem', fontWeight: 500}}>Name <span style={{color:'red'}}>*</span></label>
+              <label htmlFor="category-name" style={{display: 'block', marginBottom: '0.5rem', fontWeight: 500}}>Name <span style={{color:'red'}}>*</span></label>
               <input 
+                id="category-name"
+                name="name"
                 type="text" 
                 value={formData.name} 
                 onChange={e => setFormData({...formData, name: e.target.value})} 
@@ -72,8 +74,10 @@ function Categories() {
               />
             </div>
             <div className="form-group" style={{ marginBottom: '1.5rem' }}>
-              <label style={{display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 500, cursor: 'pointer'}}>
+              <label htmlFor="category-active" style={{display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 500, cursor: 'pointer'}}>
                 <input 
+                  id="category-active"
+                  name="active"
                   type="checkbox" 
                   checked={formData.active} 
                   onChange={e => setFormData({...formData, active: e.target.checked})} 

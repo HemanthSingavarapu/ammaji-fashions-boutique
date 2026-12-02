@@ -59,8 +59,10 @@ function Settings() {
           </h3>
           <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.25rem'}}>
             <div>
-              <label style={{display: 'block', marginBottom: '0.4rem', fontWeight: 500, fontSize: '0.85rem'}}>Store / Brand Name</label>
+              <label htmlFor="settings-store-name" style={{display: 'block', marginBottom: '0.4rem', fontWeight: 500, fontSize: '0.85rem'}}>Store / Brand Name</label>
               <input 
+                id="settings-store-name"
+                name="storeName"
                 type="text" 
                 value={config.storeName} 
                 onChange={e => setConfig({...config, storeName: e.target.value})}
@@ -69,8 +71,10 @@ function Settings() {
               />
             </div>
             <div>
-              <label style={{display: 'block', marginBottom: '0.4rem', fontWeight: 500, fontSize: '0.85rem'}}>Support Email</label>
+              <label htmlFor="settings-contact-email" style={{display: 'block', marginBottom: '0.4rem', fontWeight: 500, fontSize: '0.85rem'}}>Support Email</label>
               <input 
+                id="settings-contact-email"
+                name="contactEmail"
                 type="email" 
                 value={config.contactEmail} 
                 onChange={e => setConfig({...config, contactEmail: e.target.value})}
@@ -79,8 +83,10 @@ function Settings() {
               />
             </div>
             <div>
-              <label style={{display: 'block', marginBottom: '0.4rem', fontWeight: 500, fontSize: '0.85rem'}}>Customer Helpline / WhatsApp Phone</label>
+              <label htmlFor="settings-support-phone" style={{display: 'block', marginBottom: '0.4rem', fontWeight: 500, fontSize: '0.85rem'}}>Customer Helpline / WhatsApp Phone</label>
               <input 
+                id="settings-support-phone"
+                name="supportPhone"
                 type="text" 
                 value={config.supportPhone} 
                 onChange={e => setConfig({...config, supportPhone: e.target.value})}
@@ -89,8 +95,10 @@ function Settings() {
               />
             </div>
             <div style={{gridColumn: '1 / -1'}}>
-              <label style={{display: 'block', marginBottom: '0.4rem', fontWeight: 500, fontSize: '0.85rem'}}>Studio Workshop & Dispatch Address (Printed on Labels)</label>
+              <label htmlFor="settings-studio-address" style={{display: 'block', marginBottom: '0.4rem', fontWeight: 500, fontSize: '0.85rem'}}>Studio Workshop & Dispatch Address (Printed on Labels)</label>
               <textarea 
+                id="settings-studio-address"
+                name="studioAddress"
                 rows="2"
                 value={config.studioAddress} 
                 onChange={e => setConfig({...config, studioAddress: e.target.value})}
@@ -108,8 +116,10 @@ function Settings() {
           </h3>
           <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1.25rem'}}>
             <div>
-              <label style={{display: 'block', marginBottom: '0.4rem', fontWeight: 500, fontSize: '0.85rem'}}>Standard Delivery Courier Fee (₹)</label>
+              <label htmlFor="settings-courier-fee" style={{display: 'block', marginBottom: '0.4rem', fontWeight: 500, fontSize: '0.85rem'}}>Standard Delivery Courier Fee (₹)</label>
               <input 
+                id="settings-courier-fee"
+                name="standardCourierFee"
                 type="number" 
                 value={config.standardCourierFee} 
                 onChange={e => setConfig({...config, standardCourierFee: Number(e.target.value)})}
@@ -117,8 +127,10 @@ function Settings() {
               />
             </div>
             <div>
-              <label style={{display: 'block', marginBottom: '0.4rem', fontWeight: 500, fontSize: '0.85rem'}}>Express 48h Stitching Surcharge (₹)</label>
+              <label htmlFor="settings-express-fee" style={{display: 'block', marginBottom: '0.4rem', fontWeight: 500, fontSize: '0.85rem'}}>Express 48h Stitching Surcharge (₹)</label>
               <input 
+                id="settings-express-fee"
+                name="expressStitchingFee"
                 type="number" 
                 value={config.expressStitchingFee} 
                 onChange={e => setConfig({...config, expressStitchingFee: Number(e.target.value)})}
@@ -126,8 +138,10 @@ function Settings() {
               />
             </div>
             <div>
-              <label style={{display: 'block', marginBottom: '0.4rem', fontWeight: 500, fontSize: '0.85rem'}}>GST Rate (%)</label>
+              <label htmlFor="settings-gst-rate" style={{display: 'block', marginBottom: '0.4rem', fontWeight: 500, fontSize: '0.85rem'}}>GST Rate (%)</label>
               <input 
+                id="settings-gst-rate"
+                name="gstPercentage"
                 type="number" 
                 value={config.gstPercentage} 
                 onChange={e => setConfig({...config, gstPercentage: Number(e.target.value)})}
@@ -143,8 +157,10 @@ function Settings() {
             🔔 Notification & Customer Services
           </h3>
           <div style={{display: 'flex', flexDirection: 'column', gap: '1rem'}}>
-            <label style={{display: 'flex', alignItems: 'center', gap: '0.75rem', cursor: 'pointer'}}>
+            <label htmlFor="settings-auto-whatsapp" style={{display: 'flex', alignItems: 'center', gap: '0.75rem', cursor: 'pointer'}}>
               <input 
+                id="settings-auto-whatsapp"
+                name="autoWhatsAppUpdates"
                 type="checkbox" 
                 checked={config.autoWhatsAppUpdates} 
                 onChange={e => setConfig({...config, autoWhatsAppUpdates: e.target.checked})}
@@ -156,8 +172,10 @@ function Settings() {
               </div>
             </label>
 
-            <label style={{display: 'flex', alignItems: 'center', gap: '0.75rem', cursor: 'pointer'}}>
+            <label htmlFor="settings-auto-email" style={{display: 'flex', alignItems: 'center', gap: '0.75rem', cursor: 'pointer'}}>
               <input 
+                id="settings-auto-email"
+                name="autoEmailUpdates"
                 type="checkbox" 
                 checked={config.autoEmailUpdates} 
                 onChange={e => setConfig({...config, autoEmailUpdates: e.target.checked})}
@@ -169,8 +187,10 @@ function Settings() {
               </div>
             </label>
 
-            <label style={{display: 'flex', alignItems: 'center', gap: '0.75rem', cursor: 'pointer'}}>
+            <label htmlFor="settings-pickup-available" style={{display: 'flex', alignItems: 'center', gap: '0.75rem', cursor: 'pointer'}}>
               <input 
+                id="settings-pickup-available"
+                name="pickupAvailable"
                 type="checkbox" 
                 checked={config.pickupAvailable} 
                 onChange={e => setConfig({...config, pickupAvailable: e.target.checked})}

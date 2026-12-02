@@ -309,11 +309,13 @@ function Login() {
         
         <form onSubmit={(e) => handleSubmit(e, false)}>
           <div className="form-group" style={{marginBottom: '1.5rem'}}>
-            <label className="form-label">Email Address or Mobile Number</label>
+            <label htmlFor="login-email" className="form-label">Email Address or Mobile Number</label>
             <input 
+              id="login-email"
               type="text" 
               className={`form-control ${formErrors.email ? 'input-error' : ''}`} 
               name="email" 
+              autoComplete="username"
               placeholder="xyz@gmail.com or 999999999"
               value={formData.email} 
               onChange={handleChange} 
@@ -323,12 +325,14 @@ function Login() {
           </div>
           
           <div className="form-group" style={{marginBottom: '1.5rem'}}>
-            <label className="form-label">Password</label>
+            <label htmlFor="login-password" className="form-label">Password</label>
             <div style={{position: 'relative', display: 'flex', alignItems: 'center'}}>
               <input 
+                id="login-password"
                 type={showPassword ? 'text' : 'password'} 
                 className={`form-control ${formErrors.password ? 'input-error' : ''}`} 
                 name="password" 
+                autoComplete="current-password"
                 placeholder="password"
                 value={formData.password} 
                 onChange={handleChange} 

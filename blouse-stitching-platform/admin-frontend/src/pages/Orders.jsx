@@ -175,6 +175,9 @@ function Orders() {
         <div style={{display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between'}}>
           <div style={{position: 'relative', flex: '1', minWidth: '260px'}}>
             <input 
+              id="admin-order-search"
+              name="orderSearch"
+              aria-label="Search orders by order number, customer name, or phone"
               type="text" 
               placeholder="Search by Order #, Customer Name, or Phone..."
               value={searchTerm}
@@ -400,8 +403,10 @@ function Orders() {
             </div>
 
             <div style={{marginTop: '1.25rem', marginBottom: '1.25rem'}}>
-              <label style={{display: 'block', marginBottom: '0.5rem', fontWeight: 600}}>Select Stage</label>
+              <label htmlFor="admin-order-stage" style={{display: 'block', marginBottom: '0.5rem', fontWeight: 600}}>Select Stage</label>
               <select 
+                id="admin-order-stage"
+                name="orderStatus"
                 value={newStatus} 
                 onChange={e=>setNewStatus(e.target.value)} 
                 style={{width: '100%', padding: '0.65rem', border: '1px solid var(--border)', borderRadius: '4px', fontSize: '0.95rem'}}
@@ -420,9 +425,9 @@ function Orders() {
 
             {/* Quick Comment Templates */}
             <div style={{marginBottom: '1rem'}}>
-              <label style={{display: 'block', marginBottom: '0.4rem', fontSize: '0.85rem', color: 'var(--text-muted)'}}>
+              <div style={{display: 'block', marginBottom: '0.4rem', fontSize: '0.85rem', color: 'var(--text-muted)'}}>
                 Quick Suggestions:
-              </label>
+              </div>
               <div style={{display: 'flex', gap: '0.4rem', flexWrap: 'wrap'}}>
                 {[
                   "Fabric received & matched with design.",
@@ -444,8 +449,10 @@ function Orders() {
             </div>
 
             <div style={{marginBottom: '1.5rem'}}>
-              <label style={{display: 'block', marginBottom: '0.5rem', fontWeight: 600}}>Notes / Progress Comment for Customer</label>
+              <label htmlFor="admin-order-comment" style={{display: 'block', marginBottom: '0.5rem', fontWeight: 600}}>Notes / Progress Comment for Customer</label>
               <textarea 
+                id="admin-order-comment"
+                name="orderComment"
                 value={comment} 
                 onChange={e=>setComment(e.target.value)} 
                 style={{width: '100%', padding: '0.65rem', border: '1px solid var(--border)', borderRadius: '4px', fontSize: '0.9rem'}} 

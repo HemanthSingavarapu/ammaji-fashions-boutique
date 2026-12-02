@@ -141,10 +141,13 @@ function ForgotPassword() {
         {step === 1 && !successMsg && (
           <form onSubmit={handleVerifyIdentity}>
             <div className="form-group" style={{marginBottom: '1.25rem'}}>
-              <label className="form-label">Registered Email Address <span style={{color: 'red'}}>*</span></label>
+              <label htmlFor="fp-email" className="form-label">Registered Email Address <span style={{color: 'red'}}>*</span></label>
               <input
+                id="fp-email"
+                name="email"
                 type="email"
                 className="form-control"
+                autoComplete="email"
                 placeholder="xyz@gmail.com"
                 value={email}
                 onChange={e => setEmail(e.target.value)}
@@ -153,10 +156,13 @@ function ForgotPassword() {
             </div>
 
             <div className="form-group" style={{marginBottom: '1.5rem'}}>
-              <label className="form-label">Registered Mobile Number <span style={{color: 'red'}}>*</span></label>
+              <label htmlFor="fp-mobile" className="form-label">Registered Mobile Number <span style={{color: 'red'}}>*</span></label>
               <input
+                id="fp-mobile"
+                name="mobile"
                 type="tel"
                 className="form-control"
+                autoComplete="tel"
                 placeholder="9999999999"
                 maxLength="10"
                 value={mobile}
@@ -186,11 +192,14 @@ function ForgotPassword() {
         {step === 2 && !successMsg && (
           <form onSubmit={handleResetPassword}>
             <div className="form-group" style={{marginBottom: '1.25rem'}}>
-              <label className="form-label">New Password <span style={{color: 'red'}}>*</span></label>
+              <label htmlFor="fp-new-password" className="form-label">New Password <span style={{color: 'red'}}>*</span></label>
               <div style={{position: 'relative', display: 'flex', alignItems: 'center'}}>
                 <input
+                  id="fp-new-password"
+                  name="newPassword"
                   type={showPassword ? 'text' : 'password'}
                   className="form-control"
+                  autoComplete="new-password"
                   placeholder="new password"
                   value={newPassword}
                   onChange={e => setNewPassword(e.target.value)}
@@ -221,11 +230,14 @@ function ForgotPassword() {
             </div>
 
             <div className="form-group" style={{marginBottom: '1.5rem'}}>
-              <label className="form-label">Confirm New Password <span style={{color: 'red'}}>*</span></label>
+              <label htmlFor="fp-confirm-password" className="form-label">Confirm New Password <span style={{color: 'red'}}>*</span></label>
               <div style={{position: 'relative', display: 'flex', alignItems: 'center'}}>
                 <input
+                  id="fp-confirm-password"
+                  name="confirmPassword"
                   type={showConfirmPassword ? 'text' : 'password'}
                   className="form-control"
+                  autoComplete="new-password"
                   placeholder="confirm password"
                   value={confirmPassword}
                   onChange={e => setConfirmPassword(e.target.value)}

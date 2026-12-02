@@ -126,6 +126,9 @@ function Customers() {
       <div className="card" style={{padding: '1rem 1.5rem', marginBottom: '1.5rem'}}>
         <div style={{display: 'flex', gap: '1rem', alignItems: 'center'}}>
           <input 
+            id="admin-customer-search"
+            name="customerSearch"
+            aria-label="Search customers by name, phone, email, or city"
             type="text" 
             placeholder="Search customers by name, phone, email, or city..."
             value={searchTerm}

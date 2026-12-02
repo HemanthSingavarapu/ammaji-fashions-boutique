@@ -434,7 +434,8 @@ function Checkout() {
             <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1rem', marginBottom: '1.5rem'}}>
               
               {/* Option A: Enter Body Measurements */}
-              <div 
+              <label 
+                htmlFor="measurement-type-custom"
                 onClick={() => setMeasurementType('CUSTOM')}
                 style={{
                   border: measurementType === 'CUSTOM' ? '2px solid var(--primary-color)' : '1px solid var(--border-color)',
@@ -449,8 +450,10 @@ function Checkout() {
                 }}
               >
                 <input 
+                  id="measurement-type-custom"
                   type="radio" 
                   name="measurementType" 
+                  value="CUSTOM"
                   checked={measurementType === 'CUSTOM'} 
                   onChange={() => setMeasurementType('CUSTOM')}
                   style={{marginTop: '3px', accentColor: 'var(--primary-color)'}} 
@@ -463,10 +466,11 @@ function Checkout() {
                     Provide your bust, waist, shoulder, and sleeve specs in inches using a measuring tape.
                   </p>
                 </div>
-              </div>
+              </label>
 
               {/* Option B: Send Sample Blouse */}
-              <div 
+              <label 
+                htmlFor="measurement-type-sample"
                 onClick={() => setMeasurementType('SAMPLE_BLOUSE')}
                 style={{
                   border: measurementType === 'SAMPLE_BLOUSE' ? '2px solid #D97706' : '1px solid var(--border-color)',
@@ -481,8 +485,10 @@ function Checkout() {
                 }}
               >
                 <input 
+                  id="measurement-type-sample"
                   type="radio" 
                   name="measurementType" 
+                  value="SAMPLE_BLOUSE"
                   checked={measurementType === 'SAMPLE_BLOUSE'} 
                   onChange={() => setMeasurementType('SAMPLE_BLOUSE')}
                   style={{marginTop: '3px', accentColor: '#D97706'}} 
@@ -500,7 +506,7 @@ function Checkout() {
                     Pack your best-fitting blouse with your saree fabric. Our master tailor will clone your exact fit!
                   </p>
                 </div>
-              </div>
+              </label>
             </div>
 
             {/* When Sample Blouse is chosen: Show Assurance Card & Optional notes */}
@@ -528,10 +534,12 @@ function Checkout() {
                 </ul>
 
                 <div className="form-group" style={{marginBottom: '0'}}>
-                  <label className="form-label" style={{color: '#92400E', fontSize: '0.88rem'}}>
+                  <label htmlFor="checkout-sample-blouse-notes" className="form-label" style={{color: '#92400E', fontSize: '0.88rem'}}>
                     Any tweaks or adjustments from your sample blouse? (Optional)
                   </label>
                   <input 
+                    id="checkout-sample-blouse-notes"
+                    name="sampleBlouseNotes"
                     type="text" 
                     className="form-control" 
                     placeholder="e.g., Keep chest fit exact as sample, but make sleeves 1 inch longer"
@@ -546,8 +554,10 @@ function Checkout() {
               <div className="grid-3" style={{gridTemplateColumns: '1fr 1fr', gap: '1.5rem'}}>
                 {Object.keys(measurement).map(key => (
                   <div className="form-group" key={key} style={{marginBottom: '0'}}>
-                    <label className="form-label" style={{textTransform: 'capitalize'}}>{key.replace(/([A-Z])/g, ' $1').trim()}</label>
+                    <label htmlFor={`checkout-meas-${key}`} className="form-label" style={{textTransform: 'capitalize'}}>{key.replace(/([A-Z])/g, ' $1').trim()}</label>
                     <input 
+                      id={`checkout-meas-${key}`}
+                      name={key}
                       type="number" 
                       step="0.5" 
                       className="form-control" 
@@ -563,14 +573,14 @@ function Checkout() {
             {/* Courier Options */}
             <h4 style={{fontFamily: 'var(--font-sans)', fontSize: '1.2rem', color: 'var(--primary-color)', marginTop: '3rem', marginBottom: '1.5rem'}}>Courier Options</h4>
             <div style={{display: 'flex', gap: '1rem', marginBottom: '1rem', flexWrap: 'wrap'}}>
-              <label style={{border: '2px solid', borderColor: courierOption === 'SELF' ? 'var(--primary-color)' : 'var(--border-color)', padding: '1.5rem', borderRadius: '8px', cursor: 'pointer', flex: '1', minWidth: '250px', backgroundColor: courierOption === 'SELF' ? 'var(--bg-surface-elevated)' : 'transparent'}}>
-                <input type="radio" name="courierOption" value="SELF" checked={courierOption === 'SELF'} onChange={(e) => setCourierOption(e.target.value)} style={{marginBottom: '1rem'}} />
+              <label htmlFor="checkout-courier-self" style={{border: '2px solid', borderColor: courierOption === 'SELF' ? 'var(--primary-color)' : 'var(--border-color)', padding: '1.5rem', borderRadius: '8px', cursor: 'pointer', flex: '1', minWidth: '250px', backgroundColor: courierOption === 'SELF' ? 'var(--bg-surface-elevated)' : 'transparent'}}>
+                <input id="checkout-courier-self" type="radio" name="courierOption" value="SELF" checked={courierOption === 'SELF'} onChange={(e) => setCourierOption(e.target.value)} style={{marginBottom: '1rem'}} />
                 <h5 style={{fontSize: '1.1rem', marginBottom: '0.5rem'}}>Self Courier</h5>
                 <p style={{fontSize: '0.9rem', color: 'var(--text-muted)'}}>You courier your fabric to our workshop. We will stitch and return the finished blouse.</p>
               </label>
               
-              <label style={{border: '2px solid', borderColor: courierOption === 'BOUTIQUE' ? 'var(--primary-color)' : 'var(--border-color)', padding: '1.5rem', borderRadius: '8px', cursor: 'pointer', flex: '1', minWidth: '250px', backgroundColor: courierOption === 'BOUTIQUE' ? 'var(--bg-surface-elevated)' : 'transparent'}}>
-                <input type="radio" name="courierOption" value="BOUTIQUE" checked={courierOption === 'BOUTIQUE'} onChange={(e) => setCourierOption(e.target.value)} style={{marginBottom: '1rem'}} />
+              <label htmlFor="checkout-courier-boutique" style={{border: '2px solid', borderColor: courierOption === 'BOUTIQUE' ? 'var(--primary-color)' : 'var(--border-color)', padding: '1.5rem', borderRadius: '8px', cursor: 'pointer', flex: '1', minWidth: '250px', backgroundColor: courierOption === 'BOUTIQUE' ? 'var(--bg-surface-elevated)' : 'transparent'}}>
+                <input id="checkout-courier-boutique" type="radio" name="courierOption" value="BOUTIQUE" checked={courierOption === 'BOUTIQUE'} onChange={(e) => setCourierOption(e.target.value)} style={{marginBottom: '1rem'}} />
                 <h5 style={{fontSize: '1.1rem', marginBottom: '0.5rem'}}>Pickup & Drop</h5>
                 <p style={{fontSize: '0.9rem', color: 'var(--text-muted)'}}>We will arrange a courier valet to pick up raw fabric from your doorstep and drop off the finished blouse.</p>
               </label>
@@ -589,8 +599,10 @@ function Checkout() {
                 </h5>
                 <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem'}}>
                   <div>
-                    <label style={{display: 'block', fontSize: '0.85rem', marginBottom: '0.35rem', fontWeight: 500}}>Pickup Day</label>
+                    <label htmlFor="checkout-pickup-day" style={{display: 'block', fontSize: '0.85rem', marginBottom: '0.35rem', fontWeight: 500}}>Pickup Day</label>
                     <select 
+                      id="checkout-pickup-day"
+                      name="pickupDay"
                       value={pickupDay} 
                       onChange={e => setPickupDay(e.target.value)}
                       style={{width: '100%', padding: '0.6rem', border: '1px solid var(--border-color)', borderRadius: '4px'}}
@@ -601,8 +613,10 @@ function Checkout() {
                     </select>
                   </div>
                   <div>
-                    <label style={{display: 'block', fontSize: '0.85rem', marginBottom: '0.35rem', fontWeight: 500}}>Preferred Time Slot</label>
+                    <label htmlFor="checkout-pickup-slot" style={{display: 'block', fontSize: '0.85rem', marginBottom: '0.35rem', fontWeight: 500}}>Preferred Time Slot</label>
                     <select 
+                      id="checkout-pickup-slot"
+                      name="pickupSlot"
                       value={pickupSlot} 
                       onChange={e => setPickupSlot(e.target.value)}
                       style={{width: '100%', padding: '0.6rem', border: '1px solid var(--border-color)', borderRadius: '4px'}}
@@ -617,21 +631,21 @@ function Checkout() {
             )}
             
             <div className="form-group" style={{marginTop: '1rem'}}>
-              <label className="form-label">{courierOption === 'BOUTIQUE' ? 'Delivery (Drop-off) Address' : 'Delivery Address'}</label>
-              <textarea className="form-control" rows="2" value={address} onChange={e => setAddress(e.target.value)} required></textarea>
+              <label htmlFor="checkout-delivery-address" className="form-label">{courierOption === 'BOUTIQUE' ? 'Delivery (Drop-off) Address' : 'Delivery Address'}</label>
+              <textarea id="checkout-delivery-address" name="address" autoComplete="street-address" className="form-control" rows="2" value={address} onChange={e => setAddress(e.target.value)} required></textarea>
             </div>
 
             {courierOption === 'BOUTIQUE' && (
               <div style={{marginBottom: '1.5rem'}}>
-                <label style={{display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', marginBottom: '1rem'}}>
-                  <input type="checkbox" checked={differentPickup} onChange={e => setDifferentPickup(e.target.checked)} />
+                <label htmlFor="checkout-different-pickup" style={{display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', marginBottom: '1rem'}}>
+                  <input id="checkout-different-pickup" name="differentPickup" type="checkbox" checked={differentPickup} onChange={e => setDifferentPickup(e.target.checked)} />
                   <span>Use a different address for pickup</span>
                 </label>
                 
                 {differentPickup && (
                   <div className="form-group" style={{paddingLeft: '1.5rem', borderLeft: '3px solid var(--primary-color)'}}>
-                    <label className="form-label">Pickup Address</label>
-                    <textarea className="form-control" rows="2" value={pickupAddress} onChange={e => setPickupAddress(e.target.value)} required placeholder="Enter the address where we should pick up the unstitched fabric..."></textarea>
+                    <label htmlFor="checkout-pickup-address" className="form-label">Pickup Address</label>
+                    <textarea id="checkout-pickup-address" name="pickupAddress" autoComplete="street-address" className="form-control" rows="2" value={pickupAddress} onChange={e => setPickupAddress(e.target.value)} required placeholder="Enter the address where we should pick up the unstitched fabric..."></textarea>
                   </div>
                 )}
               </div>
@@ -640,22 +654,22 @@ function Checkout() {
             {/* Customizations */}
             <h4 style={{fontFamily: 'var(--font-sans)', fontSize: '1.2rem', color: 'var(--primary-color)', marginTop: '2.5rem', marginBottom: '1rem'}}>Premium Customizations (Optional)</h4>
             <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', marginBottom: '2rem'}}>
-              <label style={{display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', padding: '1rem', border: '1px solid var(--border-color)', borderRadius: '6px', backgroundColor: addons.tassels ? 'var(--bg-surface-elevated)' : 'transparent'}}>
-                <input type="checkbox" checked={addons.tassels} onChange={e => setAddons({...addons, tassels: e.target.checked})} />
+              <label htmlFor="addon-tassels" style={{display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', padding: '1rem', border: '1px solid var(--border-color)', borderRadius: '6px', backgroundColor: addons.tassels ? 'var(--bg-surface-elevated)' : 'transparent'}}>
+                <input id="addon-tassels" name="addonTassels" type="checkbox" checked={addons.tassels} onChange={e => setAddons({...addons, tassels: e.target.checked})} />
                 <div>
                   <div style={{fontWeight: 'bold'}}>Designer Tassels</div>
                   <div style={{fontSize: '0.85rem', color: 'var(--text-muted)'}}>+ ₹{ADDON_PRICES.tassels}</div>
                 </div>
               </label>
-              <label style={{display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', padding: '1rem', border: '1px solid var(--border-color)', borderRadius: '6px', backgroundColor: addons.padded ? 'var(--bg-surface-elevated)' : 'transparent'}}>
-                <input type="checkbox" checked={addons.padded} onChange={e => setAddons({...addons, padded: e.target.checked})} />
+              <label htmlFor="addon-padded" style={{display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', padding: '1rem', border: '1px solid var(--border-color)', borderRadius: '6px', backgroundColor: addons.padded ? 'var(--bg-surface-elevated)' : 'transparent'}}>
+                <input id="addon-padded" name="addonPadded" type="checkbox" checked={addons.padded} onChange={e => setAddons({...addons, padded: e.target.checked})} />
                 <div>
                   <div style={{fontWeight: 'bold'}}>Padded Cups</div>
                   <div style={{fontSize: '0.85rem', color: 'var(--text-muted)'}}>+ ₹{ADDON_PRICES.padded}</div>
                 </div>
               </label>
-              <label style={{display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', padding: '1rem', border: '1px solid var(--border-color)', borderRadius: '6px', backgroundColor: addons.premiumLining ? 'var(--bg-surface-elevated)' : 'transparent'}}>
-                <input type="checkbox" checked={addons.premiumLining} onChange={e => setAddons({...addons, premiumLining: e.target.checked})} />
+              <label htmlFor="addon-premiumLining" style={{display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', padding: '1rem', border: '1px solid var(--border-color)', borderRadius: '6px', backgroundColor: addons.premiumLining ? 'var(--bg-surface-elevated)' : 'transparent'}}>
+                <input id="addon-premiumLining" name="addonPremiumLining" type="checkbox" checked={addons.premiumLining} onChange={e => setAddons({...addons, premiumLining: e.target.checked})} />
                 <div>
                   <div style={{fontWeight: 'bold'}}>Premium Silk Lining</div>
                   <div style={{fontSize: '0.85rem', color: 'var(--text-muted)'}}>+ ₹{ADDON_PRICES.premiumLining}</div>
@@ -665,7 +679,7 @@ function Checkout() {
 
             {/* Special Instructions & Quick Chips */}
             <div className="form-group">
-              <label className="form-label">Special Tailoring Instructions</label>
+              <label htmlFor="checkout-instructions" className="form-label">Special Tailoring Instructions</label>
               
               {/* Quick Suggestion Chips */}
               <div style={{display: 'flex', gap: '0.4rem', flexWrap: 'wrap', marginBottom: '0.6rem'}}>
@@ -687,7 +701,7 @@ function Checkout() {
                 ))}
               </div>
 
-              <textarea className="form-control" rows="3" placeholder="e.g. Keep back neck slightly deeper..." value={instructions} onChange={e => setInstructions(e.target.value)}></textarea>
+              <textarea id="checkout-instructions" name="instructions" className="form-control" rows="3" placeholder="e.g. Keep back neck slightly deeper..." value={instructions} onChange={e => setInstructions(e.target.value)}></textarea>
             </div>
             
             <button onClick={handleCreateOrder} className="btn btn-primary" style={{marginTop: '1.5rem', padding: '1rem 3rem', width: '100%', fontSize: '1.1rem'}}>
@@ -706,7 +720,7 @@ function Checkout() {
                 Select Payment Option
               </h4>
               <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1rem'}}>
-                <label style={{
+                <label htmlFor="checkout-payment-advance" style={{
                   border: '2px solid',
                   borderColor: paymentType === 'ADVANCE_20' ? 'var(--primary-color)' : 'var(--border-color)',
                   padding: '1.25rem',
@@ -720,6 +734,7 @@ function Checkout() {
                 }}>
                   <div style={{display: 'flex', alignItems: 'center', gap: '0.6rem'}}>
                     <input 
+                      id="checkout-payment-advance"
                       type="radio" 
                       name="paymentType" 
                       value="ADVANCE_20" 
@@ -736,7 +751,7 @@ function Checkout() {
                   </p>
                 </label>
 
-                <label style={{
+                <label htmlFor="checkout-payment-full" style={{
                   border: '2px solid',
                   borderColor: paymentType === 'FULL' ? 'var(--primary-color)' : 'var(--border-color)',
                   padding: '1.25rem',
@@ -750,6 +765,7 @@ function Checkout() {
                 }}>
                   <div style={{display: 'flex', alignItems: 'center', gap: '0.6rem'}}>
                     <input 
+                      id="checkout-payment-full"
                       type="radio" 
                       name="paymentType" 
                       value="FULL" 
@@ -815,7 +831,7 @@ function Checkout() {
                 { id: 'Card', label: 'Credit / Debit Card', icon: <CreditCardIcon size={18} /> },
                 { id: 'NetBanking', label: 'Net Banking', icon: <BankIcon size={18} /> }
               ].map(item => (
-                <label key={item.id} style={{
+                <label htmlFor={`checkout-pay-method-${item.id}`} key={item.id} style={{
                   border: '2px solid',
                   borderColor: paymentMethod === item.id ? 'var(--primary-color)' : 'var(--border-color)',
                   padding: '0.85rem 1.25rem',
@@ -830,7 +846,7 @@ function Checkout() {
                   fontWeight: paymentMethod === item.id ? 700 : 500,
                   transition: 'all 0.2s ease'
                 }}>
-                  <input type="radio" name="paymentMethod" value={item.id} checked={paymentMethod === item.id} onChange={(e) => setPaymentMethod(e.target.value)} />
+                  <input id={`checkout-pay-method-${item.id}`} type="radio" name="paymentMethod" value={item.id} checked={paymentMethod === item.id} onChange={(e) => setPaymentMethod(e.target.value)} />
                   <span style={{display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.95rem'}}>
                     {item.icon}
                     <span>{item.label}</span>
@@ -902,8 +918,11 @@ function Checkout() {
                   <h4 style={{margin: '0 0 1.25rem 0', color: 'var(--text-main)', fontSize: '1.1rem'}}>Credit / Debit Card</h4>
                   <div style={{display: 'grid', gap: '1rem'}}>
                     <div>
-                      <label className="form-label" style={{fontSize: '0.85rem', fontWeight: 600}}>Card Number <span style={{color:'red'}}>*</span></label>
+                      <label htmlFor="checkout-card-no" className="form-label" style={{fontSize: '0.85rem', fontWeight: 600}}>Card Number <span style={{color:'red'}}>*</span></label>
                       <input 
+                        id="checkout-card-no"
+                        name="cardNo"
+                        autoComplete="cc-number"
                         type="text" 
                         className="form-control" 
                         placeholder="1234 5678 9012 3456" 
@@ -917,8 +936,11 @@ function Checkout() {
                       />
                     </div>
                     <div>
-                      <label className="form-label" style={{fontSize: '0.85rem', fontWeight: 600}}>Cardholder Name</label>
+                      <label htmlFor="checkout-card-name" className="form-label" style={{fontSize: '0.85rem', fontWeight: 600}}>Cardholder Name</label>
                       <input 
+                        id="checkout-card-name"
+                        name="cardName"
+                        autoComplete="cc-name"
                         type="text" 
                         className="form-control" 
                         placeholder="name on card" 
@@ -928,8 +950,11 @@ function Checkout() {
                     </div>
                     <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem'}}>
                       <div>
-                        <label className="form-label" style={{fontSize: '0.85rem', fontWeight: 600}}>Expiry (MM/YY) <span style={{color:'red'}}>*</span></label>
+                        <label htmlFor="checkout-card-expiry" className="form-label" style={{fontSize: '0.85rem', fontWeight: 600}}>Expiry (MM/YY) <span style={{color:'red'}}>*</span></label>
                         <input 
+                          id="checkout-card-expiry"
+                          name="cardExpiry"
+                          autoComplete="cc-exp"
                           type="text" 
                           className="form-control" 
                           placeholder="MM/YY" 
@@ -943,8 +968,11 @@ function Checkout() {
                         />
                       </div>
                       <div>
-                        <label className="form-label" style={{fontSize: '0.85rem', fontWeight: 600}}>CVV <span style={{color:'red'}}>*</span></label>
+                        <label htmlFor="checkout-card-cvv" className="form-label" style={{fontSize: '0.85rem', fontWeight: 600}}>CVV <span style={{color:'red'}}>*</span></label>
                         <input 
+                          id="checkout-card-cvv"
+                          name="cardCvv"
+                          autoComplete="cc-csc"
                           type="password" 
                           className="form-control" 
                           placeholder="•••" 
@@ -970,8 +998,10 @@ function Checkout() {
                   <h4 style={{margin: '0 0 1.25rem 0', color: 'var(--text-main)', fontSize: '1.1rem'}}>Net Banking / Bank Transfer</h4>
                   
                   <div style={{marginBottom: '1.25rem'}}>
-                    <label className="form-label" style={{fontSize: '0.85rem', fontWeight: 600}}>Select Your Bank</label>
+                    <label htmlFor="checkout-bank" className="form-label" style={{fontSize: '0.85rem', fontWeight: 600}}>Select Your Bank</label>
                     <select 
+                      id="checkout-bank"
+                      name="bank"
                       className="form-control" 
                       value={paymentDetails.bank} 
                       onChange={(e) => setPaymentDetails({...paymentDetails, bank: e.target.value})}

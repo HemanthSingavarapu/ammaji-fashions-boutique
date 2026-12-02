@@ -384,9 +384,9 @@ function CustomStudio() {
 
             <div style={{marginBottom: '2rem'}}>
               <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '0.75rem'}}>
-                <label style={{display: 'block', fontWeight: 700, fontSize: '0.95rem', color: 'var(--text-main)'}}>
+                <div style={{display: 'block', fontWeight: 700, fontSize: '0.95rem', color: 'var(--text-main)'}}>
                   ✨ Luxury Fabric Swatch Selector (Touch & Tactile Preview)
-                </label>
+                </div>
                 <span style={{fontSize: '0.8rem', color: 'var(--primary-color)', fontWeight: 600}}>
                   Selected: {fabricType}
                 </span>
@@ -618,16 +618,16 @@ function CustomStudio() {
             </div>
 
             <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem'}}>
-              <label style={{display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '1rem', border: '1px solid var(--border-color)', borderRadius: '8px', cursor: 'pointer', background: padding ? '#FDF4F6' : '#fff'}}>
-                <input type="checkbox" checked={padding} onChange={e => setPadding(e.target.checked)} style={{width: '18px', height: '18px'}} />
+              <label htmlFor="studio-padding" style={{display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '1rem', border: '1px solid var(--border-color)', borderRadius: '8px', cursor: 'pointer', background: padding ? '#FDF4F6' : '#fff'}}>
+                <input id="studio-padding" name="padding" type="checkbox" checked={padding} onChange={e => setPadding(e.target.checked)} style={{width: '18px', height: '18px'}} />
                 <div>
                   <strong style={{fontSize: '0.9rem'}}>Sewn-in Padded Cups</strong>
                   <div style={{fontSize: '0.8rem', color: 'var(--text-muted)'}}>Smooth seamless shaping (+ ₹250)</div>
                 </div>
               </label>
 
-              <label style={{display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '1rem', border: '1px solid var(--border-color)', borderRadius: '8px', cursor: 'pointer', background: piping ? '#FDF4F6' : '#fff'}}>
-                <input type="checkbox" checked={piping === 'Gold Zari Contrast Piping'} onChange={e => setPiping(e.target.checked ? 'Gold Zari Contrast Piping' : 'Self Fabric Piping')} style={{width: '18px', height: '18px'}} />
+              <label htmlFor="studio-piping" style={{display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '1rem', border: '1px solid var(--border-color)', borderRadius: '8px', cursor: 'pointer', background: piping ? '#FDF4F6' : '#fff'}}>
+                <input id="studio-piping" name="piping" type="checkbox" checked={piping === 'Gold Zari Contrast Piping'} onChange={e => setPiping(e.target.checked ? 'Gold Zari Contrast Piping' : 'Self Fabric Piping')} style={{width: '18px', height: '18px'}} />
                 <div>
                   <strong style={{fontSize: '0.9rem'}}>Gold Zari Contrast Piping</strong>
                   <div style={{fontSize: '0.8rem', color: 'var(--text-muted)'}}>Highlights neck & edges (+ ₹150)</div>

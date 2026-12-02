@@ -109,23 +109,23 @@ function Designs() {
           <form onSubmit={handleSubmit} className="card">
             <h3 style={{marginBottom: '1.5rem'}}>{editingId ? 'Edit Design' : 'Add New Design'}</h3>
             <div className="form-group" style={{ marginBottom: '1rem' }}>
-              <label style={{display: 'block', marginBottom: '0.5rem', fontWeight: 500}}>Name <span style={{color:'red'}}>*</span></label>
-              <input type="text" value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} required style={{ width: '100%', padding: '0.8rem', border: '1px solid var(--border)', borderRadius: '4px' }} />
+              <label htmlFor="design-name" style={{display: 'block', marginBottom: '0.5rem', fontWeight: 500}}>Name <span style={{color:'red'}}>*</span></label>
+              <input id="design-name" name="name" type="text" value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} required style={{ width: '100%', padding: '0.8rem', border: '1px solid var(--border)', borderRadius: '4px' }} />
             </div>
             <div className="form-group" style={{ marginBottom: '1rem' }}>
-              <label style={{display: 'block', marginBottom: '0.5rem', fontWeight: 500}}>Category <span style={{color:'red'}}>*</span></label>
-              <select value={formData.category} onChange={e => setFormData({...formData, category: e.target.value})} required style={{ width: '100%', padding: '0.8rem', border: '1px solid var(--border)', borderRadius: '4px' }}>
+              <label htmlFor="design-category" style={{display: 'block', marginBottom: '0.5rem', fontWeight: 500}}>Category <span style={{color:'red'}}>*</span></label>
+              <select id="design-category" name="category" value={formData.category} onChange={e => setFormData({...formData, category: e.target.value})} required style={{ width: '100%', padding: '0.8rem', border: '1px solid var(--border)', borderRadius: '4px' }}>
                 <option value="">Select Category</option>
                 {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
             </div>
             <div className="form-group" style={{ marginBottom: '1rem' }}>
-              <label style={{display: 'block', marginBottom: '0.5rem', fontWeight: 500}}>Price (₹) <span style={{color:'red'}}>*</span></label>
-              <input type="number" value={formData.price} onChange={e => setFormData({...formData, price: e.target.value})} required style={{ width: '100%', padding: '0.8rem', border: '1px solid var(--border)', borderRadius: '4px' }} />
+              <label htmlFor="design-price" style={{display: 'block', marginBottom: '0.5rem', fontWeight: 500}}>Price (₹) <span style={{color:'red'}}>*</span></label>
+              <input id="design-price" name="price" type="number" value={formData.price} onChange={e => setFormData({...formData, price: e.target.value})} required style={{ width: '100%', padding: '0.8rem', border: '1px solid var(--border)', borderRadius: '4px' }} />
             </div>
             
             <div className="form-group" style={{ marginBottom: '1rem' }}>
-              <label style={{display: 'block', marginBottom: '0.5rem', fontWeight: 500}}>Photo (Optional)</label>
+              <label htmlFor="design-photo-file" style={{display: 'block', marginBottom: '0.5rem', fontWeight: 500}}>Photo (Optional)</label>
               
               <div 
                 onDragEnter={handleDrag} onDragLeave={handleDrag} onDragOver={handleDrag} onDrop={handleDrop}
@@ -144,6 +144,8 @@ function Designs() {
                 }}
               >
                 <input 
+                  id="design-photo-file"
+                  name="photoFile"
                   type="file" 
                   accept="image/*" 
                   ref={fileInputRef}
@@ -174,6 +176,9 @@ function Designs() {
               </div>
               
               <input 
+                id="design-image-url"
+                name="imageUrl"
+                aria-label="Design Image URL"
                 type="text" 
                 placeholder="https://example.com/image.jpg"
                 value={formData.imageUrl} 
@@ -183,15 +188,15 @@ function Designs() {
             </div>
             
             <div className="form-group" style={{ marginBottom: '1.5rem' }}>
-              <label style={{display: 'block', marginBottom: '0.5rem', fontWeight: 500}}>Description</label>
-              <textarea value={formData.description} onChange={e => setFormData({...formData, description: e.target.value})} style={{ width: '100%', padding: '0.8rem', border: '1px solid var(--border)', borderRadius: '4px' }} rows="3" />
+              <label htmlFor="design-description" style={{display: 'block', marginBottom: '0.5rem', fontWeight: 500}}>Description</label>
+              <textarea id="design-description" name="description" value={formData.description} onChange={e => setFormData({...formData, description: e.target.value})} style={{ width: '100%', padding: '0.8rem', border: '1px solid var(--border)', borderRadius: '4px' }} rows="3" />
             </div>
             <div className="form-group" style={{ marginBottom: '1.5rem', display: 'flex', gap: '2rem' }}>
-              <label style={{display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 500, cursor: 'pointer'}}>
-                <input type="checkbox" checked={formData.active} onChange={e => setFormData({...formData, active: e.target.checked})} style={{width: '18px', height: '18px'}} /> Active
+              <label htmlFor="design-active" style={{display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 500, cursor: 'pointer'}}>
+                <input id="design-active" name="active" type="checkbox" checked={formData.active} onChange={e => setFormData({...formData, active: e.target.checked})} style={{width: '18px', height: '18px'}} /> Active
               </label>
-              <label style={{display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 500, cursor: 'pointer'}}>
-                <input type="checkbox" checked={formData.featured} onChange={e => setFormData({...formData, featured: e.target.checked})} style={{width: '18px', height: '18px'}} /> Featured
+              <label htmlFor="design-featured" style={{display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 500, cursor: 'pointer'}}>
+                <input id="design-featured" name="featured" type="checkbox" checked={formData.featured} onChange={e => setFormData({...formData, featured: e.target.checked})} style={{width: '18px', height: '18px'}} /> Featured
               </label>
             </div>
             <button type="submit" className="btn btn-primary" style={{ width: '100%', padding: '0.75rem' }}>
