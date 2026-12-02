@@ -1,0 +1,246 @@
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { MapPinIcon, RefreshIcon, DownloadIcon } from './Icons';
+import api from '../services/api';
+import { formatISTDateTime } from '../utils/dateTime';
+import { resolveMediaUrl } from '../utils/designImages';
+import { getReorderTarget, downloadOrderInvoicePdf } from '../utils/orderActions';
+
+const STATUS_LABELS = {
+  ORDER_PLACED: 'Order Placed',
+  PAYMENT_CONFIRMED: 'Order Confirmed',
+  MATERIAL_AWAITING: 'Awaiting Cloth',
+  MATERIAL_RECEIVED: 'Cloth Received',
+  DESIGNING_IN_PROGRESS: 'Designing',
+  STITCHING_IN_PROGRESS: 'Stitching',
+  QUALITY_CHECK: 'Quality Check',
+  READY_FOR_DELIVERY: 'Ready',
+  SHIPPED: 'Shipped',
+  DELIVERED: 'Delivered',
+  CANCELLED: 'Cancelled'
+};
+
+const getStatusStyle = (status) => {
+  if (status === 'CANCELLED') return { bg: '#FEE2E2', color: '#991B1B' };
+  if (status === 'DELIVERED') return { bg: '#DCFCE7', color: '#166534' };
+  if (status === 'READY_FOR_DELIVERY' || status === 'SHIPPED') return { bg: '#FEF3C7', color: '#92400E' };
+  return { bg: '#EFF6FF', color: '#1E40AF' };
+};
+
+function MinimalOrderCard({ order, onCancelClick, onError, compact = false }) {
+  const navigate = useNavigate();
+  const [downloading, setDownloading] = useState(false);
+
+  const isCancelled = order.orderStatus === 'CANCELLED';
+  const canCancel = order.orderStatus === 'ORDER_PLACED' || order.orderStatus === 'PAYMENT_CONFIRMED';
+  const statusStyle = getStatusStyle(order.orderStatus);
+  const statusLabel =
+    STATUS_LABELS[order.orderStatus] ||
+    (order.orderStatus || '').replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+
+  const paidAmt =
+    order.paidAmount != null
+      ? order.paidAmount
+      : order.paymentType === 'ADVANCE_20'
+      ? Math.round(order.amount * 0.2)
+      : order.amount;
+  const balanceAmt =
+    order.balanceAmount != null
+      ? order.balanceAmount
+      : Math.max(0, (order.amount || 0) - paidAmt);
+
+  const designTitle = order.design?.name || order.customDesignName || 'Custom Blouse';
+  const designImg = resolveMediaUrl(
+    order.design?.imageUrl || '/static/images/design-bridal-maggam.jpg'
+  );
+
+  const handleInvoice = async () => {
+    setDownloading(true);
+    try {
+      await downloadOrderInvoicePdf(api, order);
+    } catch (err) {
+      onError?.(`Unable to download invoice for #${order.orderNumber}.`);
+    } finally {
+      setDownloading(false);
+    }
+  };
+
+  const handleReorder = () => {
+    const { path, state } = getReorderTarget(order);
+    navigate(path, { state });
+  };
+
+  return (
+    <div
+      style={{
+        padding: compact ? '1.15rem 1.25rem' : '1.35rem 1.5rem',
+        backgroundColor: '#FFFFFF',
+        border: '1px solid #EAEAEA'
+      }}
+    >
+      {/* Row 1: Order # + Status + IST Date */}
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: '0.5rem',
+          paddingBottom: '0.75rem',
+          marginBottom: '0.85rem',
+          borderBottom: '1px solid #F3F4F6'
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
+          <strong style={{ fontSize: '1rem', color: '#111111', letterSpacing: '0.02em' }}>
+            #{order.orderNumber}
+          </strong>
+          <span
+            style={{
+              fontSize: '0.72rem',
+              fontWeight: 600,
+              padding: '0.18rem 0.6rem',
+              borderRadius: '999px',
+              backgroundColor: statusStyle.bg,
+              color: statusStyle.color
+            }}
+          >
+            {statusLabel}
+          </span>
+        </div>
+
+        <span style={{ fontSize: '0.78rem', color: '#6B7280' }}>
+          {formatISTDateTime(order.createdAt)}
+        </span>
+      </div>
+
+      {/* Row 2: Thumbnail + Title + Price Summary */}
+      <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', marginBottom: '1rem' }}>
+        <img
+          src={designImg}
+          alt={designTitle}
+          style={{
+            width: compact ? '56px' : '64px',
+            height: compact ? '66px' : '76px',
+            objectFit: 'cover',
+            border: '1px solid #EAEAEA',
+            flexShrink: 0,
+            backgroundColor: '#FAFAFA'
+          }}
+        />
+        <div style={{ minWidth: 0, flex: 1 }}>
+          <div
+            style={{
+              fontFamily: 'var(--font-serif)',
+              fontSize: compact ? '1.1rem' : '1.2rem',
+              color: '#111111',
+              marginBottom: '0.25rem',
+              fontWeight: 500
+            }}
+          >
+            {designTitle}
+          </div>
+          <div style={{ fontSize: '0.84rem', color: '#4B5563', lineHeight: 1.45 }}>
+            Total <strong>₹{order.amount}</strong>
+            {' • '}
+            Paid <strong>₹{paidAmt}</strong>
+            {balanceAmt > 0 && !isCancelled && (
+              <span>
+                {' • '}Balance <strong>₹{balanceAmt}</strong>
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Row 3: Minimal Action Buttons */}
+      <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
+        <Link
+          to="/track"
+          state={{ orderNumber: order.orderNumber }}
+          className="btn btn-primary"
+          style={{
+            padding: '0.42rem 0.9rem',
+            fontSize: '0.78rem',
+            textDecoration: 'none',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.3rem'
+          }}
+        >
+          <MapPinIcon size={13} /> Track Order
+        </Link>
+
+        <button
+          type="button"
+          onClick={handleInvoice}
+          disabled={downloading}
+          className="btn btn-outline"
+          style={{
+            padding: '0.42rem 0.85rem',
+            fontSize: '0.78rem',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.3rem'
+          }}
+        >
+          <DownloadIcon size={13} /> {downloading ? 'Downloading...' : 'Invoice'}
+        </button>
+
+        <button
+          type="button"
+          onClick={handleReorder}
+          className="btn btn-outline"
+          style={{
+            padding: '0.42rem 0.85rem',
+            fontSize: '0.78rem',
+            borderColor: '#C59B27',
+            color: '#8B6B11',
+            fontWeight: 600,
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.3rem'
+          }}
+        >
+          <RefreshIcon size={13} /> Reorder
+        </button>
+
+        {canCancel && onCancelClick && (
+          <button
+            type="button"
+            onClick={() => onCancelClick(order)}
+            className="btn btn-outline"
+            style={{
+              padding: '0.42rem 0.85rem',
+              fontSize: '0.78rem',
+              color: '#DC2626',
+              borderColor: '#FECACA',
+              marginLeft: 'auto'
+            }}
+          >
+            Cancel
+          </button>
+        )}
+      </div>
+
+      {/* Compact Refund / Cancellation Note (only when cancelled) */}
+      {isCancelled && order.paymentStatus === 'SUCCESS' && (
+        <div
+          style={{
+            marginTop: '0.75rem',
+            padding: '0.55rem 0.8rem',
+            backgroundColor: '#FFFBEB',
+            border: '1px solid #FDE68A',
+            fontSize: '0.78rem',
+            color: '#92400E'
+          }}
+        >
+          Refund of <strong>₹{paidAmt}</strong>:{' '}
+          {order.refundStatus === 'REFUND_COMPLETED' ? 'Completed' : 'Processing (within 2 business days)'}.
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default MinimalOrderCard;

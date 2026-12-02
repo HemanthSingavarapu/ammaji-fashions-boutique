@@ -1,24 +1,19 @@
 import { useContext, useEffect, useState, useCallback } from 'react';
 import { AuthContext } from '../context/AuthContext';
-import { Navigate, Link, useNavigate } from 'react-router-dom';
+import { Navigate, Link } from 'react-router-dom';
 import { 
   ShoppingBagIcon, 
-  MapPinIcon, 
-  ReceiptIcon, 
-  DownloadIcon, 
   WhatsAppIcon, 
   RefreshIcon, 
   AlertCircleIcon, 
   InfoIcon 
 } from '../components/Icons';
+import MinimalOrderCard from '../components/MinimalOrderCard';
 import api from '../services/api';
 import { useStorefrontSync } from '../utils/realtime';
-import { formatISTDateTime } from '../utils/dateTime';
-import { getReorderTarget } from '../utils/orderActions';
 
 function Profile() {
   const { user, login, refreshUser } = useContext(AuthContext);
-  const navigate = useNavigate();
   const [orders, setOrders] = useState([]);
   const [error, setError] = useState('');
   const [confirmCancelOrder, setConfirmCancelOrder] = useState(null);
@@ -551,194 +546,16 @@ function Profile() {
                 </div>
               </div>
             ) : (
-              <div style={{display: 'flex', flexDirection: 'column', gap: '1.25rem'}}>
-                {orders.map(order => {
-                  const canCancel = order.orderStatus === 'ORDER_PLACED' || order.orderStatus === 'PAYMENT_CONFIRMED';
-                  const isCancelled = order.orderStatus === 'CANCELLED';
-                  const hasSuccessfulPayment = order.paymentStatus === 'SUCCESS';
-                  const paidAmt = order.paidAmount != null 
-                    ? order.paidAmount 
-                    : (order.paymentType === 'ADVANCE_20' ? Math.round(order.amount * 0.20) : order.amount);
-                  
-                  return (
-                    <div key={order.id} style={{padding: '1.35rem 1.5rem', backgroundColor: '#FAFAFA', border: '1px solid #EAEAEA'}}>
-                      <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem'}}>
-                        <div>
-                          <div style={{display: 'flex', alignItems: 'center', gap: '0.75rem'}}>
-                            <h4 style={{margin: 0, fontFamily: 'var(--font-sans)', fontSize: '1.2rem'}}>{order.orderNumber}</h4>
-                            <span style={{
-                              fontSize: '0.75rem', fontWeight: 600, padding: '0.2rem 0.6rem', borderRadius: '12px',
-                              backgroundColor: isCancelled ? '#FEE2E2' : (order.orderStatus.includes('DELIVERED') ? '#DCFCE7' : '#DBEAFE'),
-                              color: isCancelled ? '#991B1B' : (order.orderStatus.includes('DELIVERED') ? '#166534' : '#1E40AF')
-                            }}>
-                              {getStatusDisplay(order.orderStatus)}
-                            </span>
-                          </div>
-                          <p style={{color: 'var(--text-main)', fontSize: '0.95rem', margin: '0.35rem 0', fontWeight: 500}}>
-                            {order.design?.name || order.customDesignName || 'Custom Blouse'}
-                          </p>
-                          <div style={{fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '0.25rem'}}>
-                            Ordered: {formatISTDateTime(order.createdAt)}
-                          </div>
-                          <div style={{color: 'var(--text-muted)', fontSize: '0.85rem', lineHeight: '1.4'}}>
-                            <div>
-                              Stitching Total: <strong>₹{order.amount}</strong> • Payment: <strong style={{color: order.paymentStatus === 'SUCCESS' ? '#16A34A' : order.paymentStatus === 'UNDER_REVIEW' ? '#D97706' : 'inherit'}}>{order.paymentStatus === 'SUCCESS' ? 'PAID' : (isCancelled ? 'CANCELLED' : order.paymentStatus)}</strong>
-                            </div>
-                            <div style={{marginTop: '0.2rem'}}>
-                              Plan: <strong>{order.paymentType === 'ADVANCE_20' ? '20% Advance Booking' : 'Full Payment (100%)'}</strong> • Paid: <strong>₹{paidAmt}</strong>
-                              {order.transactionNumber && (
-                                <span> • Txn ID: <code style={{color: 'var(--primary-color)', fontWeight: 600}}>{order.transactionNumber}</code></span>
-                              )}
-                            </div>
-                            {(order.measurementType === 'SAMPLE_BLOUSE' || order.specialInstructions?.includes('SAMPLE BLOUSE')) && (
-                              <div style={{marginTop: '0.25rem', color: '#B45309', fontWeight: 600, fontSize: '0.8rem'}}>
-                                📦 Fit: Sample Blouse Provided by Customer
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                        
-                        <div style={{display: 'flex', gap: '0.5rem', flexWrap: 'wrap'}}>
-                          <Link 
-                            to="/track" 
-                            className="btn btn-primary" 
-                            style={{padding: '0.45rem 0.9rem', fontSize: '0.85rem', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.35rem'}} 
-                            state={{orderNumber: order.orderNumber}}
-                          >
-                            Track <MapPinIcon size={13} />
-                          </Link>
-
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const { path, state } = getReorderTarget(order);
-                              navigate(path, { state });
-                            }}
-                            className="btn btn-outline"
-                            style={{padding: '0.45rem 0.9rem', fontSize: '0.85rem', borderColor: '#C59B27', color: '#8B6B11', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '0.35rem'}}
-                          >
-                            <RefreshIcon size={13} /> Reorder
-                          </button>
-
-                          {(order.paymentStatus === 'SUCCESS' || order.paymentStatus === 'UNDER_REVIEW') && (
-                            <>
-                              <Link 
-                                to="/success" 
-                                className="btn btn-outline" 
-                                style={{padding: '0.45rem 0.9rem', fontSize: '0.85rem', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.35rem'}} 
-                                state={{orderNumber: order.orderNumber}}
-                              >
-                                Invoice <ReceiptIcon size={13} />
-                              </Link>
-                              <a 
-                                href={`${api.defaults.baseURL || '/api'}/orders/${order.id}/invoice`} 
-                                target="_blank" 
-                                rel="noreferrer"
-                                className="btn btn-outline" 
-                                style={{padding: '0.45rem 0.9rem', fontSize: '0.85rem', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.35rem'}}
-                                title="Download PDF Invoice"
-                              >
-                                <DownloadIcon size={13} /> PDF
-                              </a>
-                            </>
-                          )}
-
-                          <a 
-                            href={`https://wa.me/918341085629?text=Hello%20Ammaji%20Fashions,%20I%20need%20help%20with%20my%20stitching%20order%20#${order.orderNumber}`} 
-                            target="_blank" 
-                            rel="noreferrer"
-                            className="btn btn-outline" 
-                            style={{padding: '0.45rem 0.9rem', fontSize: '0.85rem', textDecoration: 'none', color: '#16A34A', borderColor: '#16A34A', display: 'inline-flex', alignItems: 'center', gap: '0.35rem'}}
-                          >
-                            <WhatsAppIcon size={14} /> WhatsApp Stylist
-                          </a>
-
-                          {canCancel && (
-                            <button 
-                              onClick={() => setConfirmCancelOrder(order)} 
-                              className="btn btn-outline" 
-                              style={{padding: '0.45rem 0.9rem', fontSize: '0.85rem', color: 'var(--error-color)', borderColor: 'var(--error-color)'}}
-                            >
-                              Cancel Order
-                            </button>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Cancelled Order Section */}
-                      {isCancelled && (
-                        hasSuccessfulPayment ? (
-                          /* Refund in Progress Box (Displayed ONLY when payment was done and successful!) */
-                          <div style={{
-                            marginTop: '1.25rem',
-                            padding: '1.25rem',
-                            backgroundColor: '#FFFBEB',
-                            border: '1px solid #FDE68A',
-                            borderRadius: '8px'
-                          }}>
-                            <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.75rem'}}>
-                              <div style={{display: 'flex', alignItems: 'center', gap: '0.5rem'}}>
-                                <RefreshIcon size={18} color="#92400E" />
-                                <strong style={{color: '#92400E', fontSize: '0.95rem'}}>
-                                  Refund Status: {order.refundStatus === 'REFUND_COMPLETED' ? 'Refund Completed' : 'Refund Processing'}
-                                </strong>
-                              </div>
-                              <span style={{fontSize: '0.8rem', background: '#FEF3C7', color: '#B45309', padding: '0.2rem 0.6rem', borderRadius: '12px', fontWeight: 600}}>
-                                Expected within 2 days
-                              </span>
-                            </div>
-
-                            <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.75rem', fontSize: '0.85rem', color: '#78350F', marginBottom: '1rem'}}>
-                              <div>
-                                <span style={{color: '#92400E', fontWeight: 600}}>Refund Amount:</span> ₹{paidAmt}
-                              </div>
-                              <div>
-                                <span style={{color: '#92400E', fontWeight: 600}}>Payment Option:</span> {order.paymentType === 'ADVANCE_20' ? '20% Advance Booking' : '100% Full Payment'}
-                              </div>
-                              <div>
-                                <span style={{color: '#92400E', fontWeight: 600}}>Transaction Ref:</span> {order.transactionNumber || 'TXN-RECORD'}
-                              </div>
-                              <div>
-                                <span style={{color: '#92400E', fontWeight: 600}}>Credited To:</span> Original payment source
-                              </div>
-                            </div>
-
-                            <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', paddingTop: '0.75rem', borderTop: '1px dashed #FCD34D'}}>
-                              <span style={{fontSize: '0.82rem', color: '#92400E'}}>
-                                Have questions regarding your refund?
-                              </span>
-                              <a 
-                                href={`https://wa.me/918341085629?text=Hello%20Ammaji%20Fashions,%20I%20would%20like%20to%20check%20the%20refund%20status%20for%20cancelled%20order%20%23${order.orderNumber}%20(Txn%20Ref:%20${order.transactionNumber || 'N/A'},%20Refund%20Amount:%20%E2%82%B9${paidAmt}).`}
-                                target="_blank"
-                                rel="noreferrer"
-                                style={{color: '#15803D', fontWeight: 600, fontSize: '0.85rem', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.35rem'}}
-                              >
-                                <WhatsAppIcon size={14} /> Check Refund Status on WhatsApp →
-                              </a>
-                            </div>
-                          </div>
-                        ) : (
-                          /* Unpaid / Payment Cancelled Box (NO Refund amount or Txn ref, just clear note) */
-                          <div style={{
-                            marginTop: '1.25rem',
-                            padding: '1rem 1.25rem',
-                            backgroundColor: '#F9FAFB',
-                            border: '1px solid #E5E7EB',
-                            borderRadius: '8px'
-                          }}>
-                            <div style={{display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.35rem'}}>
-                              <AlertCircleIcon size={16} color="#6B7280" />
-                              <strong style={{color: '#4B5563', fontSize: '0.9rem'}}>Payment Cancelled</strong>
-                            </div>
-                            <p style={{color: '#6B7280', fontSize: '0.88rem', margin: 0, lineHeight: 1.5, display: 'flex', alignItems: 'center', gap: '0.35rem'}}>
-                              <InfoIcon size={14} color="#6B7280" /> <span><strong>Note:</strong> Payment was cancelled. If any amount was deducted, it will return in 3 days.</span>
-                            </p>
-                          </div>
-                        )
-                      )}
-                    </div>
-                  );
-                })}
+              <div style={{display: 'flex', flexDirection: 'column', gap: '1rem'}}>
+                {orders.map(order => (
+                  <MinimalOrderCard
+                    key={order.id}
+                    order={order}
+                    compact
+                    onCancelClick={setConfirmCancelOrder}
+                    onError={setError}
+                  />
+                ))}
               </div>
             )}
           </div>
