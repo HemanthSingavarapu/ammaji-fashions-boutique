@@ -1,35 +1,67 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import api from '../services/api';
 
 function Customers() {
   const [customers, setCustomers] = useState([]);
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCustomer, setSelectedCustomer] = useState(null);
   const [customerToDelete, setCustomerToDelete] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
   const [feedbackMsg, setFeedbackMsg] = useState({ type: '', text: '' });
 
-  const fetchCustomerData = () => {
-    Promise.all([
+  const fetchCustomerData = useCallback(() => {
+    setFetchError('');
+    Promise.allSettled([
       api.get('/admin/users'),
       api.get('/admin/orders')
-    ])
-      .then(([usersRes, ordersRes]) => {
-        setCustomers(usersRes.data.filter(u => u.role === 'USER'));
-        setOrders(ordersRes.data || []);
-        setLoading(false);
-      })
-      .catch(err => {
-        console.error(err);
-        setLoading(false);
-      });
-  };
+    ]).then(([usersResult, ordersResult]) => {
+      if (usersResult.status === 'fulfilled') {
+        const list = Array.isArray(usersResult.value.data) ? usersResult.value.data : [];
+        setCustomers(list.filter(u => (u.role || 'USER').toUpperCase() !== 'ADMIN'));
+      } else {
+        console.error(usersResult.reason);
+        setFetchError(usersResult.reason?.response?.data?.detail || 'Could not load customers from backend. Click Refresh to try again.');
+      }
+
+      if (ordersResult.status === 'fulfilled') {
+        setOrders(Array.isArray(ordersResult.value.data) ? ordersResult.value.data : []);
+      }
+      setLoading(false);
+    });
+  }, []);
 
   useEffect(() => {
     fetchCustomerData();
-  }, []);
+
+    const baseUrl = (api.defaults.baseURL || '').replace(/\/$/, '');
+    let es = null;
+    if (typeof EventSource !== 'undefined') {
+      try {
+        es = new EventSource(`${baseUrl}/events`);
+        es.addEventListener('storefront_update', (evt) => {
+          try {
+            const payload = JSON.parse(evt.data);
+            if (payload.topic === 'users' || payload.topic === 'orders' || payload.topic === 'sync') {
+              fetchCustomerData();
+            }
+          } catch {}
+        });
+      } catch {}
+    }
+
+    const onFocus = () => fetchCustomerData();
+    window.addEventListener('focus', onFocus);
+    const pollTimer = setInterval(fetchCustomerData, 15000);
+
+    return () => {
+      if (es) es.close();
+      window.removeEventListener('focus', onFocus);
+      clearInterval(pollTimer);
+    };
+  }, [fetchCustomerData]);
 
   useEffect(() => {
     if (feedbackMsg.text) {
@@ -95,7 +127,21 @@ function Customers() {
             View registered clients, order frequency, lifetime value, and delivery profiles.
           </p>
         </div>
+        <button
+          type="button"
+          className="btn btn-outline"
+          onClick={() => { setLoading(true); fetchCustomerData(); }}
+          style={{padding: '0.55rem 1.1rem', fontSize: '0.85rem'}}
+        >
+          ↻ Refresh List ({customers.length})
+        </button>
       </div>
+
+      {fetchError && (
+        <div style={{padding: '0.85rem 1.25rem', marginBottom: '1.25rem', borderRadius: '8px', backgroundColor: '#FEF2F2', border: '1px solid #FECACA', color: '#991B1B', fontSize: '0.9rem'}}>
+          {fetchError}
+        </div>
+      )}
 
       {/* Action Feedback Banner */}
       {feedbackMsg.text && (

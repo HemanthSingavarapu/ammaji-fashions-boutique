@@ -10,6 +10,7 @@ _topic_versions: Dict[str, int] = {
     "categories": 1,
     "carousel": 1,
     "orders": 1,
+    "users": 1,
 }
 _subscribers: Set[Tuple[asyncio.Queue, asyncio.AbstractEventLoop]] = set()
 

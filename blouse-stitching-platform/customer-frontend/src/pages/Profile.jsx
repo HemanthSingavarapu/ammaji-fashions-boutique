@@ -15,7 +15,7 @@ import api from '../services/api';
 import { useStorefrontSync } from '../utils/realtime';
 
 function Profile() {
-  const { user } = useContext(AuthContext);
+  const { user, refreshUser } = useContext(AuthContext);
   const [orders, setOrders] = useState([]);
   const [error, setError] = useState('');
   const [confirmCancelOrder, setConfirmCancelOrder] = useState(null);
@@ -43,20 +43,27 @@ function Profile() {
     }
   };
 
+  const userId = user?.id;
   const fetchOrders = useCallback(() => {
-    if (user) {
+    if (userId) {
       api.get('/orders/my-orders').then(res => setOrders(res.data)).catch(err => console.error(err));
       api.get('/users/me/measurements').then(res => {
         if (res.data) setMeasurements(prev => ({ ...prev, ...res.data }));
       }).catch(() => {});
     }
-  }, [user]);
+  }, [userId]);
 
   useEffect(() => {
-    fetchOrders();
-  }, [fetchOrders]);
+    if (userId) {
+      refreshUser?.();
+      fetchOrders();
+    }
+  }, [userId, fetchOrders]);
 
-  useStorefrontSync(['orders'], fetchOrders);
+  useStorefrontSync(['orders', 'users'], () => {
+    refreshUser?.();
+    fetchOrders();
+  });
 
   const saveMeasurements = (e) => {
     e.preventDefault();
@@ -147,10 +154,17 @@ function Profile() {
         <div style={{flex: '1', minWidth: '280px', width: '100%'}}>
           <div className="card" style={{padding: '2.5rem', marginBottom: '2rem', border: '1px solid var(--border-color)'}}>
             <h3 style={{fontFamily: 'var(--font-sans)', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.75rem', marginBottom: '1.5rem', fontSize: '1.25rem'}}>Profile Details</h3>
-            <p style={{margin: '0.75rem 0', color: 'var(--text-muted)'}}><strong style={{color: 'var(--text-main)'}}>Name:</strong> {user.name}</p>
+            <p style={{margin: '0.75rem 0', color: 'var(--text-muted)'}}><strong style={{color: 'var(--text-main)'}}>Name:</strong> {user.name || 'Not set'}</p>
             <p style={{margin: '0.75rem 0', color: 'var(--text-muted)'}}><strong style={{color: 'var(--text-main)'}}>Email:</strong> {user.email}</p>
             <p style={{margin: '0.75rem 0', color: 'var(--text-muted)'}}><strong style={{color: 'var(--text-main)'}}>Phone:</strong> {user.mobile || 'Not set'}</p>
-            <p style={{margin: '0.75rem 0', color: 'var(--text-muted)'}}><strong style={{color: 'var(--text-main)'}}>Address:</strong> {user.address ? `${user.address}, ${user.city || ''}` : 'No address set'}</p>
+            <p style={{margin: '0.75rem 0', color: 'var(--text-muted)'}}>
+              <strong style={{color: 'var(--text-main)'}}>Address:</strong>{' '}
+              {user.address
+                ? [user.address, user.city, user.state, user.pincode ? `PIN ${user.pincode}` : '']
+                    .filter(Boolean)
+                    .join(', ')
+                : 'No address set'}
+            </p>
           </div>
 
           {/* Active Devices & Security Card */}

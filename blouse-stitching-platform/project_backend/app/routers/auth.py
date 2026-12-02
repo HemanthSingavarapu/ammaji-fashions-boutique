@@ -9,6 +9,7 @@ from sqlalchemy import func
 from app.database import get_db
 from app import models, schemas
 from app.persistent_store import save_user_to_registry
+from app.realtime import notify_storefront
 from app.security import (
     security_scheme,
     verify_password,
@@ -161,6 +162,12 @@ def validate_session(
     """
     return {"valid": True, "user": schemas.UserResponse.model_validate(current_user)}
 
+@router.get("/me", response_model=schemas.UserResponse)
+def get_my_profile(
+    current_user: models.User = Depends(get_current_user)
+):
+    return schemas.UserResponse.model_validate(current_user)
+
 @router.get("/active-sessions")
 def get_active_sessions(
     current_user: models.User = Depends(get_current_user),
@@ -231,6 +238,7 @@ def register(request: schemas.RegisterRequest, db: Session = Depends(get_db)):
     except Exception as e:
         print(f"Registry persist note: {e}")
 
+    notify_storefront("users")
     return PlainTextResponse("User registered successfully", status_code=status.HTTP_200_OK)
 
 @router.post("/setup-admin")

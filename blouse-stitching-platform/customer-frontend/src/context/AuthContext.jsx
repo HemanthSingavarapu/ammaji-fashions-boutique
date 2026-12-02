@@ -65,30 +65,44 @@ export const AuthProvider = ({ children }) => {
     };
   }, []);
 
-  // Periodic session heartbeat & window-focus validation
-  // Actively verifies with backend whether session is still valid or was logged out by another device
+  const refreshUser = async () => {
+    try {
+      const token = sessionStorage.getItem('token');
+      if (!token) {
+        setUser(null);
+        return null;
+      }
+      const res = await api.get('/auth/validate-session');
+      if (res.data?.user) {
+        const nextJson = JSON.stringify(res.data.user);
+        if (sessionStorage.getItem('user') !== nextJson) {
+          sessionStorage.setItem('user', nextJson);
+          setUser(res.data.user);
+        }
+        return res.data.user;
+      }
+    } catch (err) {
+      // If 401, the api.js interceptor automatically clears storage & redirects
+    }
+    return null;
+  };
+
+  // Initial + periodic session sync so user details always reflect backend DB
+  const isLoggedIn = Boolean(user);
   useEffect(() => {
-    if (!user) return;
+    if (!isLoggedIn) return;
 
     let isChecking = false;
     const verifySession = async () => {
       if (isChecking) return;
       isChecking = true;
-      try {
-        const token = sessionStorage.getItem('token');
-        if (!token) {
-          setUser(null);
-          return;
-        }
-        await api.get('/auth/validate-session');
-      } catch (err) {
-        // If 401, the api.js interceptor automatically clears storage & redirects
-      } finally {
-        isChecking = false;
-      }
+      await refreshUser();
+      isChecking = false;
     };
 
-    // 1. Check immediately when user switches to or focuses this window/tab
+    // Sync immediately on login/mount and whenever returning to the tab
+    verifySession();
+
     const onFocus = () => verifySession();
     const onVisibility = () => {
       if (document.visibilityState === 'visible') verifySession();
@@ -97,7 +111,6 @@ export const AuthProvider = ({ children }) => {
     window.addEventListener('focus', onFocus);
     document.addEventListener('visibilitychange', onVisibility);
 
-    // 2. Poll every 30 seconds in background (tab focus / visibility handles immediate tab switching)
     const timer = setInterval(verifySession, 30000);
 
     return () => {
@@ -105,7 +118,7 @@ export const AuthProvider = ({ children }) => {
       document.removeEventListener('visibilitychange', onVisibility);
       clearInterval(timer);
     };
-  }, [user]);
+  }, [isLoggedIn]);
 
   const login = (token, userData, isForceLogout = false) => {
     sessionStorage.setItem('token', token);
@@ -136,7 +149,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, login, logout, loading }}>
+    <AuthContext.Provider value={{ user, login, logout, refreshUser, loading }}>
       {!loading && children}
     </AuthContext.Provider>
   );
