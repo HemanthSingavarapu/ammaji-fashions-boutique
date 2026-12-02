@@ -79,7 +79,7 @@ function Orders() {
     const custName = selectedOrder.user?.name || 'Customer';
     const statusText = newStatus.replace(/_/g, ' ');
     const note = comment ? `\n📝 Note: ${comment}` : '';
-    const trackingBase = window.location.origin.includes('localhost') ? 'http://localhost:5180' : 'https://ammaji-fashions.vercel.app';
+    const trackingBase = (window.location.origin.includes('localhost') || window.location.origin.includes('127.0.0.1')) ? 'http://127.0.0.1:5180' : 'https://ammaji-fashions-boutique.vercel.app';
     const msg = `Hello ${custName}! ✨\n\nYour bespoke blouse order *#${selectedOrder.orderNumber}* has an update!\n🧵 Status: *${statusText}*${note}\n\n👉 Track live: ${trackingBase}/track?orderId=${selectedOrder.orderNumber}\n\n- Ammaji Fashions`;
     return `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
   };
