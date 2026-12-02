@@ -172,13 +172,8 @@ function Navbar() {
                   </NavLink>
                 </li>
                 <li>
-                  <Link to="/catalogue?category=Bridal" className="nav-link nav-link-sale" onClick={closeMobileMenu}>
-                    BRIDAL
-                  </Link>
-                </li>
-                <li>
                   <NavLink to="/catalogue" className="nav-link" onClick={closeMobileMenu}>
-                    NEW IN
+                    CATALOGUE
                   </NavLink>
                 </li>
                 <li>
