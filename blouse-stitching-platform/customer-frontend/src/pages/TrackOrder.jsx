@@ -11,6 +11,7 @@ import {
 } from '../components/Icons';
 import api from '../services/api';
 import { useStorefrontSync } from '../utils/realtime';
+import { formatISTDateTime, formatISTDate } from '../utils/dateTime';
 
 function TrackOrder() {
   const location = useLocation();
@@ -72,18 +73,12 @@ function TrackOrder() {
 
   const formatDate = (dateString) => {
     if (!dateString) return '';
-    const date = new Date(dateString);
-    return date.toLocaleString('en-GB', { 
-      day: '2-digit', month: 'short', year: 'numeric', 
-      hour: '2-digit', minute: '2-digit', hour12: true 
-    });
+    return formatISTDateTime(dateString);
   };
 
   const formatEstimatedDelivery = (createdAt) => {
     if (!createdAt) return '4-6 business days';
-    const date = new Date(createdAt);
-    date.setDate(date.getDate() + 5);
-    return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    return formatISTDate(createdAt, 5);
   };
 
   // Full detailed stages in sequence
@@ -120,6 +115,18 @@ function TrackOrder() {
 
   const getStepData = (stepKey) => {
     if (!trackingData || !trackingData.statusHistory) return null;
+    if (stepKey === 'PAYMENT_CONFIRMED') {
+      return (
+        trackingData.statusHistory.find(h => h.status === 'PAYMENT_CONFIRMED') ||
+        trackingData.statusHistory.find(h => h.status === 'ORDER_PLACED')
+      );
+    }
+    if (stepKey === 'SHIPPED') {
+      return (
+        trackingData.statusHistory.find(h => h.status === 'OUT_FOR_DELIVERY') ||
+        trackingData.statusHistory.find(h => h.status === 'SHIPPED')
+      );
+    }
     return trackingData.statusHistory.find(h => h.status === stepKey);
   };
 
@@ -184,10 +191,13 @@ function TrackOrder() {
                   {copied ? '✓ Copied' : <><CopyIcon size={12} /> Copy</>}
                 </button>
               </div>
-              <p style={{color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: '0.4rem', margin: 0}}>
-                Placed on: {new Date(trackingData.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+              <p style={{color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: '0.4rem', margin: 0, lineHeight: 1.5}}>
+                <span>Placed on: <strong style={{color: 'var(--text-main)'}}>{formatDate(trackingData.createdAt)}</strong></span>
+                {trackingData.statusHistory && trackingData.statusHistory[0]?.createdAt && (
+                  <span style={{marginLeft: '0.85rem'}}>• Last Updated: <strong style={{color: 'var(--text-main)'}}>{formatDate(trackingData.statusHistory[0].createdAt)}</strong></span>
+                )}
                 {trackingData.transactionNumber && (
-                  <span style={{marginLeft: '0.75rem'}}>• Txn: <code style={{color: 'var(--primary-color)'}}>{trackingData.transactionNumber}</code></span>
+                  <span style={{marginLeft: '0.85rem'}}>• Txn: <code style={{color: 'var(--primary-color)'}}>{trackingData.transactionNumber}</code></span>
                 )}
               </p>
             </div>
@@ -475,9 +485,9 @@ function TrackOrder() {
                       )}
                     </div>
 
-                    {isCompleted && (
-                      <span style={{fontSize: '0.8rem', color: historyItem ? 'var(--text-muted)' : '#059669', fontWeight: historyItem ? 500 : 600}}>
-                        {historyItem ? formatDate(historyItem.createdAt) : '✓ Atelier Completed'}
+                    {(isCompleted || isActive) && (historyItem?.createdAt || step.key === 'PAYMENT_CONFIRMED') && (
+                      <span style={{fontSize: '0.8rem', color: historyItem ? 'var(--text-muted)' : '#059669', fontWeight: 500}}>
+                        {formatDate(historyItem?.createdAt || trackingData.createdAt)}
                       </span>
                     )}
                   </div>
@@ -496,6 +506,40 @@ function TrackOrder() {
             })}
 
           </div>
+
+          {trackingData.statusHistory && trackingData.statusHistory.length > 0 && (
+            <div style={{marginTop: '2.5rem', paddingTop: '1.5rem', borderTop: '1px solid var(--border-color)'}}>
+              <h4 style={{fontSize: '0.85rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: '#555555', marginBottom: '1rem'}}>
+                Status Updates History (IST)
+              </h4>
+              <div style={{display: 'grid', gap: '0.65rem'}}>
+                {trackingData.statusHistory.map((h, i) => (
+                  <div
+                    key={h.id || i}
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'baseline',
+                      flexWrap: 'wrap',
+                      gap: '0.5rem',
+                      padding: '0.7rem 0.9rem',
+                      backgroundColor: '#FAF9F6',
+                      border: '1px solid #EAEAEA',
+                      fontSize: '0.85rem'
+                    }}
+                  >
+                    <div>
+                      <strong style={{color: '#111111'}}>{getStatusDisplay(h.status)}</strong>
+                      {h.comment && <span style={{color: '#555555', marginLeft: '0.5rem'}}>— {h.comment}</span>}
+                    </div>
+                    <span style={{color: '#666666', fontSize: '0.8rem', whiteSpace: 'nowrap'}}>
+                      {formatDate(h.createdAt)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
           
           {/* Bottom Actions & Help */}
           <div style={{marginTop: '3rem', paddingTop: '1.5rem', borderTop: '1px solid var(--border-color)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem'}}>

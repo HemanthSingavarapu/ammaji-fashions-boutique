@@ -13,6 +13,7 @@ import {
 } from '../components/Icons';
 import api from '../services/api';
 import { useStorefrontSync } from '../utils/realtime';
+import { formatISTDateTime } from '../utils/dateTime';
 
 function Profile() {
   const { user, refreshUser } = useContext(AuthContext);
@@ -271,6 +272,9 @@ function Profile() {
                           <p style={{color: 'var(--text-main)', fontSize: '0.95rem', margin: '0.35rem 0', fontWeight: 500}}>
                             {order.design?.name || order.customDesignName || 'Custom Blouse'}
                           </p>
+                          <div style={{fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '0.25rem'}}>
+                            Ordered: {formatISTDateTime(order.createdAt)}
+                          </div>
                           <div style={{color: 'var(--text-muted)', fontSize: '0.85rem', lineHeight: '1.4'}}>
                             <div>
                               Stitching Total: <strong>₹{order.amount}</strong> • Payment: <strong style={{color: order.paymentStatus === 'SUCCESS' ? '#16A34A' : order.paymentStatus === 'UNDER_REVIEW' ? '#D97706' : 'inherit'}}>{order.paymentStatus === 'SUCCESS' ? 'PAID' : (isCancelled ? 'CANCELLED' : order.paymentStatus)}</strong>

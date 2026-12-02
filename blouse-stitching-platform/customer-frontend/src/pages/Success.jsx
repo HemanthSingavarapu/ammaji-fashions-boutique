@@ -11,6 +11,7 @@ import {
   ArrowLeftIcon 
 } from '../components/Icons';
 import api from '../services/api';
+import { formatISTDateTime } from '../utils/dateTime';
 
 function Success() {
   const location = useLocation();
@@ -69,15 +70,7 @@ function Success() {
         ? location.state.balanceAmount 
         : Math.max(0, (order?.amount || 0) - paidAmount));
 
-  const orderDate = order.createdAt ? new Date(order.createdAt).toLocaleDateString('en-IN', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric'
-  }) : new Date().toLocaleDateString('en-IN', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric'
-  });
+  const orderDate = formatISTDateTime(order.createdAt || new Date());
 
   const isUnderReview = order?.paymentStatus === 'UNDER_REVIEW' || location.state?.isUnderReview;
 
