@@ -23,6 +23,7 @@ function TrackOrder() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [showStatusHistory, setShowStatusHistory] = useState(false);
 
   const fetchTracking = async (idToTrack) => {
     const cleanId = (idToTrack || orderId || '').trim();
@@ -508,36 +509,73 @@ function TrackOrder() {
           </div>
 
           {trackingData.statusHistory && trackingData.statusHistory.length > 0 && (
-            <div style={{marginTop: '2.5rem', paddingTop: '1.5rem', borderTop: '1px solid var(--border-color)'}}>
-              <h4 style={{fontSize: '0.85rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: '#555555', marginBottom: '1rem'}}>
-                Status Updates History (IST)
-              </h4>
-              <div style={{display: 'grid', gap: '0.65rem'}}>
-                {trackingData.statusHistory.map((h, i) => (
-                  <div
-                    key={h.id || i}
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'baseline',
-                      flexWrap: 'wrap',
-                      gap: '0.5rem',
-                      padding: '0.7rem 0.9rem',
-                      backgroundColor: '#FAF9F6',
-                      border: '1px solid #EAEAEA',
-                      fontSize: '0.85rem'
-                    }}
-                  >
-                    <div>
-                      <strong style={{color: '#111111'}}>{getStatusDisplay(h.status)}</strong>
-                      {h.comment && <span style={{color: '#555555', marginLeft: '0.5rem'}}>— {h.comment}</span>}
+            <div style={{marginTop: '2.5rem', paddingTop: '1.25rem', borderTop: '1px solid var(--border-color)'}}>
+              <button
+                type="button"
+                onClick={() => setShowStatusHistory(prev => !prev)}
+                aria-expanded={showStatusHistory}
+                style={{
+                  width: '100%',
+                  background: '#FAF9F6',
+                  border: '1px solid #E5E5E5',
+                  padding: '0.85rem 1.1rem',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  cursor: 'pointer',
+                  color: '#111111'
+                }}
+              >
+                <span style={{fontSize: '0.84rem', letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 600, color: '#333333'}}>
+                  Status Updates History (IST) ({trackingData.statusHistory.length})
+                </span>
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="#111111"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  style={{
+                    transform: showStatusHistory ? 'rotate(180deg)' : 'rotate(0deg)',
+                    transition: 'transform 0.2s ease',
+                    flexShrink: 0
+                  }}
+                >
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </button>
+
+              {showStatusHistory && (
+                <div style={{display: 'grid', gap: '0.6rem', marginTop: '0.75rem'}}>
+                  {trackingData.statusHistory.map((h, i) => (
+                    <div
+                      key={h.id || i}
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'baseline',
+                        flexWrap: 'wrap',
+                        gap: '0.5rem',
+                        padding: '0.7rem 0.9rem',
+                        backgroundColor: '#FFFFFF',
+                        border: '1px solid #EAEAEA',
+                        fontSize: '0.85rem'
+                      }}
+                    >
+                      <div>
+                        <strong style={{color: '#111111'}}>{getStatusDisplay(h.status)}</strong>
+                        {h.comment && <span style={{color: '#555555', marginLeft: '0.5rem'}}>— {h.comment}</span>}
+                      </div>
+                      <span style={{color: '#666666', fontSize: '0.8rem', whiteSpace: 'nowrap'}}>
+                        {formatDate(h.createdAt)}
+                      </span>
                     </div>
-                    <span style={{color: '#666666', fontSize: '0.8rem', whiteSpace: 'nowrap'}}>
-                      {formatDate(h.createdAt)}
-                    </span>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
           
