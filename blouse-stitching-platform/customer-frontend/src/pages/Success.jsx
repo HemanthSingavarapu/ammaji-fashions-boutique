@@ -264,7 +264,7 @@ function Success() {
             <tr style={{borderBottom: '1px solid #F3F4F6'}}>
               <td style={{padding: '0.85rem 0'}}>
                 <div>
-                  {order.courierOption === 'BOUTIQUE' ? 'Doorstep Valet Pickup & Drop' : 'Self Courier (Return Delivery)'}
+                  {order.courierOption === 'BOUTIQUE' ? 'Home Pickup & Delivery' : 'Self Courier (Return Delivery)'}
                 </div>
                 <div style={{fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.15rem'}}>
                   Courier charges billed at actuals

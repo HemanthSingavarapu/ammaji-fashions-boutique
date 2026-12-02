@@ -174,13 +174,13 @@ function Login() {
             <path d="M14 7.5 L9.5 19.5 M14 7.5 L18.5 19.5 M11 15.5 H17" stroke="#111111" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
           <div style={{fontSize: '0.66rem', letterSpacing: '0.2em', textTransform: 'uppercase', color: '#C59B27', fontWeight: 700, marginBottom: '0.3rem'}}>
-            AMMAJI ATELIER
+            AMMAJI FASHIONS
           </div>
           <h2 style={{fontFamily: 'var(--font-serif)', fontSize: '2rem', fontWeight: 600, color: '#111111', margin: 0}}>
             Sign In
           </h2>
           <p style={{fontSize: '0.86rem', color: '#666666', margin: '0.35rem 0 0 0'}}>
-            Access your fittings, orders, and wishlist
+            See your orders, saved sizes, and wishlist
           </p>
         </div>
 

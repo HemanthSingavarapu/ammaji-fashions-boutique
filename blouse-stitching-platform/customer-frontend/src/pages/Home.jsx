@@ -138,32 +138,32 @@ _Sent via Ammaji Fashions Customer Portal_`;
   const services = [
     {
       num: '01',
-      title: 'Bespoke Blouse Stitching',
-      desc: 'Precision cutting & tailoring drafted to your exact measurements with pre-washed double cotton lining and 2-inch inner margins.',
-      cta: 'Draft in Studio',
+      title: 'Custom Blouse Stitching',
+      desc: 'Stitched to your exact measurements with soft pure cotton lining inside and 2-inch extra side margin for future changes.',
+      cta: 'Open Studio',
       link: '/studio',
       icon: <ScissorsIcon size={22} color="#C59B27" />
     },
     {
       num: '02',
-      title: 'Bridal Maggam & Zardosi',
-      desc: 'Artisanal hand embroidery featuring antique gold kasab, pearls, kundan motifs, and heirloom bridal sleeve borders.',
-      cta: 'View Bridal Work',
+      title: 'Bridal Maggam & Hand Work',
+      desc: 'Beautiful hand embroidery featuring gold thread, beads, stones, and heavy bridal sleeve borders.',
+      cta: 'See Bridal Work',
       link: '/catalogue?category=Bridal',
       icon: <ShieldCheckIcon size={22} color="#C59B27" />
     },
     {
       num: '03',
-      title: 'Sample Blouse Fit Cloning',
-      desc: 'Pack your favourite well-fitting blouse with your unstitched fabric—our master cutters replicate its exact fit and return it safely.',
-      cta: 'See Sizing Guide',
+      title: 'Stitch Using Your Sample Blouse',
+      desc: 'Send one well-fitting old blouse with your cloth—our tailors match the same size and return your sample blouse safely.',
+      cta: 'See Size Guide',
       link: '/guide',
       icon: <TapeMeasureIcon size={22} color="#C59B27" />
     },
     {
       num: '04',
-      title: 'Doorstep Valet & Alterations',
-      desc: 'Tamper-proof home fabric collection and doorstep delivery in 4–6 business days, backed by a 7-day complimentary alteration guarantee.',
+      title: 'Home Pickup & Free Changes',
+      desc: 'Safe home cloth pickup and delivery in 4 to 6 days, plus 7 days of free fitting changes if anything feels loose or tight.',
       cta: 'Track Your Order',
       link: '/track',
       icon: <TruckIcon size={22} color="#C59B27" />
@@ -178,7 +178,7 @@ _Sent via Ammaji Fashions Customer Portal_`;
       imageUrl: resolvedImg,
       mrp: Math.round((d.price || 1500) * 1.2),
       off: '17% OFF',
-      badge: idx % 2 === 0 ? 'ATELIER EXCLUSIVE' : 'BEST SELLER',
+      badge: idx % 2 === 0 ? 'NEW DESIGN' : 'POPULAR',
       badgeBg: idx % 2 === 0 ? '#262626' : '#1B4D3E',
       colorName: swatch.name,
       colorHex: swatch.hex
@@ -187,20 +187,20 @@ _Sent via Ammaji Fashions Customer Portal_`;
 
   const faqs = [
     {
-      q: "How does the doorstep fabric pickup work?",
-      a: "Select 'Pickup & Drop' at checkout. Our logistics valet collects your unstitched saree fabric (and optional sample blouse) from your doorstep in a sealed pouch and logs receipt directly in your Order Tracking timeline."
+      q: "How does home cloth pickup work?",
+      a: "Choose 'Pickup & Drop' during checkout. Our pickup partner collects your saree cloth (and optional sample blouse) from your home safely, and you can track every step on your Order Tracking page."
     },
     {
-      q: "How much fabric do I need to send for stitching?",
-      a: "Standard short-sleeve or sleeveless blouses require 0.75–0.85 meters. Elbow-length sleeves or heavy Maggam bridal designs require 1.0–1.25 meters of unstitched silk."
+      q: "How much cloth should I send for stitching?",
+      a: "Short sleeves or sleeveless blouses need 0.75 to 0.85 meters. Elbow sleeves or bridal Maggam designs need 1.0 to 1.25 meters of unstitched cloth."
     },
     {
-      q: "Can I send a fitting blouse instead of measuring with a tape?",
-      a: "Yes. Select 'Send Sample Blouse for Fit' during checkout. Our master cutters clone your sample blouse contours and return the original blouse safely with your order."
+      q: "Can I send a fitting blouse instead of measuring myself?",
+      a: "Yes. Select 'Send Sample Blouse for Fit' at checkout. Our tailors match the size from your sample blouse and send the old blouse back safely with your new blouse."
     },
     {
-      q: "What is your turnaround time & alteration policy?",
-      a: "Tailoring takes 4 to 6 business days once fabric reaches our workshop. Every order includes a 7-day complimentary alteration promise with free pickup if any tweak is needed."
+      q: "How many days does stitching take, and what if I want a fitting change?",
+      a: "Stitching takes 4 to 6 business days after your cloth reaches our shop. You also get 7 days of free fitting adjustments with free pickup if any change is needed."
     }
   ];
 
@@ -289,13 +289,13 @@ _Sent via Ammaji Fashions Customer Portal_`;
             <div className="lp-hero-overlay-box" style={{justifyContent: 'center', textAlign: 'center'}}>
               <div className="lp-hero-text-inner" style={{maxWidth: '640px', textAlign: 'center', color: '#FFFFFF'}}>
                 <div className="lp-hero-eyebrow" style={{color: '#D4AF37'}}>
-                  AMMAJI ATELIER • VISAKHAPATNAM
+                  AMMAJI FASHIONS • VISAKHAPATNAM
                 </div>
                 <h1 className="lp-hero-heading" style={{color: '#FFFFFF'}}>
-                  {carouselLoaded ? 'BESPOKE BRIDAL & SILK ATELIER' : 'LOADING ATELIER SHOWCASE...'}
+                  {carouselLoaded ? 'CUSTOM BRIDAL & SILK BLOUSE STITCHING' : 'LOADING SHOWCASE...'}
                 </h1>
                 <p className="lp-hero-sub" style={{color: '#D4D4D4'}}>
-                  Hand-laid Maggam embroidery, temple silk silhouettes, and precision custom stitching delivered across India.
+                  Beautiful Maggam hand work, silk saree blouses, and custom-fit stitching delivered to your home.
                 </p>
                 <div style={{display: 'flex', gap: '0.85rem', justifyContent: 'center', flexWrap: 'wrap'}}>
                   <Link
@@ -327,7 +327,7 @@ _Sent via Ammaji Fashions Customer Portal_`;
               WHAT WE PROVIDE
             </div>
             <h2 className="lp-section-title-center" style={{margin: 0}}>
-              BESPOKE ATELIER SERVICES
+              OUR STITCHING SERVICES
             </h2>
           </div>
 
@@ -411,7 +411,7 @@ _Sent via Ammaji Fashions Customer Portal_`;
           <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: '1rem', marginBottom: '2rem'}}>
             <div>
               <div style={{fontSize: '0.7rem', letterSpacing: '0.18em', textTransform: 'uppercase', color: '#C59B27', fontWeight: 700, marginBottom: '0.25rem'}}>
-                CURATED COLLECTION
+                OUR COLLECTION
               </div>
               <h2 style={{fontFamily: 'var(--font-serif)', fontSize: '2.25rem', fontWeight: 500, color: '#111111', margin: 0, textTransform: 'uppercase', letterSpacing: '0.03em'}}>
                 Signature Designs
@@ -424,11 +424,11 @@ _Sent via Ammaji Fashions Customer Portal_`;
 
           {!designsLoaded ? (
             <div style={{textAlign: 'center', padding: '3rem 0', color: '#666666', fontSize: '0.85rem', letterSpacing: '0.14em', textTransform: 'uppercase'}}>
-              Loading Designs From Atelier...
+              Loading Designs...
             </div>
           ) : displayProducts.length === 0 ? (
             <div style={{textAlign: 'center', padding: '3rem 1.5rem', backgroundColor: '#F7F7F7', border: '1px solid #EAEAEA', color: '#555555'}}>
-              No designs published yet. Visit our Custom Studio or check back shortly.
+              No designs added yet. Visit our Custom Studio or check back soon.
             </div>
           ) : (
             <div className="lp-products-grid">
@@ -438,7 +438,7 @@ _Sent via Ammaji Fashions Customer Portal_`;
                   <div key={item.id} className="lp-product-card">
                     <div className="lp-product-img-wrap">
                       <span className="lp-product-tag" style={{backgroundColor: item.badgeBg || '#262626'}}>
-                        {item.badge || 'ATELIER EXCLUSIVE'}
+                        {item.badge || 'NEW DESIGN'}
                       </span>
                       <button
                         type="button"
@@ -464,7 +464,7 @@ _Sent via Ammaji Fashions Customer Portal_`;
                     </div>
 
                     <Link to={`/design/${item.id}`} className="lp-product-meta" style={{textDecoration: 'none', color: 'inherit'}}>
-                      <div className="lp-product-cat">{item.category?.name || 'COUTURE BLOUSE'}</div>
+                      <div className="lp-product-cat">{item.category?.name || 'DESIGNER BLOUSE'}</div>
                       <h3 className="lp-product-title">{item.name}</h3>
                       <div className="lp-product-price-row">
                         <span className="lp-price-mrp">₹ {item.mrp}</span>
@@ -489,7 +489,7 @@ _Sent via Ammaji Fashions Customer Portal_`;
         <div className="container" style={{maxWidth: '860px'}}>
           <div style={{textAlign: 'center', marginBottom: '2.5rem'}}>
             <div style={{fontSize: '0.7rem', letterSpacing: '0.18em', textTransform: 'uppercase', color: '#C59B27', fontWeight: 700, marginBottom: '0.35rem'}}>
-              ATELIER CONCIERGE
+              COMMON QUESTIONS
             </div>
             <h2 className="lp-section-title-center" style={{margin: 0}}>
               FREQUENTLY ASKED QUESTIONS
@@ -595,7 +595,7 @@ _Sent via Ammaji Fashions Customer Portal_`;
             ) : (
               <form onSubmit={handleBookConsultation}>
                 <p style={{fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '1.25rem', lineHeight: 1.5}}>
-                  Have questions about custom embroidery, stitching turnaround time, fabric meters, or neck styling? Book a complimentary voice call with our senior master artisan.
+                  Have questions about embroidery work, stitching time, cloth needed, or neck styles? Book a free phone call with our master tailor.
                 </p>
 
                 <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginBottom: '1rem'}}>

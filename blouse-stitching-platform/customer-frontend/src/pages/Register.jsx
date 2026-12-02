@@ -290,13 +290,13 @@ function Register() {
       <div style={{width: '100%', maxWidth: '520px', backgroundColor: '#FFFFFF', border: '1px solid #EAEAEA', padding: '2.5rem 2.25rem', boxShadow: '0 8px 30px rgba(17, 17, 17, 0.04)'}}>
         <div style={{textAlign: 'center', marginBottom: '1.75rem'}}>
           <div style={{fontSize: '0.66rem', letterSpacing: '0.2em', textTransform: 'uppercase', color: '#C59B27', fontWeight: 700, marginBottom: '0.3rem'}}>
-            AMMAJI ATELIER
+            AMMAJI FASHIONS
           </div>
           <h2 style={{fontFamily: 'var(--font-serif)', fontSize: '2rem', fontWeight: 600, color: '#111111', margin: 0}}>
             Create Account
           </h2>
           <p style={{color: '#666666', fontSize: '0.85rem', margin: '0.35rem 0 0 0'}}>
-            Step {regStep} of 2 — {regStep === 1 ? 'Personal & Security Details' : 'Doorstep Pickup & Delivery Address'}
+            Step {regStep} of 2 — {regStep === 1 ? 'Name, Email & Mobile' : 'Home Pickup & Delivery Address'}
           </p>
         </div>
 

@@ -30,8 +30,8 @@ function WhatsAppChat() {
       }}
       onMouseOver={(e) => e.currentTarget.style.transform = 'scale(1.08)'}
       onMouseOut={(e) => e.currentTarget.style.transform = 'scale(1)'}
-      title="Chat with Ammaji Atelier Concierge on WhatsApp"
-      aria-label="Chat with Ammaji Atelier Concierge on WhatsApp"
+      title="Chat with Ammaji Fashions on WhatsApp"
+      aria-label="Chat with Ammaji Fashions on WhatsApp"
     >
       <WhatsAppIcon size={26} color="#D4AF37" />
     </a>

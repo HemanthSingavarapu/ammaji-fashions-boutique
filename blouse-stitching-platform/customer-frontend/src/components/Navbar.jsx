@@ -9,7 +9,7 @@ const SEARCH_PLACEHOLDERS = [
   'Search Kanjeevaram Silk',
   'Search Temple Sleeves',
   'Search Deep Back Dori',
-  'Search Velvet Couture'
+  'Search Velvet Blouses'
 ];
 
 function Navbar() {
@@ -69,10 +69,10 @@ function Navbar() {
     }
     if (clean.startsWith('530')) {
       setDeliveryCity(`PIN ${clean} (Visakhapatnam)`);
-      setPincodeResult({ ok: true, msg: `Same-day Visakhapatnam Fabric Valet Pickup & 4-day express stitching available at ${clean}.` });
+      setPincodeResult({ ok: true, msg: `Same-day Visakhapatnam Home Fabric Pickup & 4-day express stitching available at ${clean}.` });
     } else {
       setDeliveryCity(`PIN ${clean}`);
-      setPincodeResult({ ok: true, msg: `Complimentary Insured Fabric Pickup & 5–6 day doorstep delivery across Andhra Pradesh & India available at ${clean}.` });
+      setPincodeResult({ ok: true, msg: `Free Insured Home Fabric Pickup & 5–6 day delivery across Andhra Pradesh & India available at ${clean}.` });
     }
   };
 
@@ -83,7 +83,7 @@ function Navbar() {
         <div className="lp-tier-2-inner">
           <div className="lp-tier-2-left">
             <span className="lp-brands-tag">
-              AMMAJI ATELIER <span style={{color: '#C59B27'}}>•</span> VISAKHAPATNAM
+              AMMAJI FASHIONS <span style={{color: '#C59B27'}}>•</span> VISAKHAPATNAM
             </span>
             <button
               type="button"
@@ -248,7 +248,7 @@ function Navbar() {
               className="lp-express-pill"
             >
               <MapPinIcon size={13} color="#FFFFFF" />
-              Valet Pickup! <span>Check Pincode</span>
+              Home Pickup! <span>Check Pincode</span>
             </button>
           </div>
 
@@ -301,13 +301,13 @@ function Navbar() {
               ✕
             </button>
             <div style={{fontSize: '0.7rem', letterSpacing: '0.16em', textTransform: 'uppercase', color: '#C59B27', fontWeight: 700, marginBottom: '0.35rem'}}>
-              DOORSTEP FABRIC VALET
+              HOME FABRIC PICKUP
             </div>
             <h3 style={{fontFamily: 'var(--font-serif)', fontSize: '1.6rem', marginBottom: '0.5rem'}}>
-              Check Pickup &amp; Stitching Serviceability
+              Check Pickup &amp; Delivery in Your Area
             </h3>
             <p style={{fontSize: '0.88rem', color: '#666666', marginBottom: '1.25rem'}}>
-              Enter your delivery PIN code to verify doorstep saree fabric pickup and return turnaround time.
+              Enter your 6-digit PIN code to check home cloth pickup and delivery time.
             </p>
             <form onSubmit={handleCheckNavPincode} style={{display: 'flex', gap: '0.5rem'}}>
               <input

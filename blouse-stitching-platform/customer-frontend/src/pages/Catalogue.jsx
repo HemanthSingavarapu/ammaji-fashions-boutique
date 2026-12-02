@@ -90,13 +90,13 @@ function Catalogue() {
       <div style={{marginBottom: '2.25rem'}}>
         <div style={{textAlign: 'center', marginBottom: '2rem'}}>
           <div style={{fontSize: '0.72rem', letterSpacing: '0.18em', textTransform: 'uppercase', color: '#C59B27', fontWeight: 700, marginBottom: '0.35rem'}}>
-            AMMAJI ATELIER COLLECTION
+            AMMAJI FASHIONS COLLECTION
           </div>
           <h2 style={{fontFamily: 'var(--font-serif)', fontSize: '2.5rem', fontWeight: 500, letterSpacing: '0.04em', textTransform: 'uppercase', margin: '0 0 0.5rem 0'}}>
-            Bespoke Blouse Archive
+            All Blouse Designs
           </h2>
           <p style={{color: 'var(--text-muted)', fontSize: '0.92rem', maxWidth: '540px', margin: '0 auto'}}>
-            Select any design to order as styled or customize measurements, sleeve length, and inner lining.
+            Pick any design you like or customize the neck, sleeves, and measurements during checkout.
           </p>
         </div>
         
@@ -172,7 +172,7 @@ function Catalogue() {
                 aria-label="Search blouse designs"
                 type="text" 
                 className="form-control search-input" 
-                placeholder="Search silhouettes..." 
+                placeholder="Search blouse designs..." 
                 value={searchTerm} 
                 onChange={(e) => setSearchTerm(e.target.value)} 
                 style={{padding: '0.65rem 1rem 0.65rem 2.3rem', borderRadius: '2px', backgroundColor: 'var(--bg-surface)', width: '100%', fontSize: '0.88rem'}}
@@ -186,14 +186,14 @@ function Catalogue() {
         <div style={{textAlign: 'center', padding: '6rem 0', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1rem'}}>
           <div className="spinner" style={{width: '36px', height: '36px', border: '2px solid var(--border-color)', borderTop: '2px solid var(--primary-color)', borderRadius: '50%', animation: 'spin 1s linear infinite'}}></div>
           <style>{`@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }`}</style>
-          <div style={{fontSize: '0.85rem', color: 'var(--text-muted)', letterSpacing: '0.16em', textTransform: 'uppercase'}}>Loading Atelier Archive...</div>
+          <div style={{fontSize: '0.85rem', color: 'var(--text-muted)', letterSpacing: '0.16em', textTransform: 'uppercase'}}>Loading Designs...</div>
         </div>
       ) : filteredDesigns.length === 0 ? (
         <div style={{textAlign: 'center', padding: '5rem 2rem', backgroundColor: 'var(--bg-surface)', border: '1px solid var(--border-color)', marginTop: '2rem'}}>
           <div style={{display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '56px', height: '56px', border: '1px solid var(--border-color)', color: 'var(--text-muted)', marginBottom: '1.25rem'}}>
             <SearchIcon size={26} />
           </div>
-          <h3 style={{fontSize: '1.75rem', marginBottom: '0.5rem', fontFamily: 'var(--font-serif)'}}>No Matching Silhouettes</h3>
+          <h3 style={{fontSize: '1.75rem', marginBottom: '0.5rem', fontFamily: 'var(--font-serif)'}}>No Matching Designs</h3>
           <p style={{fontSize: '0.96rem', color: 'var(--text-muted)', maxWidth: '400px', margin: '0 auto'}}>Try adjusting your category filter or clearing your search query.</p>
           <button onClick={() => {setSearchTerm(''); setSelectedCategory('All');}} className="btn btn-primary" style={{marginTop: '1.75rem'}}>Clear All Filters</button>
         </div>

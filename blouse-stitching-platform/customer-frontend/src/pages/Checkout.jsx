@@ -564,10 +564,10 @@ function Checkout() {
                 </div>
 
                 <ul style={{fontSize: '0.88rem', color: '#78350F', margin: '0 0 1.25rem 1.25rem', lineHeight: 1.6, padding: 0}}>
-                  <li>Simply pack your favorite well-fitting blouse in the parcel alongside your saree fabric.</li>
-                  <li>Our master tailor will accurately replicate your chest, armhole, sleeve, and waist contours.</li>
-                  <li>We will measure and save your dimensions to your account for zero-effort future orders!</li>
-                  <li><strong>Zero risk:</strong> Your sample blouse will be safely returned to you inside the delivery parcel.</li>
+                  <li>Pack one well-fitting old blouse together with your saree cloth.</li>
+                  <li>Our tailor will match the exact chest, shoulder, sleeve, and waist fit.</li>
+                  <li>We will also save your exact sizes to your account for next time!</li>
+                  <li><strong>Safe return:</strong> Your old sample blouse will be sent back safely in your delivery parcel.</li>
                 </ul>
 
                 <div className="form-group" style={{marginBottom: '0'}}>
@@ -618,21 +618,21 @@ function Checkout() {
               
               <label htmlFor="checkout-courier-boutique" style={{border: '2px solid', borderColor: courierOption === 'BOUTIQUE' ? 'var(--primary-color)' : 'var(--border-color)', padding: '1.5rem', borderRadius: '8px', cursor: 'pointer', flex: '1', minWidth: '250px', backgroundColor: courierOption === 'BOUTIQUE' ? 'var(--bg-surface-elevated)' : 'transparent'}}>
                 <input id="checkout-courier-boutique" type="radio" name="courierOption" value="BOUTIQUE" checked={courierOption === 'BOUTIQUE'} onChange={(e) => setCourierOption(e.target.value)} style={{marginBottom: '1rem'}} />
-                <h5 style={{fontSize: '1.1rem', marginBottom: '0.5rem'}}>Pickup & Drop</h5>
-                <p style={{fontSize: '0.9rem', color: 'var(--text-muted)'}}>We will arrange a courier valet to pick up raw fabric from your doorstep and drop off the finished blouse.</p>
+                <h5 style={{fontSize: '1.1rem', marginBottom: '0.5rem'}}>Pickup &amp; Drop</h5>
+                <p style={{fontSize: '0.9rem', color: 'var(--text-muted)'}}>We will arrange pickup from your home to collect your cloth and deliver the stitched blouse.</p>
               </label>
             </div>
 
             {/* Note about courier billing */}
             <div style={{background: 'var(--bg-surface-elevated)', padding: '0.85rem 1.25rem', borderRadius: '6px', border: '1px solid var(--border-color)', marginBottom: '1.5rem', fontSize: '0.88rem', color: 'var(--text-muted)'}}>
-              <span style={{display: 'inline-flex', alignItems: 'center', gap: '0.35rem', verticalAlign: 'middle', marginRight: '4px'}}><InfoIcon size={16} color="var(--primary-color)" /> <strong>Note:</strong></span> Courier charges are not included in the stitching total. We will share the bill copy of the courier for your reference.
+              <span style={{display: 'inline-flex', alignItems: 'center', gap: '0.35rem', verticalAlign: 'middle', marginRight: '4px'}}><InfoIcon size={16} color="var(--primary-color)" /> <strong>Note:</strong></span> Courier charges are not included in the stitching total. We will share the courier bill with you separately.
             </div>
 
-            {/* Doorstep Valet Slot Picker */}
+            {/* Home Pickup Time Slot Picker */}
             {courierOption === 'BOUTIQUE' && (
               <div style={{padding: '1.25rem', background: '#F5F3FF', border: '1px solid #DDD6FE', borderRadius: '8px', marginBottom: '1.5rem'}}>
                 <h5 style={{color: '#6D28D9', margin: '0 0 0.75rem 0', fontSize: '0.95rem', display: 'flex', alignItems: 'center', gap: '0.4rem'}}>
-                  <TruckIcon size={18} color="#6D28D9" /> Doorstep Fabric Valet Scheduling
+                  <TruckIcon size={18} color="#6D28D9" /> Choose Pickup Date &amp; Time
                 </h5>
                 <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem'}}>
                   <div>

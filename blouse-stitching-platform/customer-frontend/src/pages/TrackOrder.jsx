@@ -88,14 +88,14 @@ function TrackOrder() {
 
   // Full detailed stages in sequence
   let steps = [
-    { key: 'PAYMENT_CONFIRMED', label: 'Order Confirmed & Payment Verified', desc: 'Order details recorded in system' },
-    { key: 'MATERIAL_RECEIVED', label: 'Fabric Received at Workshop', desc: 'Saree fabric inspected & measured' },
-    { key: 'DESIGNING_IN_PROGRESS', label: 'Pattern Cutting & Neck Tracing', desc: 'Precision cut according to measurements' },
-    { key: 'STITCHING_IN_PROGRESS', label: 'Stitching & Maggam Embroidery', desc: 'Master artisans crafting your blouse' },
-    { key: 'QUALITY_CHECK', label: 'Quality & Fit Inspection', desc: 'Margin, lining & double seam inspection' },
-    { key: 'READY_FOR_DELIVERY', label: 'Ready for Courier Dispatch', desc: 'Packed in bespoke boutique box' },
-    { key: 'SHIPPED', label: 'Out for Delivery / In Transit', desc: 'Dispatched with tracking AWB' },
-    { key: 'DELIVERED', label: 'Delivered to Doorstep', desc: 'Delivered to customer' }
+    { key: 'PAYMENT_CONFIRMED', label: 'Order Confirmed & Payment Checked', desc: 'Your order details are saved' },
+    { key: 'MATERIAL_RECEIVED', label: 'Cloth Received at Shop', desc: 'Saree cloth checked & measured' },
+    { key: 'DESIGNING_IN_PROGRESS', label: 'Cutting Cloth & Neck Design', desc: 'Cut carefully to your size' },
+    { key: 'STITCHING_IN_PROGRESS', label: 'Stitching & Maggam Hand Work', desc: 'Tailors stitching your blouse' },
+    { key: 'QUALITY_CHECK', label: 'Final Fit & Finish Check', desc: 'Side margin, lining & stitching checked' },
+    { key: 'READY_FOR_DELIVERY', label: 'Packed & Ready to Send', desc: 'Packed safely for delivery' },
+    { key: 'SHIPPED', label: 'On the Way to You', desc: 'Out for courier delivery' },
+    { key: 'DELIVERED', label: 'Delivered to Your Home', desc: 'Handed over to customer' }
   ];
 
   const STATUS_RANKS = {

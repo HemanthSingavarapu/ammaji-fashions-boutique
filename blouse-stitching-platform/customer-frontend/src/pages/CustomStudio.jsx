@@ -700,9 +700,9 @@ function CustomStudio() {
             </div>
 
             <div style={{background: 'var(--bg-surface-elevated)', padding: '1rem', borderRadius: '8px', fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '1.75rem'}}>
-              ✓ Includes doorstep fabric pickup valet<br />
-              ✓ 100% Perfect Fit Guarantee with free alterations<br />
-              ✓ 50% advance on checkout, balance after completion
+              ✓ Includes home cloth pickup<br />
+              ✓ Perfect fit guarantee with 7 days free changes<br />
+              ✓ Pay 20% advance now and balance after stitching
             </div>
 
             <button 

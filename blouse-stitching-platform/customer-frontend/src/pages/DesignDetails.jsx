@@ -269,8 +269,8 @@ function DesignDetails() {
             <div style={{display: 'flex', alignItems: 'center', gap: '0.75rem'}}>
               <SparklesIcon size={20} color="var(--primary-color)" />
               <div style={{fontSize: '0.82rem', lineHeight: 1.3}}>
-                <strong style={{display: 'block', color: 'var(--text-main)'}}>Flawless Fit Guarantee</strong>
-                <span style={{color: 'var(--text-muted)'}}>Complimentary alteration</span>
+                <strong style={{display: 'block', color: 'var(--text-main)'}}>Perfect Fit Guarantee</strong>
+                <span style={{color: 'var(--text-muted)'}}>Free size adjustments</span>
               </div>
             </div>
 
@@ -278,14 +278,14 @@ function DesignDetails() {
               <ScissorsIcon size={20} color="var(--primary-color)" />
               <div style={{fontSize: '0.82rem', lineHeight: 1.3}}>
                 <strong style={{display: 'block', color: 'var(--text-main)'}}>Pure Cotton Lining</strong>
-                <span style={{color: 'var(--text-muted)'}}>Pre-washed, stitched free</span>
+                <span style={{color: 'var(--text-muted)'}}>Soft cloth inside, stitched free</span>
               </div>
             </div>
 
             <div style={{display: 'flex', alignItems: 'center', gap: '0.75rem'}}>
               <TruckIcon size={20} color="var(--primary-color)" />
               <div style={{fontSize: '0.82rem', lineHeight: 1.3}}>
-                <strong style={{display: 'block', color: 'var(--text-main)'}}>Doorstep Fabric Valet</strong>
+                <strong style={{display: 'block', color: 'var(--text-main)'}}>Home Cloth Pickup</strong>
                 <span style={{color: 'var(--text-muted)'}}>Pickup from your home</span>
               </div>
             </div>
@@ -293,8 +293,8 @@ function DesignDetails() {
             <div style={{display: 'flex', alignItems: 'center', gap: '0.75rem'}}>
               <ScissorsIcon size={20} color="var(--primary-color)" />
               <div style={{fontSize: '0.82rem', lineHeight: 1.3}}>
-                <strong style={{display: 'block', color: 'var(--text-main)'}}>Master Tailor Crafted</strong>
-                <span style={{color: 'var(--text-muted)'}}>30+ years atelier experience</span>
+                <strong style={{display: 'block', color: 'var(--text-main)'}}>Experienced Tailors</strong>
+                <span style={{color: 'var(--text-muted)'}}>30+ years stitching experience</span>
               </div>
             </div>
           </div>
@@ -310,7 +310,7 @@ function DesignDetails() {
             color: 'var(--primary-color)',
             marginBottom: '0.5rem'
           }}>
-            {design.category} Couture
+            {design.category} Collection
           </div>
 
           <h1 style={{
