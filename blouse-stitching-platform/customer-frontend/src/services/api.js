@@ -1,5 +1,11 @@
 import axios from 'axios';
 
+let isManualLogout = false;
+
+export const setManualLogout = (value) => {
+  isManualLogout = Boolean(value);
+};
+
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || 'https://ammaji-backend.onrender.com/api',
   timeout: 15000,
@@ -9,7 +15,7 @@ const api = axios.create({
 api.interceptors.request.use(
   (config) => {
     const token = sessionStorage.getItem('token');
-    if (token) {
+    if (token && !config.headers?.['Authorization']) {
       config.headers['Authorization'] = `Bearer ${token}`;
     }
     return config;
@@ -23,10 +29,14 @@ api.interceptors.response.use(
   (error) => {
     if (error.response && error.response.status === 401) {
       const url = error.config?.url || '';
-      const isAuthEndpoint = url.includes('/auth/login') || url.includes('/auth/register');
+      const isAuthEndpoint =
+        url.includes('/auth/login') ||
+        url.includes('/auth/register') ||
+        url.includes('/auth/logout');
+      const hasActiveSession = Boolean(sessionStorage.getItem('token'));
 
-      // Do NOT trigger global session logout for failed login/register attempts
-      if (!isAuthEndpoint) {
+      // Do NOT trigger session-terminated redirect for auth endpoints, manual logouts, or already-cleared sessions
+      if (!isAuthEndpoint && !isManualLogout && hasActiveSession) {
         sessionStorage.removeItem('token');
         sessionStorage.removeItem('user');
         try {

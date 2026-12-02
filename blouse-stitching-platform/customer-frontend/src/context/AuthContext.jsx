@@ -1,5 +1,5 @@
 import { createContext, useState, useEffect, useRef } from 'react';
-import api from '../services/api';
+import api, { setManualLogout } from '../services/api';
 
 export const AuthContext = createContext();
 
@@ -73,6 +73,8 @@ export const AuthProvider = ({ children }) => {
         return null;
       }
       const res = await api.get('/auth/validate-session');
+      // Abort sync if the user manually logged out while the request was in flight
+      if (!sessionStorage.getItem('token')) return null;
       if (res.data?.user) {
         const nextJson = JSON.stringify(res.data.user);
         if (sessionStorage.getItem('user') !== nextJson) {
@@ -121,6 +123,8 @@ export const AuthProvider = ({ children }) => {
   }, [isLoggedIn]);
 
   const login = (token, userData, isForceLogout = false) => {
+    setManualLogout(false);
+    sessionStorage.removeItem('logout_reason');
     sessionStorage.setItem('token', token);
     sessionStorage.setItem('user', JSON.stringify(userData));
     setUser(userData);
@@ -134,18 +138,31 @@ export const AuthProvider = ({ children }) => {
   };
 
   const logout = async () => {
-    try {
-      await api.post('/auth/logout');
-    } catch (e) {
-      // Ignore network errors on logout
-    }
+    const token = sessionStorage.getItem('token');
+    // Mark manual logout and clear client session immediately before navigating or awaiting network
+    setManualLogout(true);
     sessionStorage.removeItem('token');
     sessionStorage.removeItem('user');
+    sessionStorage.removeItem('logout_reason');
     try {
       localStorage.removeItem('token');
       localStorage.removeItem('user');
     } catch (e) {}
     setUser(null);
+
+    try {
+      if (token) {
+        await api.post(
+          '/auth/logout',
+          {},
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+      }
+    } catch (e) {
+      // Ignore network/401 errors on manual logout
+    } finally {
+      setTimeout(() => setManualLogout(false), 2000);
+    }
   };
 
   return (
