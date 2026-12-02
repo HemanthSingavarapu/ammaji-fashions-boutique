@@ -29,6 +29,7 @@ function Profile() {
     bust: '', waist: '', shoulder: '', blouseLength: '', sleeveLength: '', armhole: '', frontNeck: '', backNeck: '', otherMeasurements: ''
   });
   const [measSaved, setMeasSaved] = useState(false);
+  const [showMeasurements, setShowMeasurements] = useState(false);
 
   const userId = user?.id;
   const fetchOrders = useCallback(() => {
@@ -105,87 +106,179 @@ function Profile() {
   const activeOrdersCount = orders.filter(o => !['DELIVERED', 'CANCELLED'].includes(o.orderStatus)).length;
 
   return (
-    <div className="container section">
+    <div className="container section" style={{maxWidth: '1160px'}}>
       {/* Top Banner */}
-      <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2.5rem', flexWrap: 'wrap', gap: '1.5rem', borderBottom: '1px solid var(--border-color)', paddingBottom: '1.5rem'}}>
-        <div style={{display: 'flex', alignItems: 'center', gap: '1.25rem'}}>
-          <div style={{width: '64px', height: '64px', borderRadius: '50%', backgroundColor: 'var(--primary-color)', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.8rem', fontWeight: 'bold', fontFamily: 'var(--font-serif)'}}>
+      <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1.5rem', borderBottom: '1px solid #EAEAEA', paddingBottom: '1.5rem'}}>
+        <div style={{display: 'flex', alignItems: 'center', gap: '1.15rem'}}>
+          <div style={{width: '60px', height: '60px', borderRadius: '50%', backgroundColor: '#111111', border: '1.5px solid #C59B27', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.65rem', fontWeight: 600, fontFamily: 'var(--font-serif)'}}>
             {user.name ? user.name.charAt(0).toUpperCase() : 'U'}
           </div>
           <div>
-            <h2 style={{margin: 0, fontFamily: 'var(--font-serif)', fontSize: '2rem'}}>Namaste, {user.name}!</h2>
-            <p style={{margin: '0.2rem 0 0 0', color: 'var(--text-muted)'}}>{user.email} • Client Member</p>
+            <span style={{fontSize: '0.68rem', letterSpacing: '0.18em', textTransform: 'uppercase', color: '#C59B27', fontWeight: 700, display: 'block', marginBottom: '0.2rem'}}>
+              MY ACCOUNT
+            </span>
+            <h2 style={{margin: 0, fontFamily: 'var(--font-serif)', fontSize: '1.95rem', color: '#111111'}}>Namaste, {user.name || 'Guest'}!</h2>
+            <p style={{margin: '0.2rem 0 0 0', color: 'var(--text-muted)', fontSize: '0.9rem'}}>{user.email}{user.mobile ? ` • ${user.mobile}` : ''}</p>
           </div>
         </div>
 
-        <div style={{display: 'flex', gap: '1.5rem'}}>
-          <div style={{background: 'var(--bg-surface-elevated)', padding: '0.75rem 1.25rem', borderRadius: '8px', textAlign: 'center'}}>
-            <span style={{fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase'}}>Total Orders</span>
-            <strong style={{display: 'block', fontSize: '1.3rem'}}>{orders.length}</strong>
+        <div style={{display: 'flex', gap: '0.85rem', flexWrap: 'wrap'}}>
+          <div style={{background: '#FAF9F6', padding: '0.65rem 1.15rem', border: '1px solid #EAEAEA', textAlign: 'center', minWidth: '96px'}}>
+            <span style={{fontSize: '0.68rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em'}}>Orders</span>
+            <strong style={{display: 'block', fontSize: '1.25rem', color: '#111111'}}>{orders.length}</strong>
           </div>
-          <div style={{background: 'var(--bg-surface-elevated)', padding: '0.75rem 1.25rem', borderRadius: '8px', textAlign: 'center'}}>
-            <span style={{fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase'}}>Active in Atelier</span>
-            <strong style={{display: 'block', fontSize: '1.3rem', color: 'var(--primary-color)'}}>{activeOrdersCount}</strong>
+          <div style={{background: '#FAF9F6', padding: '0.65rem 1.15rem', border: '1px solid #EAEAEA', textAlign: 'center', minWidth: '96px'}}>
+            <span style={{fontSize: '0.68rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em'}}>Active</span>
+            <strong style={{display: 'block', fontSize: '1.25rem', color: '#1E40AF'}}>{activeOrdersCount}</strong>
           </div>
-          <div style={{background: 'var(--bg-surface-elevated)', padding: '0.75rem 1.25rem', borderRadius: '8px', textAlign: 'center'}}>
-            <span style={{fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase'}}>Total Spend</span>
-            <strong style={{display: 'block', fontSize: '1.3rem', color: '#16A34A'}}>₹{totalSpent.toLocaleString('en-IN')}</strong>
+          <div style={{background: '#FAF9F6', padding: '0.65rem 1.15rem', border: '1px solid #EAEAEA', textAlign: 'center', minWidth: '110px'}}>
+            <span style={{fontSize: '0.68rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em'}}>Total Spend</span>
+            <strong style={{display: 'block', fontSize: '1.25rem', color: '#166534'}}>₹{totalSpent.toLocaleString('en-IN')}</strong>
           </div>
         </div>
+      </div>
+
+      {/* Quick Shortcuts Bar */}
+      <div style={{display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '2rem'}}>
+        <Link to="/orders" className="btn btn-primary" style={{padding: '0.5rem 1.1rem', fontSize: '0.82rem', textDecoration: 'none'}}>
+          My Orders ({orders.length})
+        </Link>
+        <Link to="/catalogue" className="btn btn-outline" style={{padding: '0.5rem 1.1rem', fontSize: '0.82rem', textDecoration: 'none'}}>
+          Browse Designs
+        </Link>
+        <Link to="/studio" className="btn btn-outline" style={{padding: '0.5rem 1.1rem', fontSize: '0.82rem', textDecoration: 'none'}}>
+          Custom Studio
+        </Link>
+        <Link to="/track" className="btn btn-outline" style={{padding: '0.5rem 1.1rem', fontSize: '0.82rem', textDecoration: 'none'}}>
+          Track Order
+        </Link>
+        <Link to="/wishlist" className="btn btn-outline" style={{padding: '0.5rem 1.1rem', fontSize: '0.82rem', textDecoration: 'none'}}>
+          Wishlist
+        </Link>
       </div>
       
       {error && <div style={{backgroundColor: 'var(--error-color)', color: 'white', padding: '1rem', borderRadius: 'var(--radius-md)', marginBottom: '2rem'}}>{error}</div>}
 
-      <div style={{display: 'flex', gap: '3rem', flexWrap: 'wrap', alignItems: 'flex-start'}}>
-        {/* Left Column: Details & Measurements */}
-        <div style={{flex: '1', minWidth: '280px', width: '100%'}}>
-          <div className="card" style={{padding: '2.5rem', marginBottom: '2rem', border: '1px solid var(--border-color)'}}>
-            <h3 style={{fontFamily: 'var(--font-sans)', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.75rem', marginBottom: '1.5rem', fontSize: '1.25rem'}}>Profile Details</h3>
-            <p style={{margin: '0.75rem 0', color: 'var(--text-muted)'}}><strong style={{color: 'var(--text-main)'}}>Name:</strong> {user.name || 'Not set'}</p>
-            <p style={{margin: '0.75rem 0', color: 'var(--text-muted)'}}><strong style={{color: 'var(--text-main)'}}>Email:</strong> {user.email}</p>
-            <p style={{margin: '0.75rem 0', color: 'var(--text-muted)'}}><strong style={{color: 'var(--text-main)'}}>Phone:</strong> {user.mobile || 'Not set'}</p>
-            <p style={{margin: '0.75rem 0', color: 'var(--text-muted)'}}>
-              <strong style={{color: 'var(--text-main)'}}>Address:</strong>{' '}
-              {user.address
-                ? [user.address, user.city, user.state, user.pincode ? `PIN ${user.pincode}` : '']
-                    .filter(Boolean)
-                    .join(', ')
-                : 'No address set'}
-            </p>
+      <div style={{display: 'flex', gap: '2rem', flexWrap: 'wrap', alignItems: 'flex-start'}}>
+        {/* Left Column: Account Summary & Hidden-by-Default Measurements */}
+        <div style={{flex: '1 1 320px', maxWidth: '400px', width: '100%'}}>
+          <div className="card" style={{padding: '1.75rem', marginBottom: '1.25rem', border: '1px solid #EAEAEA', backgroundColor: '#FFFFFF'}}>
+            <h3 style={{fontFamily: 'var(--font-serif)', borderBottom: '1px solid #F1F1F1', paddingBottom: '0.75rem', marginBottom: '1.15rem', marginTop: 0, fontSize: '1.3rem', color: '#111111'}}>
+              Profile Details
+            </h3>
+            <div style={{display: 'flex', flexDirection: 'column', gap: '0.75rem', fontSize: '0.9rem'}}>
+              <div>
+                <span style={{display: 'block', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.08em', color: '#888888'}}>Full Name</span>
+                <strong style={{color: '#111111'}}>{user.name || 'Not set'}</strong>
+              </div>
+              <div>
+                <span style={{display: 'block', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.08em', color: '#888888'}}>Email Address</span>
+                <strong style={{color: '#111111'}}>{user.email}</strong>
+              </div>
+              <div>
+                <span style={{display: 'block', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.08em', color: '#888888'}}>Mobile Number</span>
+                <strong style={{color: '#111111'}}>{user.mobile || 'Not set'}</strong>
+              </div>
+              <div>
+                <span style={{display: 'block', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.08em', color: '#888888'}}>Delivery Address</span>
+                <span style={{color: '#333333', lineHeight: 1.45, display: 'block'}}>
+                  {user.address
+                    ? [user.address, user.city, user.state, user.pincode ? `PIN ${user.pincode}` : '']
+                        .filter(Boolean)
+                        .join(', ')
+                    : 'No address set'}
+                </span>
+              </div>
+            </div>
           </div>
 
-          <div className="card" style={{padding: '2.5rem', border: '1px solid var(--border-color)'}}>
-            <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.75rem', marginBottom: '1.5rem'}}>
-              <h3 style={{fontFamily: 'var(--font-sans)', margin: 0, fontSize: '1.25rem'}}>Saved Measurements (Inches)</h3>
-              <Link to="/guide" style={{fontSize: '0.85rem', color: 'var(--primary-color)', textDecoration: 'underline'}}>Guide</Link>
-            </div>
-            
-            <form onSubmit={saveMeasurements} style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem'}}>
-              <div><label htmlFor="profile-bust" style={{fontSize:'0.8rem', fontWeight: 600}}>Bust</label><input id="profile-bust" name="bust" type="number" step="0.5" className="form-control" value={measurements.bust || ''} onChange={e=>setMeasurements({...measurements, bust: e.target.value})} placeholder="34" /></div>
-              <div><label htmlFor="profile-waist" style={{fontSize:'0.8rem', fontWeight: 600}}>Waist</label><input id="profile-waist" name="waist" type="number" step="0.5" className="form-control" value={measurements.waist || ''} onChange={e=>setMeasurements({...measurements, waist: e.target.value})} placeholder="28" /></div>
-              <div><label htmlFor="profile-shoulder" style={{fontSize:'0.8rem', fontWeight: 600}}>Shoulder</label><input id="profile-shoulder" name="shoulder" type="number" step="0.5" className="form-control" value={measurements.shoulder || ''} onChange={e=>setMeasurements({...measurements, shoulder: e.target.value})} placeholder="14.5" /></div>
-              <div><label htmlFor="profile-blouseLength" style={{fontSize:'0.8rem', fontWeight: 600}}>Blouse Len</label><input id="profile-blouseLength" name="blouseLength" type="number" step="0.5" className="form-control" value={measurements.blouseLength || ''} onChange={e=>setMeasurements({...measurements, blouseLength: e.target.value})} placeholder="14" /></div>
-              <div><label htmlFor="profile-sleeveLength" style={{fontSize:'0.8rem', fontWeight: 600}}>Sleeve Len</label><input id="profile-sleeveLength" name="sleeveLength" type="number" step="0.5" className="form-control" value={measurements.sleeveLength || ''} onChange={e=>setMeasurements({...measurements, sleeveLength: e.target.value})} placeholder="10.5" /></div>
-              <div><label htmlFor="profile-armhole" style={{fontSize:'0.8rem', fontWeight: 600}}>Armhole</label><input id="profile-armhole" name="armhole" type="number" step="0.5" className="form-control" value={measurements.armhole || ''} onChange={e=>setMeasurements({...measurements, armhole: e.target.value})} placeholder="16" /></div>
-              
-              <div style={{gridColumn: '1 / span 2'}}>
-                <label htmlFor="profile-otherMeasurements" style={{fontSize:'0.8rem', fontWeight: 600}}>Special Fit Notes</label>
-                <textarea id="profile-otherMeasurements" name="otherMeasurements" className="form-control" rows="2" placeholder="e.g. Broad shoulders, prefer 2-inch inner margin..." value={measurements.otherMeasurements || ''} onChange={e=>setMeasurements({...measurements, otherMeasurements: e.target.value})}></textarea>
+          {/* Collapsible Saved Measurements Card (Hidden by Default) */}
+          <div className="card" style={{padding: '1.25rem 1.75rem', border: '1px solid #EAEAEA', backgroundColor: '#FFFFFF'}}>
+            <button
+              type="button"
+              onClick={() => setShowMeasurements(prev => !prev)}
+              aria-expanded={showMeasurements}
+              style={{
+                width: '100%',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: '0.75rem',
+                background: 'none',
+                border: 'none',
+                padding: '0.25rem 0',
+                cursor: 'pointer',
+                textAlign: 'left',
+                color: '#111111'
+              }}
+            >
+              <div>
+                <h3 style={{fontFamily: 'var(--font-serif)', margin: 0, fontSize: '1.2rem', color: '#111111'}}>
+                  Saved Measurements
+                </h3>
+                <span style={{fontSize: '0.78rem', color: '#666666'}}>
+                  {measurements.bust || measurements.waist
+                    ? `Bust ${measurements.bust || '—'}" • Waist ${measurements.waist || '—'}" (Click to edit)`
+                    : 'View or update your blouse fit (Inches)'}
+                </span>
               </div>
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#111111"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                style={{
+                  flexShrink: 0,
+                  transform: showMeasurements ? 'rotate(180deg)' : 'rotate(0deg)',
+                  transition: 'transform 0.2s ease'
+                }}
+                aria-hidden="true"
+              >
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
+            </button>
 
-              <div style={{gridColumn: '1 / span 2'}}>
-                <button type="submit" className="btn btn-primary" style={{width: '100%', padding: '0.75rem'}}>
-                  Save My Fitting Profile
-                </button>
-                {measSaved && <span style={{color:'var(--success-color)', fontSize:'0.85rem', display:'block', marginTop:'0.5rem', textAlign:'center', fontWeight: 600}}>✓ Measurements saved successfully!</span>}
+            {showMeasurements && (
+              <div style={{marginTop: '1.25rem', paddingTop: '1.15rem', borderTop: '1px solid #F1F1F1'}}>
+                <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem'}}>
+                  <span style={{fontSize: '0.78rem', color: '#666666'}}>All sizes in inches</span>
+                  <Link to="/guide" style={{fontSize: '0.82rem', color: '#8B6B11', fontWeight: 600, textDecoration: 'underline'}}>
+                    Measure Guide →
+                  </Link>
+                </div>
+
+                <form onSubmit={saveMeasurements} style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.85rem'}}>
+                  <div><label htmlFor="profile-bust" style={{fontSize:'0.78rem', fontWeight: 600}}>Bust</label><input id="profile-bust" name="bust" type="number" step="0.5" className="form-control" value={measurements.bust || ''} onChange={e=>setMeasurements({...measurements, bust: e.target.value})} placeholder="34" /></div>
+                  <div><label htmlFor="profile-waist" style={{fontSize:'0.78rem', fontWeight: 600}}>Waist</label><input id="profile-waist" name="waist" type="number" step="0.5" className="form-control" value={measurements.waist || ''} onChange={e=>setMeasurements({...measurements, waist: e.target.value})} placeholder="28" /></div>
+                  <div><label htmlFor="profile-shoulder" style={{fontSize:'0.78rem', fontWeight: 600}}>Shoulder</label><input id="profile-shoulder" name="shoulder" type="number" step="0.5" className="form-control" value={measurements.shoulder || ''} onChange={e=>setMeasurements({...measurements, shoulder: e.target.value})} placeholder="14.5" /></div>
+                  <div><label htmlFor="profile-blouseLength" style={{fontSize:'0.78rem', fontWeight: 600}}>Blouse Len</label><input id="profile-blouseLength" name="blouseLength" type="number" step="0.5" className="form-control" value={measurements.blouseLength || ''} onChange={e=>setMeasurements({...measurements, blouseLength: e.target.value})} placeholder="14" /></div>
+                  <div><label htmlFor="profile-sleeveLength" style={{fontSize:'0.78rem', fontWeight: 600}}>Sleeve Len</label><input id="profile-sleeveLength" name="sleeveLength" type="number" step="0.5" className="form-control" value={measurements.sleeveLength || ''} onChange={e=>setMeasurements({...measurements, sleeveLength: e.target.value})} placeholder="10.5" /></div>
+                  <div><label htmlFor="profile-armhole" style={{fontSize:'0.78rem', fontWeight: 600}}>Armhole</label><input id="profile-armhole" name="armhole" type="number" step="0.5" className="form-control" value={measurements.armhole || ''} onChange={e=>setMeasurements({...measurements, armhole: e.target.value})} placeholder="16" /></div>
+
+                  <div style={{gridColumn: '1 / span 2'}}>
+                    <label htmlFor="profile-otherMeasurements" style={{fontSize:'0.78rem', fontWeight: 600}}>Special Fit Notes</label>
+                    <textarea id="profile-otherMeasurements" name="otherMeasurements" className="form-control" rows="2" placeholder="e.g. Broad shoulders, prefer 2-inch inner margin..." value={measurements.otherMeasurements || ''} onChange={e=>setMeasurements({...measurements, otherMeasurements: e.target.value})}></textarea>
+                  </div>
+
+                  <div style={{gridColumn: '1 / span 2'}}>
+                    <button type="submit" className="btn btn-primary" style={{width: '100%', padding: '0.7rem'}}>
+                      Save Measurements
+                    </button>
+                    {measSaved && <span style={{color:'var(--success-color)', fontSize:'0.85rem', display:'block', marginTop:'0.5rem', textAlign:'center', fontWeight: 600}}>✓ Measurements saved successfully!</span>}
+                  </div>
+                </form>
               </div>
-            </form>
+            )}
           </div>
         </div>
         
         {/* Right Column: Order History */}
-        <div style={{flex: '2', minWidth: '280px', width: '100%'}}>
-          <div className="card" style={{padding: '2.5rem', border: '1px solid var(--border-color)'}}>
+        <div style={{flex: '2 1 420px', width: '100%'}}>
+          <div className="card" style={{padding: '1.75rem 2rem', border: '1px solid #EAEAEA', backgroundColor: '#FFFFFF'}}>
             <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.75rem', marginBottom: '2rem', flexWrap: 'wrap', gap: '0.75rem'}}>
               <h3 style={{fontFamily: 'var(--font-sans)', margin: 0, fontSize: '1.25rem'}}>
                 My Stitching Orders
