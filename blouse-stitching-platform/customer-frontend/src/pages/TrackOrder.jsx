@@ -132,7 +132,7 @@ function TrackOrder() {
       <div style={{marginBottom: '1.25rem'}}>
         <button
           type="button"
-          onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
+          onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate('/'))}
           style={{
             background: 'none',
             border: 'none',
