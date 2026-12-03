@@ -16,8 +16,9 @@ import { formatISTDateTime } from '../utils/dateTime';
 function Success() {
   const location = useLocation();
   const navigate = useNavigate();
-  const [order, setOrder] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const preloadedOrder = location.state?.preloadedOrder || null;
+  const [order, setOrder] = useState(preloadedOrder);
+  const [loading, setLoading] = useState(!preloadedOrder);
 
   useEffect(() => {
     const orderNumber = location.state?.orderNumber;

@@ -9,7 +9,10 @@ import {
   PackageIcon, 
   CopyIcon, 
   ClockIcon, 
-  InfoIcon 
+  InfoIcon,
+  CheckCircleIcon,
+  AlertCircleIcon,
+  ReceiptIcon
 } from '../components/Icons';
 import api from '../services/api';
 import { resolveMediaUrl } from '../utils/designImages';
@@ -25,6 +28,7 @@ function Checkout() {
   const [design, setDesign] = useState(() => customData?.preloadedDesign || null);
   const [loading, setLoading] = useState(false);
   const [order, setOrder] = useState(null);
+  const [paymentOutcome, setPaymentOutcome] = useState(null);
   const [error, setError] = useState('');
   const [customDraftMissing, setCustomDraftMissing] = useState(false);
   
@@ -322,12 +326,18 @@ function Checkout() {
     }
   };
 
+  useEffect(() => {
+    if (paymentOutcome?.status !== 'success') return;
+    const timer = setTimeout(() => {
+      navigate('/success', { state: paymentOutcome.successState, replace: true });
+    }, 3000);
+    return () => clearTimeout(timer);
+  }, [paymentOutcome, navigate]);
+
   const handlePayment = async (success) => {
     if (!success) {
-      const confirmCancel = window.confirm("Are you sure you want to cancel the payment? Your order will not be placed.");
-      if (!confirmCancel) return;
-      
       setLoading(true);
+      const pendingOrderNumber = order?.orderNumber || '';
       try {
         if (order && order.id) {
           // Delete unplaced pending order so it does not clutter profile
@@ -335,15 +345,24 @@ function Checkout() {
         }
       } catch (err) {
         try {
-          await api.post(`/payments/dummy?orderId=${order.id}&success=false`);
+          if (order && order.id) {
+            await api.post(`/payments/dummy?orderId=${order.id}&success=false`);
+          }
         } catch (e) {}
       }
       setLoading(false);
-      navigate('/');
+      setError('');
+      setPaymentOutcome({
+        status: 'cancelled',
+        orderNumber: pendingOrderNumber,
+        message: 'Your payment was cancelled, so this order was not placed.'
+      });
+      setStep(3);
       return;
     }
     
     setLoading(true);
+    setError('');
     try {
       const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
       const randCode = Math.floor(100000 + Math.random() * 900000);
@@ -377,17 +396,34 @@ function Checkout() {
         }
       }
 
-      // Navigate to new Success/Invoice page!
-      navigate('/success', { 
-        state: { 
-          orderNumber: currentOrder.orderNumber,
+      const isAdvance = paymentType === 'ADVANCE_20';
+      const successState = {
+        orderNumber: currentOrder.orderNumber,
+        transactionNumber: finalTxnNumber,
+        paidAmount: amountToPayToday,
+        paymentType: paymentType,
+        balanceAmount: remainingAmount,
+        isUnderReview: false,
+        preloadedOrder: {
+          ...currentOrder,
           transactionNumber: finalTxnNumber,
           paidAmount: amountToPayToday,
-          paymentType: paymentType,
           balanceAmount: remainingAmount,
-          isUnderReview: false
-        } 
+          paymentType: paymentType,
+          paymentStatus: 'SUCCESS'
+        }
+      };
+
+      setPaymentOutcome({
+        status: 'success',
+        orderNumber: currentOrder.orderNumber,
+        transactionNumber: finalTxnNumber,
+        paidAmount: amountToPayToday,
+        isAdvance,
+        successState
       });
+      setLoading(false);
+      setStep(3);
     } catch (err) {
       console.error("Payment error:", err);
       const detail = err.response?.data?.detail;
@@ -401,11 +437,15 @@ function Checkout() {
       } else if (typeof err.response?.data === 'string') {
         msg = err.response.data;
       } else {
-        msg = err.message || "Payment processing error. Please try again.";
+        msg = err.message || "Something went wrong while processing your payment.";
       }
-      setError(`Payment Notice: ${msg}`);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      setPaymentOutcome({
+        status: 'failed',
+        orderNumber: order?.orderNumber || '',
+        message: msg
+      });
       setLoading(false);
+      setStep(3);
     }
   };
 
@@ -1106,48 +1146,102 @@ function Checkout() {
           </div>
         )}
 
-        {step === 3 && (
-          <div style={{textAlign: 'center', padding: '2rem 0'}}>
-            <div style={{fontSize: '5rem', color: 'var(--success-color)', marginBottom: '1.5rem'}}>✓</div>
-            <h2 style={{fontFamily: 'var(--font-serif)', fontSize: '2.5rem'}}>Order Received!</h2>
-            <p style={{fontSize: '1.2rem', margin: '1.5rem 0'}}>Your Order Number is: <strong style={{color: 'var(--primary-color)'}}>{order.orderNumber}</strong></p>
-            
-            <div style={{backgroundColor: 'var(--bg-surface-elevated)', padding: '2rem', borderRadius: 'var(--radius-md)', marginBottom: '2rem', textAlign: 'left'}}>
-              <p style={{color: 'var(--text-main)', fontWeight: '500', fontSize: '1.2rem', marginBottom: '1rem'}}>Next Steps:</p>
-              
-              {courierOption === 'BOUTIQUE' ? (
-                <div style={{display: 'flex', gap: '1rem', alignItems: 'flex-start'}}>
-                  <div style={{display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '48px', height: '48px', borderRadius: '50%', background: 'rgba(155, 35, 53, 0.1)', color: 'var(--primary-color)', flexShrink: 0}}>
-                    <TruckIcon size={26} color="var(--primary-color)" />
-                  </div>
-                  <div>
-                    <p style={{color: 'var(--text-main)', fontWeight: 'bold'}}>We will pick up your fabric!</p>
-                    <p style={{color: 'var(--text-muted)', marginTop: '0.5rem'}}>Please pack your unstitched fabric in a secure package. Our courier partner will pick it up on <strong>{pickupDay} ({pickupSlot})</strong> from your pickup address. Ensure your Order Number ({order.orderNumber}) is written on the package.</p>
-                  </div>
-                </div>
-              ) : (
-                <div style={{display: 'flex', gap: '1rem', alignItems: 'flex-start'}}>
-                  <div style={{display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '48px', height: '48px', borderRadius: '50%', background: 'rgba(155, 35, 53, 0.1)', color: 'var(--primary-color)', flexShrink: 0}}>
-                    <PackageIcon size={26} color="var(--primary-color)" />
-                  </div>
-                  <div>
-                    <p style={{color: 'var(--text-main)', fontWeight: 'bold'}}>Please courier your fabric to us.</p>
-                    <p style={{color: 'var(--text-muted)', marginTop: '0.5rem'}}>Pack your unstitched fabric and courier it to: <strong>Ammaji Fashions Atelier, Akkayyapalem, Visakhapatnam, Andhra Pradesh — 530016</strong>. Write your Order Number ({order.orderNumber}) clearly on the package.</p>
-                  </div>
+        {step === 3 && paymentOutcome && (
+          paymentOutcome.status === 'success' ? (
+            <div style={{textAlign: 'center', padding: '2.5rem 1rem'}}>
+              <div style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                width: '76px',
+                height: '76px',
+                borderRadius: '50%',
+                backgroundColor: '#DCFCE7',
+                color: '#065F46',
+                marginBottom: '1.35rem'
+              }}>
+                <CheckCircleIcon size={40} color="#065F46" />
+              </div>
+
+              <h2 style={{fontFamily: 'var(--font-serif)', fontSize: '2.1rem', color: '#065F46', margin: '0 0 0.75rem 0'}}>
+                Payment Confirmed &amp; Order Placed!
+              </h2>
+
+              <p style={{fontSize: '1.05rem', color: '#1F2937', maxWidth: '520px', margin: '0 auto 1.5rem', lineHeight: 1.6}}>
+                {paymentOutcome.isAdvance
+                  ? `Thank you! 20% advance booking payment of ₹${paymentOutcome.paidAmount} received. Order #${paymentOutcome.orderNumber} is confirmed.`
+                  : `Thank you! Full payment of ₹${paymentOutcome.paidAmount} received. Order #${paymentOutcome.orderNumber} is confirmed.`}
+              </p>
+
+              <div style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.45rem',
+                padding: '0.55rem 1rem',
+                backgroundColor: '#FAF6ED',
+                border: '1px solid #E5D4A1',
+                color: '#785A12',
+                fontSize: '0.85rem',
+                fontWeight: 500,
+                marginBottom: '1.5rem'
+              }}>
+                <ClockIcon size={15} color="#785A12" />
+                <span>Redirecting you to your invoice in a few seconds...</span>
+              </div>
+
+              <div>
+                <button
+                  type="button"
+                  onClick={() => navigate('/success', { state: paymentOutcome.successState, replace: true })}
+                  className="btn btn-primary"
+                  style={{padding: '0.85rem 2rem', display: 'inline-flex', alignItems: 'center', gap: '0.45rem'}}
+                >
+                  <ReceiptIcon size={16} /> View Invoice Now
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div style={{textAlign: 'center', padding: '2.5rem 1rem'}}>
+              <div style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                width: '76px',
+                height: '76px',
+                borderRadius: '50%',
+                backgroundColor: '#FEE2E2',
+                color: '#991B1B',
+                marginBottom: '1.35rem'
+              }}>
+                <AlertCircleIcon size={40} color="#DC2626" />
+              </div>
+
+              <h2 style={{fontFamily: 'var(--font-serif)', fontSize: '2.05rem', color: '#991B1B', margin: '0 0 0.7rem 0'}}>
+                {paymentOutcome.status === 'cancelled'
+                  ? 'Oh no! Order Cancelled'
+                  : 'Oh no! Payment Failed'}
+              </h2>
+
+              <p style={{fontSize: '1rem', color: '#4B5563', maxWidth: '500px', margin: '0 auto 1.25rem', lineHeight: 1.6}}>
+                {paymentOutcome.message}
+              </p>
+
+              {paymentOutcome.orderNumber && (
+                <div style={{fontSize: '0.85rem', color: '#6B7280', marginBottom: '1.75rem'}}>
+                  Order Reference: <strong>#{paymentOutcome.orderNumber}</strong>
                 </div>
               )}
-              
-              <p style={{color: 'var(--text-muted)', marginTop: '1.5rem', fontSize: '0.95rem', borderTop: '1px solid var(--border-color)', paddingTop: '1rem'}}>
-                {remainingAmount > 0 ? (
-                  <>Note: Your remaining balance of <strong>₹{remainingAmount}</strong> will be due once the blouse is stitched and ready for final delivery. Courier charges will be shared via bill copy for your reference.</>
-                ) : (
-                  <>Note: <strong>Full payment completed!</strong> Zero remaining stitching balance. Courier charges will be shared via bill copy for your reference.</>
-                )}
-              </p>
+
+              <button
+                type="button"
+                onClick={() => navigate('/orders')}
+                className="btn btn-primary"
+                style={{padding: '0.9rem 2.2rem', display: 'inline-flex', alignItems: 'center', gap: '0.45rem'}}
+              >
+                <ReceiptIcon size={16} /> My Orders
+              </button>
             </div>
-            
-            <button onClick={() => navigate('/track')} className="btn btn-primary" style={{padding: '1rem 3rem'}}>Track Order Status</button>
-          </div>
+          )
         )}
 
       </div>
