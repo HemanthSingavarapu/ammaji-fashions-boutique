@@ -95,7 +95,7 @@ function Settings() {
               />
             </div>
             <div style={{gridColumn: '1 / -1'}}>
-              <label htmlFor="settings-studio-address" style={{display: 'block', marginBottom: '0.4rem', fontWeight: 500, fontSize: '0.85rem'}}>Studio Workshop & Dispatch Address (Printed on Labels)</label>
+              <label htmlFor="settings-studio-address" style={{display: 'block', marginBottom: '0.4rem', fontWeight: 500, fontSize: '0.85rem'}}>Studio Workshop &amp; Dispatch Address</label>
               <textarea 
                 id="settings-studio-address"
                 name="studioAddress"

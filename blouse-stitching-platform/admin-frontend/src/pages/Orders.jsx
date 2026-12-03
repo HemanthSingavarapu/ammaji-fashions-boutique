@@ -16,10 +16,6 @@ function Orders() {
   const [newStatus, setNewStatus] = useState('MATERIAL_RECEIVED');
   const [comment, setComment] = useState('');
 
-  // Shipping Label Modal
-  const [showLabelModal, setShowLabelModal] = useState(false);
-  const [labelOrder, setLabelOrder] = useState(null);
-
   // Order Details Modal
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [detailOrder, setDetailOrder] = useState(null);
@@ -48,11 +44,6 @@ function Orders() {
     setNewStatus(order.orderStatus);
     setComment('');
     setShowModal(true);
-  };
-
-  const handleLabelClick = (order) => {
-    setLabelOrder(order);
-    setShowLabelModal(true);
   };
 
   const handleDetailClick = (order) => {
@@ -157,7 +148,7 @@ function Orders() {
         <div>
           <h1 className="page-title" style={{margin: 0}}>Order Management</h1>
           <p style={{color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: '0.25rem'}}>
-            Review custom stitching requests, manage progress, and generate shipping labels.
+            Review custom stitching requests and manage order progress.
           </p>
         </div>
         <div style={{display: 'flex', gap: '0.75rem'}}>
@@ -367,14 +358,6 @@ function Orders() {
                           title="View Details"
                         >
                           👁️ View
-                        </button>
-                        <button 
-                          className="btn btn-outline" 
-                          onClick={() => handleLabelClick(order)}
-                          style={{padding: '0.35rem 0.55rem', fontSize: '0.78rem', backgroundColor: '#F9FAFB'}}
-                          title="Print Shipping Courier Label"
-                        >
-                          🏷️ Label
                         </button>
                         <button 
                           className="btn btn-primary" 
@@ -605,106 +588,7 @@ function Orders() {
               >
                 🧾 Invoice (PDF)
               </a>
-              <button className="btn btn-outline" onClick={() => { setShowDetailModal(false); handleLabelClick(detailOrder); }}>🏷️ Print Shipping Label</button>
               <button className="btn btn-primary" onClick={() => setShowDetailModal(false)}>Close</button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* PRINTABLE SHIPPING LABEL MODAL */}
-      {showLabelModal && labelOrder && (
-        <div style={{position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2000}}>
-          <div style={{background: 'white', padding: '2rem', borderRadius: '8px', maxWidth: '650px', width: '90%', maxHeight: '90vh', overflowY: 'auto'}}>
-            <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem'}}>
-              <h3 style={{margin: 0}}>Courier Shipping Label</h3>
-              <button onClick={() => setShowLabelModal(false)} style={{background: 'none', border: 'none', fontSize: '1.2rem', cursor: 'pointer'}}>✕</button>
-            </div>
-
-            {/* THE SHIPPING LABEL CONTAINER */}
-            <div id="printable-shipping-label" style={{border: '2px solid #000', padding: '1.5rem', backgroundColor: '#fff', color: '#000', fontFamily: 'Arial, sans-serif'}}>
-              {/* Header */}
-              <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '2px solid #000', paddingBottom: '0.75rem', marginBottom: '1rem'}}>
-                <div>
-                  <div style={{fontSize: '1.25rem', fontWeight: 900, letterSpacing: '1px'}}>BOUTIQUE EXPRESS</div>
-                  <div style={{fontSize: '0.75rem', color: '#444'}}>PRIORITY APPAREL LOGISTICS</div>
-                </div>
-                <div style={{textAlign: 'right'}}>
-                  <div style={{fontSize: '0.75rem', fontWeight: 'bold'}}>PREPAID SHIPMENT</div>
-                  <div style={{fontSize: '1rem', fontWeight: 'bold', color: '#000'}}>AWB: EXP-{labelOrder.orderNumber}</div>
-                </div>
-              </div>
-
-              {/* Barcode Graphic */}
-              <div style={{textAlign: 'center', margin: '0.75rem 0', padding: '0.5rem', background: '#f8f8f8', border: '1px dashed #666'}}>
-                <div style={{fontFamily: 'monospace', letterSpacing: '4px', fontSize: '1.2rem', fontWeight: 'bold'}}>
-                  |||||| |||||||| |||| ||||||||| ||||||| ||||||
-                </div>
-                <div style={{fontSize: '0.75rem', letterSpacing: '2px', marginTop: '4px'}}>
-                  *{labelOrder.orderNumber}*
-                </div>
-              </div>
-
-              {/* Sender & Receiver Address Grid */}
-              <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', borderTop: '2px solid #000', borderBottom: '2px solid #000', padding: '1rem 0'}}>
-                <div style={{borderRight: '1px solid #ddd', paddingRight: '0.75rem'}}>
-                  <div style={{fontSize: '0.75rem', fontWeight: 'bold', textTransform: 'uppercase', color: '#555', marginBottom: '4px'}}>SHIP FROM:</div>
-                  <div style={{fontWeight: 'bold', fontSize: '0.9rem'}}>BOUTIQUE BLOUSE STUDIO</div>
-                  <div style={{fontSize: '0.8rem', lineHeight: '1.3', marginTop: '2px'}}>
-                    Studio #402, Fashion District, MG Road<br />
-                    Bangalore, Karnataka - 560001<br />
-                    Phone: +91 98765 43210
-                  </div>
-                </div>
-
-                <div>
-                  <div style={{fontSize: '0.75rem', fontWeight: 'bold', textTransform: 'uppercase', color: '#555', marginBottom: '4px'}}>DELIVER TO:</div>
-                  <div style={{fontWeight: 'bold', fontSize: '0.95rem'}}>{labelOrder.user?.name || 'Customer'}</div>
-                  <div style={{fontSize: '0.85rem', lineHeight: '1.4', marginTop: '2px'}}>
-                    {labelOrder.deliveryAddress || 'Address on file'}<br />
-                    <strong>Contact:</strong> {labelOrder.user?.mobile || labelOrder.user?.email || 'N/A'}
-                  </div>
-                </div>
-              </div>
-
-              {/* Package & Order Details */}
-              <div style={{display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.5rem', padding: '0.75rem 0', borderBottom: '1px solid #000', fontSize: '0.8rem'}}>
-                <div>
-                  <span style={{color: '#666'}}>Order #: </span>
-                  <strong>{labelOrder.orderNumber}</strong>
-                </div>
-                <div>
-                  <span style={{color: '#666'}}>Weight: </span>
-                  <strong>0.65 KG</strong>
-                </div>
-                <div>
-                  <span style={{color: '#666'}}>Contents: </span>
-                  <strong>Stitched Apparel</strong>
-                </div>
-              </div>
-
-              {/* Footer Declaration */}
-              <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.75rem', fontSize: '0.7rem', color: '#555'}}>
-                <div>
-                  Crafted & Inspected with 100% Quality Assurance.<br />
-                  Non-hazardous standard dry apparel parcel.
-                </div>
-                <div style={{border: '1px solid #999', padding: '4px 8px', textAlign: 'center'}}>
-                  QC PASSED ✔
-                </div>
-              </div>
-            </div>
-
-            {/* Modal Action Buttons */}
-            <div style={{display: 'flex', justifyContent: 'flex-end', gap: '1rem', marginTop: '1.5rem'}}>
-              <button className="btn btn-outline" onClick={() => setShowLabelModal(false)}>Close</button>
-              <button 
-                className="btn btn-primary" 
-                onClick={() => window.print()}
-                style={{display: 'flex', alignItems: 'center', gap: '0.5rem'}}
-              >
-                🖨️ Print Label
-              </button>
             </div>
           </div>
         </div>

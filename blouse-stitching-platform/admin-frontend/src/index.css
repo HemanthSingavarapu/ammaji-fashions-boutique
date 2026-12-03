@@ -184,26 +184,3 @@ body {
 .btn-primary:hover { background: var(--primary-hover); }
 .btn-outline { background: transparent; border: 1px solid var(--border); }
 .btn-outline:hover { background: #F9FAFB; }
-
-/* Shipping Label Print Styles */
-@media print {
-  body * {
-    visibility: hidden !important;
-  }
-  #printable-shipping-label, #printable-shipping-label * {
-    visibility: visible !important;
-  }
-  #printable-shipping-label {
-    position: fixed !important;
-    left: 20px !important;
-    top: 20px !important;
-    width: 600px !important;
-    margin: 0 auto !important;
-    background: #ffffff !important;
-    color: #000000 !important;
-    box-shadow: none !important;
-    border: 3px solid #000000 !important;
-    border-radius: 4px !important;
-    z-index: 999999 !important;
-  }
-}
