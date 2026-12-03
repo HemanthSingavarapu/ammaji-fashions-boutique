@@ -1,10 +1,23 @@
 import { useState, useEffect } from 'react';
 import api from '../services/api';
 import { useNavigate } from 'react-router-dom';
+import {
+  ORDER_STAGES,
+  getStatusLabel,
+  getStatusBadgeStyle,
+  getNextStage,
+  formatISTDateTime
+} from '../utils/orderStatus';
+
+const NEW_STATUSES = ['ORDER_PLACED', 'PAYMENT_CONFIRMED', 'MATERIAL_AWAITING'];
+const STITCHING_STATUSES = ['MATERIAL_RECEIVED', 'DESIGNING_IN_PROGRESS', 'STITCHING_IN_PROGRESS', 'QUALITY_CHECK'];
+const READY_STATUSES = ['READY_FOR_DELIVERY', 'SHIPPED'];
 
 function Orders() {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [updatingId, setUpdatingId] = useState(null);
+  const [statusNotice, setStatusNotice] = useState('');
   
   // Filters & Search
   const [searchTerm, setSearchTerm] = useState('');
@@ -26,7 +39,7 @@ function Orders() {
     setLoading(true);
     api.get('/admin/orders')
       .then(res => {
-        setOrders(res.data.sort((a,b) => b.id - a.id));
+        setOrders((res.data || []).sort((a,b) => b.id - a.id));
         setLoading(false);
       })
       .catch(err => {
@@ -38,6 +51,28 @@ function Orders() {
   useEffect(() => {
     fetchOrders();
   }, []);
+
+  const showToast = (msg) => {
+    setStatusNotice(msg);
+    setTimeout(() => setStatusNotice(''), 3500);
+  };
+
+  const handleQuickStatusChange = async (order, nextStatusVal, customComment) => {
+    if (!order || nextStatusVal === order.orderStatus) return;
+    setUpdatingId(order.id);
+    const stageObj = ORDER_STAGES.find(s => s.value === nextStatusVal);
+    const defaultMsg = customComment || (stageObj ? `${stageObj.label}: ${stageObj.desc}.` : 'Status updated by admin');
+    try {
+      await api.put(`/admin/orders/${order.id}/status?status=${nextStatusVal}&comment=${encodeURIComponent(defaultMsg)}`);
+      setOrders(prev => prev.map(o => o.id === order.id ? { ...o, orderStatus: nextStatusVal } : o));
+      showToast(`Order #${order.orderNumber} updated to "${getStatusLabel(nextStatusVal)}"`);
+      fetchOrders();
+    } catch (err) {
+      alert('Failed to update status');
+    } finally {
+      setUpdatingId(null);
+    }
+  };
 
   const handleUpdateClick = (order) => {
     setSelectedOrder(order);
@@ -53,13 +88,16 @@ function Orders() {
 
   const submitUpdate = () => {
     if(!selectedOrder) return;
-    
-    api.put(`/admin/orders/${selectedOrder.id}/status?status=${newStatus}&comment=${encodeURIComponent(comment || 'Status updated by admin')}`)
+    const stageObj = ORDER_STAGES.find(s => s.value === newStatus);
+    const finalComment = comment.trim() || (stageObj ? `${stageObj.label}: ${stageObj.desc}.` : 'Status updated by admin');
+
+    api.put(`/admin/orders/${selectedOrder.id}/status?status=${newStatus}&comment=${encodeURIComponent(finalComment)}`)
       .then(() => {
         setShowModal(false);
+        showToast(`Order #${selectedOrder.orderNumber} updated to "${getStatusLabel(newStatus)}"`);
         fetchOrders();
       })
-      .catch(err => alert('Failed to update status'));
+      .catch(() => alert('Failed to update status'));
   };
 
   const getWhatsAppUpdateUrl = () => {
@@ -68,18 +106,18 @@ function Orders() {
     const digits = rawPhone.replace(/\D/g, '');
     const phone = digits.length === 10 ? '91' + digits : digits;
     const custName = selectedOrder.user?.name || 'Customer';
-    const statusText = newStatus.replace(/_/g, ' ');
-    const note = comment ? `\n📝 Note: ${comment}` : '';
+    const statusText = getStatusLabel(newStatus);
+    const note = comment ? `\nNote: ${comment}` : '';
     const trackingBase = (window.location.origin.includes('localhost') || window.location.origin.includes('127.0.0.1')) ? 'http://127.0.0.1:5180' : 'https://ammaji-fashions-boutique.vercel.app';
-    const msg = `Hello ${custName}! ✨\n\nYour bespoke blouse order *#${selectedOrder.orderNumber}* has an update!\n🧵 Status: *${statusText}*${note}\n\n👉 Track live: ${trackingBase}/track?orderId=${selectedOrder.orderNumber}\n\n- Ammaji Fashions`;
+    const msg = `Hello ${custName}!\n\nYour blouse order *#${selectedOrder.orderNumber}* has been updated:\nStatus: *${statusText}*${note}\n\nTrack order: ${trackingBase}/track?orderId=${selectedOrder.orderNumber}\n\n- Ammaji Fashions`;
     return `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
   };
 
   const handleApprovePayment = async (orderId) => {
-    if (!window.confirm("Confirm that this payment has been received in your Federal Bank / UPI statement?")) return;
+    if (!window.confirm("Confirm payment received in bank/UPI account?")) return;
     try {
       await api.put(`/admin/orders/${orderId}/verify-payment`);
-      alert("✓ Payment approved & confirmed successfully!");
+      showToast('Payment approved and confirmed.');
       fetchOrders();
       if (showDetailModal) setShowDetailModal(false);
     } catch (err) {
@@ -88,11 +126,11 @@ function Orders() {
   };
 
   const handleRejectPayment = async (orderId) => {
-    const reason = window.prompt("Enter rejection reason (customer will see this):", "UTR reference not found in bank statement");
+    const reason = window.prompt("Enter rejection reason:", "UTR reference not found in bank statement");
     if (!reason) return;
     try {
       await api.put(`/admin/orders/${orderId}/reject-payment?reason=${encodeURIComponent(reason)}`);
-      alert("Payment rejected.");
+      showToast('Payment marked as rejected.');
       fetchOrders();
       if (showDetailModal) setShowDetailModal(false);
     } catch (err) {
@@ -105,17 +143,17 @@ function Orders() {
       alert("No orders to export.");
       return;
     }
-    const headers = ["Order Number", "Customer Name", "Customer Email", "Customer Phone", "Design", "Amount (INR)", "Payment Status", "Order Status", "Date"];
+    const headers = ["Order Number", "Customer Name", "Customer Email", "Customer Phone", "Design", "Amount (INR)", "Payment Status", "Order Status", "Date (IST)"];
     const rows = orders.map(o => [
       `"${o.orderNumber || ''}"`,
       `"${o.user?.name || 'Customer'}"`,
       `"${o.user?.email || ''}"`,
       `"${o.user?.mobile || ''}"`,
-      `"${o.design?.name || o.customDesignName || 'Custom Stitch'}"`,
+      `"${o.design?.name || o.customDesignName || 'Custom Blouse'}"`,
       o.amount || 0,
       `"${o.paymentStatus || 'PENDING'}"`,
-      `"${o.orderStatus || ''}"`,
-      `"${o.createdAt ? new Date(o.createdAt).toLocaleDateString() : ''}"`
+      `"${getStatusLabel(o.orderStatus)}"`,
+      `"${formatISTDateTime(o.createdAt)}"`
     ]);
 
     const csvContent = "data:text/csv;charset=utf-8," + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
@@ -128,57 +166,81 @@ function Orders() {
     document.body.removeChild(link);
   };
 
+  const newCount = orders.filter(o => NEW_STATUSES.includes(o.orderStatus)).length;
+  const stitchingCount = orders.filter(o => STITCHING_STATUSES.includes(o.orderStatus)).length;
+  const readyCount = orders.filter(o => READY_STATUSES.includes(o.orderStatus)).length;
+  const deliveredCount = orders.filter(o => o.orderStatus === 'DELIVERED').length;
+  const cancelledCount = orders.filter(o => o.orderStatus === 'CANCELLED').length;
+
   const filteredOrders = orders.filter(order => {
-    const matchesSearch = 
-      (order.orderNumber && order.orderNumber.toLowerCase().includes(searchTerm.toLowerCase())) ||
-      (order.user?.name && order.user.name.toLowerCase().includes(searchTerm.toLowerCase())) ||
-      (order.user?.mobile && order.user.mobile.includes(searchTerm));
+    const q = searchTerm.trim().toLowerCase();
+    const matchesSearch = !q ||
+      (order.orderNumber && order.orderNumber.toLowerCase().includes(q)) ||
+      (order.user?.name && order.user.name.toLowerCase().includes(q)) ||
+      (order.user?.mobile && order.user.mobile.includes(q)) ||
+      ((order.design?.name || order.customDesignName || '').toLowerCase().includes(q));
     
-    if (statusFilter === 'ALL') return matchesSearch;
-    if (statusFilter === 'IN_PROGRESS') {
-      return matchesSearch && !['DELIVERED', 'CANCELLED', 'ORDER_PLACED'].includes(order.orderStatus);
-    }
-    return matchesSearch && order.orderStatus === statusFilter;
+    if (!matchesSearch) return false;
+    if (statusFilter === 'ALL') return true;
+    if (statusFilter === 'NEW') return NEW_STATUSES.includes(order.orderStatus);
+    if (statusFilter === 'STITCHING') return STITCHING_STATUSES.includes(order.orderStatus);
+    if (statusFilter === 'READY') return READY_STATUSES.includes(order.orderStatus);
+    return order.orderStatus === statusFilter;
   });
 
   return (
     <div className="page-content">
       {/* Top Header */}
-      <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem'}}>
+      <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '1rem'}}>
         <div>
-          <h1 className="page-title" style={{margin: 0}}>Order Management</h1>
+          <h1 className="page-title" style={{margin: 0, fontWeight: 700}}>Orders</h1>
           <p style={{color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: '0.25rem'}}>
-            Review custom stitching requests and manage order progress.
+            Identify customer orders easily and update stages in one click.
           </p>
         </div>
         <div style={{display: 'flex', gap: '0.75rem'}}>
-          <button className="btn btn-outline" onClick={fetchOrders} title="Refresh data">
-            🔄 Refresh
+          <button className="btn btn-outline" onClick={fetchOrders} title="Refresh orders">
+            Refresh
           </button>
-          <button className="btn btn-primary" onClick={exportToCSV} style={{display: 'flex', alignItems: 'center', gap: '0.5rem'}}>
-            📥 Export to CSV
+          <button className="btn btn-primary" onClick={exportToCSV}>
+            Export CSV
           </button>
         </div>
       </div>
 
-      {/* Search and Filter Controls */}
-      <div className="card" style={{padding: '1rem 1.5rem', marginBottom: '1.5rem'}}>
+      {statusNotice && (
+        <div style={{
+          backgroundColor: '#F0FDF4',
+          border: '1px solid #BBF7D0',
+          color: '#166534',
+          padding: '0.75rem 1.15rem',
+          borderRadius: '8px',
+          marginBottom: '1.15rem',
+          fontSize: '0.88rem',
+          fontWeight: 600
+        }}>
+          ✓ {statusNotice}
+        </div>
+      )}
+
+      {/* Search and Status Tabs */}
+      <div className="card" style={{padding: '1rem 1.25rem', marginBottom: '1.25rem'}}>
         <div style={{display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between'}}>
-          <div style={{position: 'relative', flex: '1', minWidth: '260px'}}>
+          <div style={{position: 'relative', flex: '1', minWidth: '250px'}}>
             <input 
               id="admin-order-search"
               name="orderSearch"
-              aria-label="Search orders by order number, customer name, or phone"
+              aria-label="Search orders by order number, customer name, design, or phone"
               type="text" 
-              placeholder="Search by Order #, Customer Name, or Phone..."
+              placeholder="Search Order #, Customer, Phone, or Design..."
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
               style={{
                 width: '100%', 
-                padding: '0.65rem 1rem', 
+                padding: '0.6rem 2rem 0.6rem 0.9rem', 
                 border: '1px solid var(--border)', 
-                borderRadius: 'var(--radius)',
-                fontSize: '0.9rem'
+                borderRadius: '8px',
+                fontSize: '0.88rem'
               }}
             />
             {searchTerm && (
@@ -191,28 +253,27 @@ function Orders() {
             )}
           </div>
 
-          {/* Status Filter Tabs */}
-          <div style={{display: 'flex', gap: '0.5rem', flexWrap: 'wrap'}}>
+          <div style={{display: 'flex', gap: '0.45rem', flexWrap: 'wrap'}}>
             {[
               { key: 'ALL', label: `All (${orders.length})` },
-              { key: 'IN_PROGRESS', label: 'In Progress' },
-              { key: 'READY_FOR_DELIVERY', label: 'Ready' },
-              { key: 'DELIVERED', label: 'Delivered' },
-              { key: 'CANCELLED', label: 'Cancelled' }
+              { key: 'NEW', label: `New (${newCount})` },
+              { key: 'STITCHING', label: `In Stitching (${stitchingCount})` },
+              { key: 'READY', label: `Ready / Out (${readyCount})` },
+              { key: 'DELIVERED', label: `Delivered (${deliveredCount})` },
+              { key: 'CANCELLED', label: `Cancelled (${cancelledCount})` }
             ].map(tab => (
               <button 
                 key={tab.key}
                 onClick={() => setStatusFilter(tab.key)}
                 style={{
-                  padding: '0.45rem 0.9rem',
-                  fontSize: '0.85rem',
-                  borderRadius: '20px',
+                  padding: '0.4rem 0.85rem',
+                  fontSize: '0.8rem',
+                  borderRadius: '999px',
                   border: statusFilter === tab.key ? '1px solid var(--primary)' : '1px solid var(--border)',
                   background: statusFilter === tab.key ? 'var(--primary)' : '#fff',
                   color: statusFilter === tab.key ? '#fff' : 'var(--text-main)',
                   cursor: 'pointer',
-                  fontWeight: 500,
-                  transition: 'all 0.2s'
+                  fontWeight: 500
                 }}
               >
                 {tab.label}
@@ -223,224 +284,253 @@ function Orders() {
       </div>
       
       {/* Orders Table */}
-      <div className="card">
+      <div className="card" style={{padding: 0, overflow: 'hidden'}}>
         {loading ? (
-          <p style={{padding: '2rem', textAlign: 'center', color: 'var(--text-muted)'}}>Loading live orders...</p>
+          <p style={{padding: '2.5rem', textAlign: 'center', color: 'var(--text-muted)'}}>Loading orders...</p>
         ) : filteredOrders.length === 0 ? (
           <div style={{textAlign: 'center', padding: '3rem 1rem'}}>
-            <div style={{fontSize: '2.5rem', marginBottom: '0.5rem'}}>📦</div>
-            <p style={{fontWeight: 500}}>No orders match your filter criteria.</p>
-            {searchTerm && <button className="btn btn-outline" style={{marginTop: '0.75rem'}} onClick={() => { setSearchTerm(''); setStatusFilter('ALL'); }}>Clear Filters</button>}
+            <p style={{fontWeight: 600, marginBottom: '0.5rem'}}>No orders found</p>
+            <p style={{color: 'var(--text-muted)', fontSize: '0.88rem', marginBottom: '1rem'}}>Try switching status filters or clearing your search.</p>
+            {(searchTerm || statusFilter !== 'ALL') && (
+              <button className="btn btn-outline" onClick={() => { setSearchTerm(''); setStatusFilter('ALL'); }}>
+                Show All Orders
+              </button>
+            )}
           </div>
         ) : (
           <div style={{overflowX: 'auto'}}>
             <table className="table">
               <thead>
                 <tr>
-                  <th>Order ID</th>
+                  <th>Order &amp; Placed Time</th>
                   <th>Customer</th>
-                  <th>Design / Style</th>
-                  <th>Amount</th>
+                  <th>Design &amp; Fit</th>
                   <th>Payment</th>
-                  <th>Status</th>
+                  <th>Current Stage (Quick Update)</th>
                   <th style={{textAlign: 'right'}}>Actions</th>
                 </tr>
               </thead>
               <tbody>
-                {filteredOrders.map(order => (
-                  <tr key={order.id}>
-                    <td>
-                      <span 
-                        onClick={() => handleDetailClick(order)} 
-                        style={{color: 'var(--primary)', fontWeight: 600, cursor: 'pointer', textDecoration: 'underline'}}
-                        title="Click to view full details"
-                      >
-                        {order.orderNumber}
-                      </span>
-                    </td>
-                    <td>
-                      <div style={{fontWeight: 600}}>{order.user?.name || 'Customer'}</div>
-                      <div style={{fontSize: '0.8rem', color: 'var(--text-muted)'}}>{order.user?.mobile || order.user?.email || 'N/A'}</div>
-                    </td>
-                    <td>
-                      <div>{order.design?.name || order.customDesignName || 'Custom Blouse'}</div>
-                      <div style={{display: 'flex', gap: '0.3rem', flexWrap: 'wrap', marginTop: '0.2rem'}}>
-                        {order.courierOption === 'BOUTIQUE' && (
-                          <span style={{fontSize: '0.72rem', background: '#F3E8FF', color: '#6B21A8', padding: '0.15rem 0.45rem', borderRadius: '4px'}}>
-                            🛵 Pickup
-                          </span>
-                        )}
-                        {(order.measurementType === 'SAMPLE_BLOUSE' || order.specialInstructions?.includes('SAMPLE BLOUSE')) && (
-                          <span style={{fontSize: '0.72rem', background: '#FEF3C7', color: '#B45309', border: '1px solid #FDE68A', padding: '0.15rem 0.45rem', borderRadius: '4px', fontWeight: 600}}>
-                            📦 Sample Blouse
-                          </span>
-                        )}
-                      </div>
-                    </td>
-                    <td>
-                      <strong style={{color: 'var(--text-main)'}}>₹{order.amount}</strong>
-                    </td>
-                    <td>
-                      {order.paymentStatus === 'SUCCESS' ? (
-                        <span className="badge badge-success">✓ SUCCESS</span>
-                      ) : order.paymentStatus === 'UNDER_REVIEW' ? (
-                        <div>
-                          <span className="badge" style={{background: '#FEF3C7', color: '#92400E', border: '1px solid #FDE68A', display: 'inline-block'}}>
-                            ⏳ REVIEW NEEDED
-                          </span>
-                          {order.transactionNumber && (
-                            <div style={{fontSize: '0.72rem', fontFamily: 'monospace', color: '#B45309', marginTop: '3px', fontWeight: 600}}>
-                              UTR: {order.transactionNumber}
-                            </div>
+                {filteredOrders.map(order => {
+                  const st = getStatusBadgeStyle(order.orderStatus);
+                  const nextStage = getNextStage(order.orderStatus);
+                  const isBusy = updatingId === order.id;
+
+                  return (
+                    <tr key={order.id}>
+                      <td>
+                        <button
+                          type="button"
+                          onClick={() => handleDetailClick(order)}
+                          style={{
+                            background: 'none',
+                            border: 'none',
+                            padding: 0,
+                            color: '#111827',
+                            fontWeight: 700,
+                            fontSize: '0.92rem',
+                            cursor: 'pointer',
+                            textDecoration: 'underline'
+                          }}
+                          title="View full order details"
+                        >
+                          #{order.orderNumber}
+                        </button>
+                        <div style={{fontSize: '0.74rem', color: 'var(--text-muted)', marginTop: '2px'}}>
+                          {formatISTDateTime(order.createdAt)}
+                        </div>
+                      </td>
+
+                      <td>
+                        <div style={{fontWeight: 600}}>{order.user?.name || 'Customer'}</div>
+                        <div style={{fontSize: '0.78rem', color: 'var(--text-muted)'}}>
+                          {order.user?.mobile || order.user?.email || 'No contact'}
+                        </div>
+                      </td>
+
+                      <td>
+                        <div style={{fontWeight: 500}}>{order.design?.name || order.customDesignName || 'Custom Blouse'}</div>
+                        <div style={{display: 'flex', gap: '0.35rem', flexWrap: 'wrap', marginTop: '0.25rem'}}>
+                          {order.courierOption === 'BOUTIQUE' && (
+                            <span style={{fontSize: '0.7rem', background: '#F3E8FF', color: '#6B21A8', padding: '0.12rem 0.45rem', borderRadius: '4px', fontWeight: 600}}>
+                              Home Pickup
+                            </span>
+                          )}
+                          {(order.measurementType === 'SAMPLE_BLOUSE' || order.specialInstructions?.includes('SAMPLE BLOUSE')) && (
+                            <span style={{fontSize: '0.7rem', background: '#FEF3C7', color: '#92400E', padding: '0.12rem 0.45rem', borderRadius: '4px', fontWeight: 600}}>
+                              Sample Blouse
+                            </span>
                           )}
                         </div>
-                      ) : (
-                        <span className={`badge ${order.paymentStatus === 'REJECTED' ? 'badge-warning' : 'badge-warning'}`} style={order.paymentStatus === 'REJECTED' ? {background: '#FEE2E2', color: '#991B1B'} : {}}>
-                          {order.paymentStatus || 'PENDING'}
-                        </span>
-                      )}
-                    </td>
-                    <td>
-                      <span className={`badge ${
-                        order.orderStatus === 'DELIVERED' ? 'badge-success' : 
-                        order.orderStatus === 'CANCELLED' ? 'badge-warning' : 
-                        order.orderStatus.includes('READY') ? 'badge-primary' : 'badge-primary'
-                      }`} style={order.orderStatus === 'CANCELLED' ? {background: '#FEE2E2', color: '#B91C1C'} : {}}>
-                        {order.orderStatus.replace(/_/g, ' ')}
-                      </span>
-                    </td>
-                    <td style={{textAlign: 'right'}}>
-                      <div style={{display: 'inline-flex', gap: '0.4rem', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end'}}>
-                        {order.paymentStatus === 'UNDER_REVIEW' && (
-                          <>
-                            <button 
-                              className="btn btn-primary" 
-                              onClick={() => handleApprovePayment(order.id)}
-                              style={{padding: '0.35rem 0.6rem', fontSize: '0.78rem', backgroundColor: '#16A34A', borderColor: '#16A34A'}}
-                              title="Approve & Verify UPI Payment"
-                            >
-                              ✓ Approve
-                            </button>
-                            <button 
-                              className="btn btn-outline" 
-                              onClick={() => handleRejectPayment(order.id)}
-                              style={{padding: '0.35rem 0.55rem', fontSize: '0.78rem', borderColor: '#DC2626', color: '#DC2626'}}
-                              title="Reject Fake / Unpaid Payment"
-                            >
-                              ✗ Reject
-                            </button>
-                          </>
+                      </td>
+
+                      <td>
+                        <div style={{fontWeight: 700}}>₹{order.amount}</div>
+                        {order.paymentStatus === 'SUCCESS' ? (
+                          <span className="badge badge-success" style={{marginTop: '3px'}}>Paid</span>
+                        ) : order.paymentStatus === 'UNDER_REVIEW' ? (
+                          <div style={{marginTop: '3px'}}>
+                            <span className="badge" style={{background: '#FEF3C7', color: '#92400E'}}>Review Needed</span>
+                            {order.transactionNumber && (
+                              <div style={{fontSize: '0.7rem', fontFamily: 'monospace', color: '#92400E', marginTop: '2px'}}>
+                                UTR: {order.transactionNumber}
+                              </div>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="badge badge-warning" style={{marginTop: '3px'}}>
+                            {order.paymentStatus || 'Pending'}
+                          </span>
                         )}
-                        <a 
-                          href={`${api.defaults.baseURL || '/api'}/orders/${order.id}/job-card`}
-                          target="_blank" 
-                          rel="noreferrer"
-                          className="btn btn-outline" 
-                          style={{padding: '0.35rem 0.55rem', fontSize: '0.78rem', textDecoration: 'none', background: '#F0F9FF', borderColor: '#BAE6FD', color: '#0369A1'}}
-                          title="Download Workshop Cutting Job Card (PDF)"
-                        >
-                          📋 Job Card
-                        </a>
-                        <a 
-                          href={`${api.defaults.baseURL || '/api'}/orders/${order.id}/invoice`}
-                          target="_blank" 
-                          rel="noreferrer"
-                          className="btn btn-outline" 
-                          style={{padding: '0.35rem 0.55rem', fontSize: '0.78rem', textDecoration: 'none'}}
-                          title="Download Tax Invoice (PDF)"
-                        >
-                          🧾 PDF
-                        </a>
-                        <button 
-                          className="btn btn-outline" 
-                          onClick={() => handleDetailClick(order)}
-                          style={{padding: '0.35rem 0.55rem', fontSize: '0.78rem'}}
-                          title="View Details"
-                        >
-                          👁️ View
-                        </button>
-                        <button 
-                          className="btn btn-primary" 
-                          onClick={() => handleUpdateClick(order)}
-                          style={{padding: '0.35rem 0.55rem', fontSize: '0.78rem'}}
-                        >
-                          Update
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                      </td>
+
+                      <td>
+                        <div style={{display: 'flex', flexDirection: 'column', gap: '0.4rem', alignItems: 'flex-start'}}>
+                          <select
+                            aria-label={`Change stage for ${order.orderNumber}`}
+                            value={order.orderStatus}
+                            disabled={isBusy}
+                            onChange={(e) => handleQuickStatusChange(order, e.target.value)}
+                            style={{
+                              padding: '0.35rem 0.6rem',
+                              borderRadius: '6px',
+                              border: `1px solid ${st.border}`,
+                              backgroundColor: st.bg,
+                              color: st.color,
+                              fontWeight: 600,
+                              fontSize: '0.8rem',
+                              cursor: 'pointer'
+                            }}
+                          >
+                            {ORDER_STAGES.map(stage => (
+                              <option key={stage.value} value={stage.value} style={{background: '#fff', color: '#111'}}>
+                                {stage.label}
+                              </option>
+                            ))}
+                          </select>
+
+                          {nextStage && (
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => handleQuickStatusChange(order, nextStage.value)}
+                              style={{
+                                background: 'none',
+                                border: 'none',
+                                padding: 0,
+                                fontSize: '0.74rem',
+                                color: '#2563EB',
+                                fontWeight: 600,
+                                cursor: 'pointer'
+                              }}
+                            >
+                              {isBusy ? 'Saving...' : `Next → ${nextStage.label}`}
+                            </button>
+                          )}
+                        </div>
+                      </td>
+
+                      <td style={{textAlign: 'right'}}>
+                        <div style={{display: 'inline-flex', gap: '0.35rem', flexWrap: 'wrap', justifyContent: 'flex-end'}}>
+                          {order.paymentStatus === 'UNDER_REVIEW' && (
+                            <>
+                              <button 
+                                className="btn btn-primary" 
+                                onClick={() => handleApprovePayment(order.id)}
+                                style={{padding: '0.35rem 0.6rem', fontSize: '0.75rem', backgroundColor: '#16A34A', borderColor: '#16A34A'}}
+                              >
+                                Approve
+                              </button>
+                              <button 
+                                className="btn btn-outline" 
+                                onClick={() => handleRejectPayment(order.id)}
+                                style={{padding: '0.35rem 0.55rem', fontSize: '0.75rem', borderColor: '#DC2626', color: '#DC2626'}}
+                              >
+                                Reject
+                              </button>
+                            </>
+                          )}
+                          <button 
+                            className="btn btn-outline" 
+                            onClick={() => handleDetailClick(order)}
+                            style={{padding: '0.35rem 0.65rem', fontSize: '0.78rem'}}
+                          >
+                            Details
+                          </button>
+                          <button 
+                            className="btn btn-primary" 
+                            onClick={() => handleUpdateClick(order)}
+                            style={{padding: '0.35rem 0.7rem', fontSize: '0.78rem'}}
+                          >
+                            Note / WA
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
         )}
       </div>
 
-      {/* UPDATE STATUS MODAL */}
+      {/* UPDATE STATUS & NOTE MODAL */}
       {showModal && (
-        <div style={{position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000}}>
-          <div className="card" style={{width: '520px', maxWidth: '90%', margin: '0', maxHeight: '90vh', overflowY: 'auto'}}>
+        <div style={{position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '1rem'}}>
+          <div className="card" style={{width: '500px', maxWidth: '100%', margin: 0, maxHeight: '90vh', overflowY: 'auto'}}>
             <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--border)', paddingBottom: '0.75rem'}}>
-              <h3 style={{margin: 0}}>Update Status: {selectedOrder?.orderNumber}</h3>
+              <h3 style={{margin: 0}}>Update Order #{selectedOrder?.orderNumber}</h3>
               <button onClick={() => setShowModal(false)} style={{background: 'none', border: 'none', fontSize: '1.2rem', cursor: 'pointer'}}>✕</button>
             </div>
 
-            <div style={{marginTop: '1.25rem', marginBottom: '1.25rem'}}>
-              <label htmlFor="admin-order-stage" style={{display: 'block', marginBottom: '0.5rem', fontWeight: 600}}>Select Stage</label>
+            <div style={{marginTop: '1.15rem', marginBottom: '1rem'}}>
+              <label htmlFor="admin-order-stage" style={{display: 'block', marginBottom: '0.45rem', fontWeight: 600, fontSize: '0.88rem'}}>Order Stage</label>
               <select 
                 id="admin-order-stage"
                 name="orderStatus"
                 value={newStatus} 
                 onChange={e=>setNewStatus(e.target.value)} 
-                style={{width: '100%', padding: '0.65rem', border: '1px solid var(--border)', borderRadius: '4px', fontSize: '0.95rem'}}
+                style={{width: '100%', padding: '0.65rem', border: '1px solid var(--border)', borderRadius: '6px', fontSize: '0.92rem'}}
               >
-                <option value="MATERIAL_AWAITING">MATERIAL AWAITING (Awaiting saree/fabric delivery)</option>
-                <option value="MATERIAL_RECEIVED">MATERIAL RECEIVED (Fabric received at workshop)</option>
-                <option value="DESIGNING_IN_PROGRESS">DESIGNING IN PROGRESS (Pattern tracing & cutting)</option>
-                <option value="STITCHING_IN_PROGRESS">STITCHING IN PROGRESS (Master tailor stitching)</option>
-                <option value="QUALITY_CHECK">QUALITY CHECK (Measurement & finishing check)</option>
-                <option value="READY_FOR_DELIVERY">READY FOR DELIVERY (Packed with boutique box)</option>
-                <option value="SHIPPED">SHIPPED (Handed to courier / out for delivery)</option>
-                <option value="DELIVERED">DELIVERED (Delivered to customer)</option>
-                <option value="CANCELLED">CANCELLED</option>
+                {ORDER_STAGES.map(s => (
+                  <option key={s.value} value={s.value}>{s.label} — {s.desc}</option>
+                ))}
               </select>
             </div>
 
-            {/* Quick Comment Templates */}
             <div style={{marginBottom: '1rem'}}>
-              <div style={{display: 'block', marginBottom: '0.4rem', fontSize: '0.85rem', color: 'var(--text-muted)'}}>
-                Quick Suggestions:
-              </div>
+              <div style={{fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '0.4rem'}}>Quick notes:</div>
               <div style={{display: 'flex', gap: '0.4rem', flexWrap: 'wrap'}}>
                 {[
-                  "Fabric received & matched with design.",
-                  "Master cutting started as per measurements.",
-                  "Maggam work & stitching underway.",
-                  "Passed quality check, packed securely.",
-                  "Dispatched via courier, AWB generated."
+                  "Cloth received & checked.",
+                  "Cutting started for your measurements.",
+                  "Stitching & embroidery in progress.",
+                  "Final check done & packed.",
+                  "Out for delivery today."
                 ].map((txt, idx) => (
                   <button 
                     key={idx} 
                     type="button" 
                     onClick={() => setComment(txt)}
-                    style={{fontSize: '0.75rem', padding: '0.2rem 0.5rem', background: '#F3F4F6', border: '1px solid #E5E7EB', borderRadius: '4px', cursor: 'pointer'}}
+                    style={{fontSize: '0.75rem', padding: '0.25rem 0.55rem', background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '6px', cursor: 'pointer'}}
                   >
-                    {txt.split(' ')[0]} {txt.split(' ')[1]}...
+                    {txt}
                   </button>
                 ))}
               </div>
             </div>
 
-            <div style={{marginBottom: '1.5rem'}}>
-              <label htmlFor="admin-order-comment" style={{display: 'block', marginBottom: '0.5rem', fontWeight: 600}}>Notes / Progress Comment for Customer</label>
+            <div style={{marginBottom: '1.25rem'}}>
+              <label htmlFor="admin-order-comment" style={{display: 'block', marginBottom: '0.4rem', fontWeight: 600, fontSize: '0.88rem'}}>Note for Customer</label>
               <textarea 
                 id="admin-order-comment"
                 name="orderComment"
                 value={comment} 
                 onChange={e=>setComment(e.target.value)} 
-                style={{width: '100%', padding: '0.65rem', border: '1px solid var(--border)', borderRadius: '4px', fontSize: '0.9rem'}} 
+                style={{width: '100%', padding: '0.65rem', border: '1px solid var(--border)', borderRadius: '6px', fontSize: '0.9rem'}} 
                 rows="3" 
-                placeholder="Write specific notes on fabric, fitting, or shipment..."
+                placeholder="Write a note (optional)..."
               ></textarea>
             </div>
 
@@ -451,14 +541,14 @@ function Orders() {
                   target="_blank" 
                   rel="noreferrer"
                   className="btn btn-outline" 
-                  style={{color: '#16A34A', borderColor: '#16A34A', padding: '0.45rem 0.8rem', fontSize: '0.85rem', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.35rem'}}
+                  style={{color: '#16A34A', borderColor: '#16A34A', padding: '0.45rem 0.85rem', fontSize: '0.82rem', textDecoration: 'none'}}
                 >
-                  💬 Send WhatsApp Update
+                  Send WhatsApp Update
                 </a>
               ) : <div />}
-              <div style={{display: 'flex', gap: '0.75rem'}}>
+              <div style={{display: 'flex', gap: '0.6rem'}}>
                 <button className="btn btn-outline" onClick={() => setShowModal(false)}>Cancel</button>
-                <button className="btn btn-primary" onClick={submitUpdate}>Save & Notify Customer</button>
+                <button className="btn btn-primary" onClick={submitUpdate}>Save Update</button>
               </div>
             </div>
           </div>
@@ -487,7 +577,7 @@ function Orders() {
                 <div style={{fontSize: '0.85rem'}}>Plan: <strong>{detailOrder.paymentType === 'ADVANCE_20' ? '20% Advance' : 'Full Payment'}</strong></div>
                 <div style={{fontSize: '0.85rem'}}>Paid: <strong>₹{detailOrder.paidAmount != null ? detailOrder.paidAmount : (detailOrder.paymentType === 'ADVANCE_20' ? Math.round(detailOrder.amount * 0.20) : detailOrder.amount)}</strong> | Balance: <strong>₹{detailOrder.balanceAmount != null ? detailOrder.balanceAmount : 0}</strong></div>
                 <div style={{fontSize: '0.85rem'}}>Txn Ref: <code style={{color: 'var(--primary)'}}>{detailOrder.transactionNumber || 'N/A'}</code></div>
-                <div style={{fontSize: '0.85rem'}}>Status: <strong>{detailOrder.orderStatus}</strong></div>
+                <div style={{fontSize: '0.85rem'}}>Status: <strong>{getStatusLabel(detailOrder.orderStatus)}</strong></div>
                 {detailOrder.refundStatus && (
                   <div style={{fontSize: '0.85rem', color: '#B45309', fontWeight: 600}}>Refund: {detailOrder.refundStatus}</div>
                 )}
@@ -545,8 +635,31 @@ function Orders() {
                       Master cutter should replicate fit from sample blouse and record dimensions.
                     </div>
                   </div>
+                ) : detailOrder.measurement && typeof detailOrder.measurement === 'object' ? (
+                  <div style={{background: '#F8FAFC', padding: '0.85rem 1rem', borderRadius: '6px', fontSize: '0.85rem', marginTop: '0.35rem', border: '1px solid #E2E8F0', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: '0.5rem'}}>
+                    {[
+                      ['Bust', detailOrder.measurement.bust],
+                      ['Waist', detailOrder.measurement.waist],
+                      ['Shoulder', detailOrder.measurement.shoulder],
+                      ['Length', detailOrder.measurement.blouseLength],
+                      ['Sleeve', detailOrder.measurement.sleeveLength],
+                      ['Armhole', detailOrder.measurement.armhole],
+                      ['Front Neck', detailOrder.measurement.frontNeck],
+                      ['Back Neck', detailOrder.measurement.backNeck]
+                    ].filter(([, val]) => val !== null && val !== undefined && val !== '').map(([label, val]) => (
+                      <div key={label}>
+                        <span style={{color: 'var(--text-muted)'}}>{label}: </span>
+                        <strong>{val}&quot;</strong>
+                      </div>
+                    ))}
+                    {detailOrder.measurement.otherMeasurements && (
+                      <div style={{gridColumn: '1 / -1', marginTop: '0.25rem', color: '#475569'}}>
+                        <strong>Notes:</strong> {detailOrder.measurement.otherMeasurements}
+                      </div>
+                    )}
+                  </div>
                 ) : (
-                  <div style={{background: '#F9FAFB', padding: '0.75rem', borderRadius: '4px', fontSize: '0.85rem', whiteSpace: 'pre-wrap', fontFamily: 'monospace', marginTop: '0.35rem', border: '1px solid #E5E7EB'}}>
+                  <div style={{background: '#F8FAFC', padding: '0.75rem', borderRadius: '6px', fontSize: '0.85rem', marginTop: '0.35rem', border: '1px solid #E2E8F0'}}>
                     {detailOrder.measurement || 'Standard Size'}
                   </div>
                 )}
@@ -569,7 +682,7 @@ function Orders() {
               )}
             </div>
 
-            <div style={{display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', borderTop: '1px solid var(--border)', paddingTop: '1rem', flexWrap: 'wrap'}}>
+            <div style={{display: 'flex', justifyContent: 'flex-end', gap: '0.65rem', borderTop: '1px solid var(--border)', paddingTop: '1rem', flexWrap: 'wrap'}}>
               <a 
                 href={`${api.defaults.baseURL || '/api'}/orders/${detailOrder.id}/job-card`}
                 target="_blank" 
@@ -577,7 +690,7 @@ function Orders() {
                 className="btn btn-outline"
                 style={{textDecoration: 'none'}}
               >
-                📋 Job Card (PDF)
+                Job Card (PDF)
               </a>
               <a 
                 href={`${api.defaults.baseURL || '/api'}/orders/${detailOrder.id}/invoice`}
@@ -586,8 +699,18 @@ function Orders() {
                 className="btn btn-outline"
                 style={{textDecoration: 'none'}}
               >
-                🧾 Invoice (PDF)
+                Invoice (PDF)
               </a>
+              <button
+                type="button"
+                className="btn btn-outline"
+                onClick={() => {
+                  setShowDetailModal(false);
+                  handleUpdateClick(detailOrder);
+                }}
+              >
+                Update Stage / Note
+              </button>
               <button className="btn btn-primary" onClick={() => setShowDetailModal(false)}>Close</button>
             </div>
           </div>

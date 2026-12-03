@@ -1,17 +1,39 @@
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 
+const NavIcon = ({ name }) => {
+  const props = { width: 17, height: 17, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', style: { flexShrink: 0 } };
+  switch (name) {
+    case 'dashboard':
+      return <svg {...props}><rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" /><rect x="14" y="14" width="7" height="7" /><rect x="3" y="14" width="7" height="7" /></svg>;
+    case 'orders':
+      return <svg {...props}><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" /><line x1="3" y1="6" x2="21" y2="6" /><path d="M16 10a4 4 0 0 1-8 0" /></svg>;
+    case 'categories':
+      return <svg {...props}><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" /></svg>;
+    case 'designs':
+      return <svg {...props}><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" /></svg>;
+    case 'carousel':
+      return <svg {...props}><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21 15 16 10 5 21" /></svg>;
+    case 'customers':
+      return <svg {...props}><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>;
+    case 'settings':
+      return <svg {...props}><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" /></svg>;
+    default:
+      return null;
+  }
+};
+
 function AdminLayout() {
   const location = useLocation();
   const navigate = useNavigate();
   
   const navItems = [
-    { path: '/', label: 'Dashboard', icon: '📊' },
-    { path: '/orders', label: 'Orders', icon: '🛍️' },
-    { path: '/categories', label: 'Categories', icon: '📁' },
-    { path: '/designs', label: 'Designs', icon: '✨' },
-    { path: '/carousel', label: 'Hero Carousel', icon: '🖼️' },
-    { path: '/customers', label: 'Customers', icon: '👥' },
-    { path: '/settings', label: 'Settings', icon: '⚙️' },
+    { path: '/', label: 'Dashboard', icon: 'dashboard' },
+    { path: '/orders', label: 'Orders', icon: 'orders' },
+    { path: '/categories', label: 'Categories', icon: 'categories' },
+    { path: '/designs', label: 'Designs', icon: 'designs' },
+    { path: '/carousel', label: 'Hero Carousel', icon: 'carousel' },
+    { path: '/customers', label: 'Customers', icon: 'customers' },
+    { path: '/settings', label: 'Settings', icon: 'settings' },
   ];
 
   const handleLogout = () => {
@@ -30,10 +52,12 @@ function AdminLayout() {
     <div className="admin-layout">
       <aside className="sidebar">
         <div className="sidebar-header" style={{display: 'flex', alignItems: 'center', gap: '0.75rem'}}>
-          <span style={{fontSize: '1.5rem'}}>✂️</span>
+          <div style={{width: '36px', height: '36px', borderRadius: '8px', background: 'rgba(197, 155, 39, 0.16)', border: '1px solid rgba(197, 155, 39, 0.5)', color: '#EAB308', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '1.05rem'}}>
+            A
+          </div>
           <div>
-            <div style={{fontWeight: 700}}>Ammaji Fashions</div>
-            <div style={{fontSize: '0.7rem', color: '#9CA3AF', fontWeight: 'normal'}}>Bespoke Tailoring Admin</div>
+            <div style={{fontWeight: 700, fontSize: '1rem', letterSpacing: '0.02em'}}>Ammaji Fashions</div>
+            <div style={{fontSize: '0.72rem', color: '#9CA3AF', fontWeight: 400}}>Admin Workspace</div>
           </div>
         </div>
         <nav style={{flex: 1}}>
@@ -42,64 +66,59 @@ function AdminLayout() {
               key={item.path} 
               to={item.path} 
               className={`nav-item ${location.pathname === item.path ? 'active' : ''}`}
+              style={{gap: '0.75rem', fontSize: '0.9rem'}}
             >
-              <span style={{marginRight: '12px', fontSize: '1.1rem'}}>{item.icon}</span> {item.label}
+              <NavIcon name={item.icon} />
+              <span>{item.label}</span>
             </Link>
           ))}
         </nav>
 
-        <div style={{padding: '1.5rem', borderTop: '1px solid rgba(255,255,255,0.1)'}}>
+        <div style={{padding: '1.25rem 1.5rem', borderTop: '1px solid rgba(255,255,255,0.08)'}}>
           <button 
             onClick={handleLogout}
             style={{
               width: '100%', 
               padding: '0.65rem', 
-              background: 'rgba(239, 68, 68, 0.1)', 
-              color: '#F87171', 
-              border: '1px solid rgba(239, 68, 68, 0.3)', 
+              background: 'rgba(239, 68, 68, 0.12)', 
+              color: '#FCA5A5', 
+              border: '1px solid rgba(239, 68, 68, 0.25)', 
               borderRadius: '6px', 
               cursor: 'pointer',
               fontWeight: 500,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '0.5rem'
+              fontSize: '0.85rem'
             }}
           >
-            🚪 Sign Out
+            Sign Out
           </button>
         </div>
       </aside>
       
       <main className="main-content">
         <header className="topbar" style={{justifyContent: 'space-between'}}>
-          <div style={{display: 'flex', alignItems: 'center', gap: '0.75rem'}}>
-            <span style={{fontSize: '0.75rem', background: '#DCFCE7', color: '#166534', padding: '0.2rem 0.6rem', borderRadius: '12px', fontWeight: 600}}>
-              🟢 System Online
-            </span>
-            <span style={{fontSize: '0.85rem', color: 'var(--text-muted)'}}>
-              Ammaji Fashions Tailoring v2.4
-            </span>
+          <div style={{display: 'flex', alignItems: 'center', gap: '0.65rem'}}>
+            <span style={{width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#16A34A', display: 'inline-block'}} />
+            <span style={{fontSize: '0.82rem', fontWeight: 600, color: '#166534'}}>Store Live</span>
           </div>
 
-          <div style={{display: 'flex', alignItems: 'center', gap: '1.25rem'}}>
+          <div style={{display: 'flex', alignItems: 'center', gap: '1.15rem'}}>
             <a 
               href={typeof window !== 'undefined' && (window.location.origin.includes('localhost') || window.location.origin.includes('127.0.0.1')) ? 'http://127.0.0.1:5180' : 'https://ammaji-fashions-boutique.vercel.app'} 
               target="_blank" 
               rel="noreferrer" 
               className="btn btn-outline" 
-              style={{display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.85rem', textDecoration: 'none', padding: '0.4rem 0.8rem'}}
+              style={{fontSize: '0.82rem', textDecoration: 'none', padding: '0.4rem 0.85rem'}}
             >
-              🌐 Open Customer Store
+              Visit Storefront ↗
             </a>
 
-            <div style={{display: 'flex', alignItems: 'center', gap: '0.65rem'}}>
-              <div style={{width: '34px', height: '34px', borderRadius: '50%', backgroundColor: 'var(--primary)', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold'}}>
+            <div style={{display: 'flex', alignItems: 'center', gap: '0.6rem'}}>
+              <div style={{width: '32px', height: '32px', borderRadius: '50%', backgroundColor: '#1E293B', border: '1.5px solid #C59B27', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 600, fontSize: '0.85rem'}}>
                 A
               </div>
               <div style={{lineHeight: '1.2'}}>
-                <div style={{fontSize: '0.85rem', fontWeight: 600}}>Master Admin</div>
-                <div style={{fontSize: '0.75rem', color: 'var(--text-muted)'}}>admin@blouse.com</div>
+                <div style={{fontSize: '0.82rem', fontWeight: 600}}>Admin</div>
+                <div style={{fontSize: '0.72rem', color: 'var(--text-muted)'}}>admin@blouse.com</div>
               </div>
             </div>
           </div>
