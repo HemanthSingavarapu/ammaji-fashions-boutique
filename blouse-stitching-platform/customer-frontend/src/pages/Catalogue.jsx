@@ -1,10 +1,10 @@
 import { useState, useEffect, useContext, useCallback } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
-import { SearchIcon, HeartIcon } from '../components/Icons';
+import { SearchIcon } from '../components/Icons';
 import api from '../services/api';
-import { resolveMediaUrl, resolveDesignSwatch } from '../utils/designImages';
 import { useStorefrontSync } from '../utils/realtime';
+import DesignCard from '../components/DesignCard';
 
 function Catalogue() {
   const location = useLocation();
@@ -89,14 +89,11 @@ function Catalogue() {
     <div className="section container" style={{paddingTop: '3rem'}}>
       <div style={{marginBottom: '2.25rem'}}>
         <div style={{textAlign: 'center', marginBottom: '2rem'}}>
-          <div style={{fontSize: '0.72rem', letterSpacing: '0.18em', textTransform: 'uppercase', color: '#C59B27', fontWeight: 700, marginBottom: '0.35rem'}}>
-            AMMAJI FASHIONS COLLECTION
-          </div>
-          <h2 style={{fontFamily: 'var(--font-serif)', fontSize: '2.5rem', fontWeight: 500, letterSpacing: '0.04em', textTransform: 'uppercase', margin: '0 0 0.5rem 0'}}>
-            All Blouse Designs
+          <h2 style={{fontSize: '2rem', fontWeight: 600, margin: '0 0 0.4rem 0'}}>
+            Blouse Designs
           </h2>
-          <p style={{color: 'var(--text-muted)', fontSize: '0.92rem', maxWidth: '540px', margin: '0 auto'}}>
-            Pick any design you like or customize the neck, sleeves, and measurements during checkout.
+          <p style={{color: 'var(--text-muted)', fontSize: '0.92rem', maxWidth: '520px', margin: '0 auto'}}>
+            Pick any design you like, then choose your neck, sleeves, and measurements at checkout.
           </p>
         </div>
         
@@ -199,61 +196,14 @@ function Catalogue() {
         </div>
       ) : (
         <div className="lp-products-grid">
-          {filteredDesigns.map((design, idx) => {
-            const mrp = Math.round((design.price || 1500) * 1.2);
-            const isWished = wishlist.includes(design.id);
-            const resolvedImg = resolveMediaUrl(design.imageUrl);
-            const swatch = resolveDesignSwatch(
-              { ...design, imageUrl: resolvedImg },
-              idx
-            );
-
-            return (
-              <div key={design.id} className="lp-product-card">
-                <div className="lp-product-img-wrap">
-                  <span className="lp-product-tag" style={{backgroundColor: design.featured ? '#1B4D3E' : '#262626'}}>
-                    {design.featured ? 'BEST SELLER' : 'ATELIER EXCLUSIVE'}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      toggleWishlist(design.id);
-                    }}
-                    className="lp-product-wishlist-btn"
-                    title={isWished ? "Remove from Wishlist" : "Add to Wishlist"}
-                    aria-label={isWished ? "Remove from Wishlist" : "Add to Wishlist"}
-                  >
-                    <HeartIcon size={18} fill={isWished ? '#111111' : 'none'} color="#111111" />
-                  </button>
-                  <Link to={`/design/${design.id}`} style={{display: 'block', width: '100%', height: '100%'}}>
-                    <img
-                      src={resolvedImg}
-                      alt={design.name}
-                    />
-                  </Link>
-                </div>
-
-                <Link to={`/design/${design.id}`} className="lp-product-meta" style={{textDecoration: 'none', color: 'inherit'}}>
-                  <div className="lp-product-cat">
-                    {design.category?.name || 'COUTURE BLOUSE'}
-                  </div>
-                  <h3 className="lp-product-title">
-                    {design.name}
-                  </h3>
-                  <div className="lp-product-price-row">
-                    <span className="lp-price-mrp">₹ {mrp}</span>
-                    <span className="lp-price-sale">₹ {design.price}</span>
-                    <span className="lp-price-off">17% OFF</span>
-                  </div>
-                  <div className="lp-swatch-row">
-                    <span className="lp-swatch-dot" style={{backgroundColor: swatch.hex}} />
-                    <span style={{fontSize: '0.75rem', color: '#666666'}}>{swatch.name}</span>
-                  </div>
-                </Link>
-              </div>
-            );
-          })}
+          {filteredDesigns.map((design) => (
+            <DesignCard
+              key={design.id}
+              design={design}
+              isWished={wishlist.includes(design.id)}
+              onToggleWishlist={toggleWishlist}
+            />
+          ))}
         </div>
       )}
     </div>

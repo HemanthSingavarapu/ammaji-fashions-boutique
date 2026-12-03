@@ -84,7 +84,7 @@ function Navbar() {
         <div className="lp-tier-2-inner">
           <div className="lp-tier-2-left">
             <span className="lp-brands-tag">
-              AMMAJI FASHIONS <span style={{color: '#C59B27'}}>•</span> VISAKHAPATNAM
+              Ammaji Fashions <span style={{color: '#C59B27'}}>•</span> Visakhapatnam
             </span>
             <button
               type="button"
@@ -161,7 +161,7 @@ function Navbar() {
                 <path d="M14 7.5 L9.5 19.5 M14 7.5 L18.5 19.5 M11 15.5 H17" stroke="#111111" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
                 <circle cx="14" cy="6" r="1" fill="#C59B27" />
               </svg>
-              <span className="brand-main-wordmark">AMMAJI FASHIONS</span>
+              <span className="brand-main-wordmark">Ammaji Fashions</span>
             </Link>
 
             {/* Primary Nav Links */}
@@ -169,27 +169,27 @@ function Navbar() {
               <ul className="nav-menu">
                 <li>
                   <NavLink to="/" end className="nav-link" onClick={closeMobileMenu}>
-                    HOME
+                    Home
                   </NavLink>
                 </li>
                 <li>
                   <NavLink to="/catalogue" className="nav-link" onClick={closeMobileMenu}>
-                    CATALOGUE
+                    Designs
                   </NavLink>
                 </li>
                 <li>
                   <NavLink to="/studio" className="nav-link" onClick={closeMobileMenu}>
-                    CUSTOM STUDIO
+                    Custom Studio
                   </NavLink>
                 </li>
                 <li>
                   <NavLink to="/guide" className="nav-link" onClick={closeMobileMenu}>
-                    MEASURE GUIDE
+                    Measure Guide
                   </NavLink>
                 </li>
                 <li>
                   <NavLink to="/track" className="nav-link" onClick={closeMobileMenu}>
-                    TRACK ORDER
+                    Track Order
                   </NavLink>
                 </li>
               </ul>
@@ -259,7 +259,7 @@ function Navbar() {
               className="lp-express-pill"
             >
               <MapPinIcon size={13} color="#FFFFFF" />
-              Home Pickup! <span>Check Pincode</span>
+              Check Pickup
             </button>
           </div>
 
