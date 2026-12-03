@@ -6,6 +6,7 @@ from fastapi.responses import PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.database import engine, Base, SessionLocal
+from app.config import settings
 from app.initial_data import seed_database, auto_migrate
 from app.routers import auth, catalogue, orders, measurements, wishlist, payments, admin
 
@@ -47,7 +48,13 @@ def home():
 @app.get("/api/ping")
 @app.get("/ping")
 def ping():
-    return {"status": "ok", "service": "Ammaji Fashions API"}
+    is_persistent_db = not settings.DATABASE_URL.startswith("sqlite")
+    return {
+        "status": "ok",
+        "service": "Ammaji Fashions API",
+        "database": "postgresql" if is_persistent_db else "sqlite_ephemeral",
+        "persistent": is_persistent_db,
+    }
 
 # Mount routers
 app.include_router(auth.router)

@@ -1,5 +1,22 @@
 import { createContext, useState, useEffect } from 'react';
-import api, { setManualLogout } from '../services/api';
+import api, { setManualLogout, getStoredToken, clearStoredSession } from '../services/api';
+
+const readStoredUser = () => {
+  try {
+    return localStorage.getItem('user') || sessionStorage.getItem('user');
+  } catch (e) {
+    return sessionStorage.getItem('user');
+  }
+};
+
+const writeStoredSession = (token, userJson) => {
+  sessionStorage.setItem('token', token);
+  sessionStorage.setItem('user', userJson);
+  try {
+    localStorage.setItem('token', token);
+    localStorage.setItem('user', userJson);
+  } catch (e) {}
+};
 
 export const AuthContext = createContext();
 
@@ -8,16 +25,15 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Read session-only storage
-    const storedUser = sessionStorage.getItem('user');
-    const token = sessionStorage.getItem('token');
+    const storedUser = readStoredUser();
+    const token = getStoredToken();
     
     if (storedUser && token) {
       try {
         setUser(JSON.parse(storedUser));
+        writeStoredSession(token, storedUser);
       } catch (err) {
-        sessionStorage.removeItem('user');
-        sessionStorage.removeItem('token');
+        clearStoredSession();
       }
     }
     setLoading(false);
@@ -35,18 +51,18 @@ export const AuthProvider = ({ children }) => {
 
   const refreshUser = async () => {
     try {
-      const token = sessionStorage.getItem('token');
+      const token = getStoredToken();
       if (!token) {
         setUser(null);
         return null;
       }
       const res = await api.get('/auth/validate-session');
       // Abort sync if the user manually logged out while the request was in flight
-      if (!sessionStorage.getItem('token')) return null;
+      if (!getStoredToken()) return null;
       if (res.data?.user) {
         const nextJson = JSON.stringify(res.data.user);
-        if (sessionStorage.getItem('user') !== nextJson) {
-          sessionStorage.setItem('user', nextJson);
+        if (readStoredUser() !== nextJson) {
+          writeStoredSession(token, nextJson);
           setUser(res.data.user);
         }
         return res.data.user;
@@ -93,22 +109,15 @@ export const AuthProvider = ({ children }) => {
   const login = (token, userData) => {
     setManualLogout(false);
     sessionStorage.removeItem('logout_reason');
-    sessionStorage.setItem('token', token);
-    sessionStorage.setItem('user', JSON.stringify(userData));
+    writeStoredSession(token, JSON.stringify(userData));
     setUser(userData);
   };
 
   const logout = async () => {
-    const token = sessionStorage.getItem('token');
+    const token = getStoredToken();
     // Mark manual logout and clear client session immediately before navigating or awaiting network
     setManualLogout(true);
-    sessionStorage.removeItem('token');
-    sessionStorage.removeItem('user');
-    sessionStorage.removeItem('logout_reason');
-    try {
-      localStorage.removeItem('token');
-      localStorage.removeItem('user');
-    } catch (e) {}
+    clearStoredSession();
     setUser(null);
 
     try {

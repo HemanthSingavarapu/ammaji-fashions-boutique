@@ -4,7 +4,7 @@ class Settings:
     PROJECT_NAME: str = "Blouse Stitching Platform API"
     SECRET_KEY: str = os.getenv("JWT_SECRET", "94a08da1fecbb6e8b46990538c7b50b2b8c9d0d3c051268b355883713f01b18361b7829704e6c1df7c6b5419811f5e8f4989679f2913e61897c8cf9fc13c3b52")
     ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 # 24 hours
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 30 # 30 days persistent login
     DATABASE_URL: str = os.getenv("DATABASE_URL", "sqlite:///./blouse.db")
     PORT: int = int(os.getenv("PORT", "8080"))
     FRONTEND_URL: str = os.getenv("FRONTEND_URL", "https://ammaji-fashions-boutique.vercel.app")

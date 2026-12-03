@@ -11,10 +11,29 @@ const api = axios.create({
   timeout: 15000,
 });
 
-// Request interceptor to add JWT token from sessionStorage
+// Safe token read/clear across localStorage and sessionStorage
+export const getStoredToken = () => {
+  try {
+    return localStorage.getItem('token') || sessionStorage.getItem('token');
+  } catch (e) {
+    return sessionStorage.getItem('token');
+  }
+};
+
+export const clearStoredSession = () => {
+  sessionStorage.removeItem('token');
+  sessionStorage.removeItem('user');
+  sessionStorage.removeItem('logout_reason');
+  try {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+  } catch (e) {}
+};
+
+// Request interceptor to add JWT token
 api.interceptors.request.use(
   (config) => {
-    const token = sessionStorage.getItem('token');
+    const token = getStoredToken();
     if (token && !config.headers?.['Authorization']) {
       config.headers['Authorization'] = `Bearer ${token}`;
     }
@@ -33,17 +52,11 @@ api.interceptors.response.use(
         url.includes('/auth/login') ||
         url.includes('/auth/register') ||
         url.includes('/auth/logout');
-      const hasActiveSession = Boolean(sessionStorage.getItem('token'));
+      const hasActiveSession = Boolean(getStoredToken());
 
       // Do NOT trigger session redirect for auth endpoints, manual logouts, or already-cleared sessions
       if (!isAuthEndpoint && !isManualLogout && hasActiveSession) {
-        sessionStorage.removeItem('token');
-        sessionStorage.removeItem('user');
-        sessionStorage.removeItem('logout_reason');
-        try {
-          localStorage.removeItem('token');
-          localStorage.removeItem('user');
-        } catch (e) {}
+        clearStoredSession();
 
         // Notify in-memory context
         if (typeof window !== 'undefined') {
