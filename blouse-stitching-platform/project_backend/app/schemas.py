@@ -306,8 +306,16 @@ class CarouselSlideResponse(CarouselSlideBase):
 class UpiSettingsUpdate(BaseModel):
     upiVpa: str
     upiPayeeName: str
+    bankName: Optional[str] = None
+    bankAccountNo: Optional[str] = None
+    bankIfsc: Optional[str] = None
+    bankBranch: Optional[str] = None
 
 class UpiSettingsResponse(BaseModel):
     upiVpa: str
     upiPayeeName: str
+    bankName: str = "Federal Bank"
+    bankAccountNo: str = "77770113307348"
+    bankIfsc: str = "FDRL0007777"
+    bankBranch: str = "Mumbai Main Branch"
     source: str = "env"

@@ -16,7 +16,7 @@ from app.config import settings
 from app.database import get_db
 from app import models, schemas
 from app.realtime import notify_storefront
-from app.upi_service import generate_upi_payment_info, get_effective_upi_config
+from app.upi_service import generate_upi_payment_info, get_effective_upi_config, get_effective_bank_config
 
 router = APIRouter(prefix="/api/payments", tags=["payments"])
 
@@ -217,11 +217,13 @@ def get_upi_payment_info(
                 target_amount = order.paidAmount if (order.paidAmount and order.paidAmount > 0) else order.amount
 
     upi_vpa, upi_payee_name, _ = get_effective_upi_config(db)
+    bank_details = get_effective_bank_config(db)
     return generate_upi_payment_info(
         amount=target_amount,
         order_number=target_order_number,
         upi_vpa=upi_vpa,
-        payee_name=upi_payee_name
+        payee_name=upi_payee_name,
+        bank_details=bank_details
     )
 
 @router.post("/submit-utr", response_model=schemas.PaymentResponse)

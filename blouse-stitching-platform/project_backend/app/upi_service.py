@@ -33,11 +33,40 @@ def get_effective_upi_config(db: Optional[Session] = None) -> tuple[str, str, st
 
     return vpa, payee, source
 
+def get_effective_bank_config(db: Optional[Session] = None) -> dict:
+    """
+    Returns effective bank account details, checking admin-saved database
+    settings first and falling back to environment config.
+    """
+    bank = {
+        "bankName": settings.BANK_NAME.strip(),
+        "accountNumber": settings.BANK_ACCOUNT_NO.strip(),
+        "ifsc": settings.BANK_IFSC.strip().upper(),
+        "branch": settings.BANK_BRANCH.strip(),
+    }
+    if db is not None:
+        rows = (
+            db.query(models.StoreSetting)
+            .filter(models.StoreSetting.key.in_(["bank_name", "bank_account_no", "bank_ifsc", "bank_branch"]))
+            .all()
+        )
+        mapping = {row.key: (row.value or "").strip() for row in rows}
+        if mapping.get("bank_name"):
+            bank["bankName"] = mapping["bank_name"]
+        if mapping.get("bank_account_no"):
+            bank["accountNumber"] = mapping["bank_account_no"]
+        if mapping.get("bank_ifsc"):
+            bank["ifsc"] = mapping["bank_ifsc"].upper()
+        if mapping.get("bank_branch"):
+            bank["branch"] = mapping["bank_branch"]
+    return bank
+
 def generate_upi_payment_info(
     amount: float,
     order_number: str,
     upi_vpa: Optional[str] = None,
-    payee_name: Optional[str] = None
+    payee_name: Optional[str] = None,
+    bank_details: Optional[dict] = None
 ) -> dict:
     # Sanitize payee name: remove '&' and special symbols to prevent QR URL corruption in UPI scanner apps
     raw_payee = payee_name or settings.UPI_PAYEE_NAME
@@ -69,6 +98,14 @@ def generate_upi_payment_info(
     img_b64 = base64.b64encode(buffered.getvalue()).decode("utf-8")
     data_uri = f"data:image/png;base64,{img_b64}"
 
+    effective_bank = {
+        "bankName": (bank_details or {}).get("bankName") or settings.BANK_NAME.strip(),
+        "accountNumber": (bank_details or {}).get("accountNumber") or settings.BANK_ACCOUNT_NO.strip(),
+        "ifsc": ((bank_details or {}).get("ifsc") or settings.BANK_IFSC.strip()).upper(),
+        "branch": (bank_details or {}).get("branch") or settings.BANK_BRANCH.strip(),
+        "accountHolder": safe_payee,
+    }
+
     return {
         "upiString": upi_str,
         "qrCodeDataUrl": data_uri,
@@ -76,5 +113,5 @@ def generate_upi_payment_info(
         "payeeName": safe_payee,
         "amount": amount,
         "orderNumber": order_number,
-        "bankDetails": None
+        "bankDetails": effective_bank
     }

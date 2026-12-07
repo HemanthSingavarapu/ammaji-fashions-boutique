@@ -9,7 +9,7 @@ from app import models, schemas
 from app.security import get_current_admin
 from app.email_service import send_order_status_update
 from app.realtime import notify_storefront
-from app.upi_service import get_effective_upi_config
+from app.upi_service import get_effective_upi_config, get_effective_bank_config
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 
@@ -457,9 +457,14 @@ def get_admin_upi_settings(
     db: Session = Depends(get_db)
 ):
     upi_vpa, upi_payee_name, source = get_effective_upi_config(db)
+    bank = get_effective_bank_config(db)
     return {
         "upiVpa": upi_vpa,
         "upiPayeeName": upi_payee_name,
+        "bankName": bank["bankName"],
+        "bankAccountNo": bank["accountNumber"],
+        "bankIfsc": bank["ifsc"],
+        "bankBranch": bank["branch"],
         "source": source
     }
 
@@ -480,7 +485,17 @@ def update_admin_upi_settings(
     if not clean_payee:
         raise HTTPException(status_code=400, detail="Payee name cannot be empty.")
 
-    for key, val in [("upi_vpa", clean_vpa), ("upi_payee_name", clean_payee)]:
+    updates = [("upi_vpa", clean_vpa), ("upi_payee_name", clean_payee)]
+    if payload.bankName is not None and payload.bankName.strip():
+        updates.append(("bank_name", payload.bankName.strip()))
+    if payload.bankAccountNo is not None and payload.bankAccountNo.strip():
+        updates.append(("bank_account_no", payload.bankAccountNo.strip()))
+    if payload.bankIfsc is not None and payload.bankIfsc.strip():
+        updates.append(("bank_ifsc", payload.bankIfsc.strip().upper()))
+    if payload.bankBranch is not None and payload.bankBranch.strip():
+        updates.append(("bank_branch", payload.bankBranch.strip()))
+
+    for key, val in updates:
         setting = db.query(models.StoreSetting).filter(models.StoreSetting.key == key).first()
         if not setting:
             db.add(models.StoreSetting(key=key, value=val))
@@ -488,8 +503,13 @@ def update_admin_upi_settings(
             setting.value = val
 
     db.commit()
+    bank = get_effective_bank_config(db)
     return {
         "upiVpa": clean_vpa,
         "upiPayeeName": clean_payee,
+        "bankName": bank["bankName"],
+        "bankAccountNo": bank["accountNumber"],
+        "bankIfsc": bank["ifsc"],
+        "bankBranch": bank["branch"],
         "source": "database"
     }

@@ -929,13 +929,20 @@ function Checkout() {
                     const safeNote = `Order-${order?.orderNumber || 'NEW_ORDER'}`;
                     const upiUri = upiData?.upiString || `upi://pay?pa=${displayVpa}&pn=${encodeURIComponent(safePayee)}&am=${amountToPayToday.toFixed(2)}&cu=INR&tn=${encodeURIComponent(safeNote)}`;
                     const qrImageSrc = upiData?.qrCodeDataUrl || `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(upiUri)}`;
+                    const bankInfo = upiData?.bankDetails || {
+                      bankName: 'Federal Bank',
+                      accountNumber: '77770113307348',
+                      ifsc: 'FDRL0007777',
+                      branch: 'Mumbai Main Branch',
+                      accountHolder: safePayee
+                    };
 
                     return (
                       <div>
                         {/* Step A: Scan & Pay */}
                         <div style={{textAlign: 'center', paddingBottom: '1.25rem', borderBottom: '1px solid #EFEFEF', marginBottom: '1.25rem'}}>
                           <div style={{fontSize: '0.76rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#6B7280', marginBottom: '0.75rem'}}>
-                            Step 1 — Scan QR or Tap to Pay ₹{amountToPayToday}
+                            Step 1 — Scan QR, Pay UPI ID, or Bank Transfer ₹{amountToPayToday}
                           </div>
 
                           <div style={{display: 'inline-block', padding: '10px', border: '1px solid #EAEAEA', background: '#FFFFFF', marginBottom: '0.85rem'}}>
@@ -962,12 +969,45 @@ function Checkout() {
                           <a href={upiUri} className="btn btn-outline" style={{fontSize: '0.78rem', padding: '0.5rem 1.2rem', textDecoration: 'none'}}>
                             Open GPay / PhonePe / Paytm
                           </a>
+
+                          {/* Direct Bank Transfer (IMPS / NEFT / UPI Account) */}
+                          <div style={{marginTop: '1.15rem', background: '#FAFAFA', border: '1px solid #E5E5E5', padding: '0.9rem 1rem', textAlign: 'left', fontSize: '0.82rem', color: '#374151'}}>
+                            <div style={{fontWeight: 700, fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.08em', color: '#6B7280', marginBottom: '0.5rem'}}>
+                              Or Bank Transfer (IMPS / NEFT / Bank App)
+                            </div>
+                            <div style={{display: 'grid', gap: '0.35rem'}}>
+                              <div style={{display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.4rem'}}>
+                                <span>Bank: <strong>{bankInfo.bankName}</strong></span>
+                                <span>Branch: <strong>{bankInfo.branch}</strong></span>
+                              </div>
+                              <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.4rem'}}>
+                                <span>Account No: <strong style={{fontFamily: 'monospace'}}>{bankInfo.accountNumber}</strong></span>
+                                <button
+                                  type="button"
+                                  onClick={() => handleCopy(bankInfo.accountNumber, 'Account No')}
+                                  style={{border: '1px solid #D1D5DB', background: '#FFFFFF', padding: '2px 8px', fontSize: '0.72rem', fontWeight: 600, cursor: 'pointer'}}
+                                >
+                                  {copiedText === 'Account No' ? '✓ Copied' : 'Copy A/c'}
+                                </button>
+                              </div>
+                              <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.4rem'}}>
+                                <span>IFSC Code: <strong style={{fontFamily: 'monospace'}}>{bankInfo.ifsc}</strong></span>
+                                <button
+                                  type="button"
+                                  onClick={() => handleCopy(bankInfo.ifsc, 'IFSC')}
+                                  style={{border: '1px solid #D1D5DB', background: '#FFFFFF', padding: '2px 8px', fontSize: '0.72rem', fontWeight: 600, cursor: 'pointer'}}
+                                >
+                                  {copiedText === 'IFSC' ? '✓ Copied' : 'Copy IFSC'}
+                                </button>
+                              </div>
+                            </div>
+                          </div>
                         </div>
 
                         {/* Step B: Enter UTR */}
                         <div>
                           <label htmlFor="checkout-utr" className="form-label" style={{fontWeight: 700, fontSize: '0.86rem', color: '#111111'}}>
-                            Step 2 — Enter 12-Digit UPI Reference / UTR Number <span style={{color: '#DC2626'}}>*</span>
+                            Step 2 — Enter 12-Digit UPI Reference / Bank UTR Number <span style={{color: '#DC2626'}}>*</span>
                           </label>
                           <input
                             id="checkout-utr"
@@ -985,7 +1025,7 @@ function Checkout() {
                             style={{fontFamily: 'monospace', fontSize: '1rem', letterSpacing: '0.06em', fontWeight: 600}}
                           />
                           <div style={{fontSize: '0.76rem', color: '#6B7280', marginTop: '0.45rem', lineHeight: 1.45}}>
-                            After paying ₹{amountToPayToday}, copy the 12-digit transaction reference shown in <strong>Google Pay</strong> (UPI transaction ID), <strong>PhonePe</strong> (UTR), or <strong>Paytm</strong> (UPI Ref No.).
+                            After paying ₹{amountToPayToday}, copy the reference number shown in <strong>Google Pay</strong> (UPI transaction ID), <strong>PhonePe</strong> (UTR), <strong>Paytm</strong> (UPI Ref No.), or your bank IMPS/NEFT receipt.
                           </div>
                         </div>
                       </div>

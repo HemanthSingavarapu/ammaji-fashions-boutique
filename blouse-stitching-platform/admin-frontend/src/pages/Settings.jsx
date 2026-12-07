@@ -18,6 +18,10 @@ function Settings() {
   const [upiConfig, setUpiConfig] = useState({
     upiVpa: '',
     upiPayeeName: 'Ammaji Fashions',
+    bankName: 'Federal Bank',
+    bankAccountNo: '77770113307348',
+    bankIfsc: 'FDRL0007777',
+    bankBranch: 'Mumbai Main Branch',
     source: 'env'
   });
   const [upiSaving, setUpiSaving] = useState(false);
@@ -50,10 +54,14 @@ function Settings() {
     try {
       const res = await api.put('/admin/upi-settings', {
         upiVpa: upiConfig.upiVpa,
-        upiPayeeName: upiConfig.upiPayeeName
+        upiPayeeName: upiConfig.upiPayeeName,
+        bankName: upiConfig.bankName,
+        bankAccountNo: upiConfig.bankAccountNo,
+        bankIfsc: upiConfig.bankIfsc,
+        bankBranch: upiConfig.bankBranch
       });
       setUpiConfig(res.data);
-      setUpiNotice(`Live UPI QR updated to "${res.data.upiVpa}" (${res.data.upiPayeeName}). Customers will now pay directly to this UPI ID.`);
+      setUpiNotice(`Live UPI QR (${res.data.upiVpa}) and bank details (${res.data.bankName} • ${res.data.bankAccountNo}) saved.`);
     } catch (err) {
       setUpiError(err.response?.data?.detail || 'Failed to update UPI ID.');
     } finally {
@@ -141,8 +149,56 @@ function Settings() {
             />
           </div>
           <div>
+            <label htmlFor="settings-bank-name" style={{display: 'block', marginBottom: '0.4rem', fontWeight: 500, fontSize: '0.85rem'}}>
+              Bank Name
+            </label>
+            <input
+              id="settings-bank-name"
+              type="text"
+              value={upiConfig.bankName || ''}
+              onChange={e => setUpiConfig({...upiConfig, bankName: e.target.value})}
+              style={{width: '100%', padding: '0.65rem', border: '1px solid var(--border)', borderRadius: '4px'}}
+            />
+          </div>
+          <div>
+            <label htmlFor="settings-bank-acc" style={{display: 'block', marginBottom: '0.4rem', fontWeight: 500, fontSize: '0.85rem'}}>
+              Bank Account Number
+            </label>
+            <input
+              id="settings-bank-acc"
+              type="text"
+              value={upiConfig.bankAccountNo || ''}
+              onChange={e => setUpiConfig({...upiConfig, bankAccountNo: e.target.value})}
+              style={{width: '100%', padding: '0.65rem', border: '1px solid var(--border)', borderRadius: '4px', fontFamily: 'monospace'}}
+            />
+          </div>
+          <div>
+            <label htmlFor="settings-bank-ifsc" style={{display: 'block', marginBottom: '0.4rem', fontWeight: 500, fontSize: '0.85rem'}}>
+              IFSC Code
+            </label>
+            <input
+              id="settings-bank-ifsc"
+              type="text"
+              value={upiConfig.bankIfsc || ''}
+              onChange={e => setUpiConfig({...upiConfig, bankIfsc: e.target.value.toUpperCase()})}
+              style={{width: '100%', padding: '0.65rem', border: '1px solid var(--border)', borderRadius: '4px', fontFamily: 'monospace'}}
+            />
+          </div>
+          <div>
+            <label htmlFor="settings-bank-branch" style={{display: 'block', marginBottom: '0.4rem', fontWeight: 500, fontSize: '0.85rem'}}>
+              Branch
+            </label>
+            <input
+              id="settings-bank-branch"
+              type="text"
+              value={upiConfig.bankBranch || ''}
+              onChange={e => setUpiConfig({...upiConfig, bankBranch: e.target.value})}
+              style={{width: '100%', padding: '0.65rem', border: '1px solid var(--border)', borderRadius: '4px'}}
+            />
+          </div>
+          <div>
             <button type="submit" disabled={upiSaving} className="btn btn-primary" style={{padding: '0.65rem 1.4rem'}}>
-              {upiSaving ? 'Saving UPI...' : 'Save Live UPI ID'}
+              {upiSaving ? 'Saving...' : 'Save Payment Account'}
             </button>
           </div>
         </div>
