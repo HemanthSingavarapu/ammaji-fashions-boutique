@@ -247,6 +247,17 @@ class PaymentVerificationRequest(BaseModel):
     verified: bool
     rejectionReason: Optional[str] = None
 
+class RazorpayCreateOrderRequest(BaseModel):
+    orderId: int
+    paymentType: Optional[str] = "ADVANCE_20"
+
+class RazorpayVerifyRequest(BaseModel):
+    orderId: int
+    razorpay_order_id: str
+    razorpay_payment_id: str
+    razorpay_signature: str
+    paymentType: Optional[str] = "ADVANCE_20"
+
 class PaymentResponse(BaseModel):
     id: int
     orderId: int
@@ -291,3 +302,12 @@ class CarouselSlideResponse(CarouselSlideBase):
     updatedAt: Optional[datetime] = None
 
     model_config = ConfigDict(from_attributes=True)
+
+class UpiSettingsUpdate(BaseModel):
+    upiVpa: str
+    upiPayeeName: str
+
+class UpiSettingsResponse(BaseModel):
+    upiVpa: str
+    upiPayeeName: str
+    source: str = "env"

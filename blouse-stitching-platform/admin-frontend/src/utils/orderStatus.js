@@ -1,5 +1,6 @@
 export const ORDER_STAGES = [
   { value: 'ORDER_PLACED', label: 'Order Placed', desc: 'New order placed' },
+  { value: 'PAYMENT_UNDER_REVIEW', label: 'Payment Check', desc: 'UTR submitted, waiting verification' },
   { value: 'PAYMENT_CONFIRMED', label: 'Order Confirmed', desc: 'Payment verified' },
   { value: 'MATERIAL_AWAITING', label: 'Awaiting Cloth', desc: 'Waiting for customer saree cloth' },
   { value: 'MATERIAL_RECEIVED', label: 'Cloth Received', desc: 'Cloth received at shop' },
@@ -14,6 +15,7 @@ export const ORDER_STAGES = [
 
 export const PIPELINE_SEQUENCE = [
   'ORDER_PLACED',
+  'PAYMENT_UNDER_REVIEW',
   'PAYMENT_CONFIRMED',
   'MATERIAL_AWAITING',
   'MATERIAL_RECEIVED',
@@ -34,7 +36,7 @@ export const getStatusLabel = (status) => {
 export const getStatusBadgeStyle = (status) => {
   if (status === 'CANCELLED') return { bg: '#FEE2E2', color: '#991B1B', border: '#FECACA' };
   if (status === 'DELIVERED') return { bg: '#DCFCE7', color: '#166534', border: '#BBF7D0' };
-  if (status === 'READY_FOR_DELIVERY' || status === 'SHIPPED') {
+  if (status === 'PAYMENT_UNDER_REVIEW' || status === 'READY_FOR_DELIVERY' || status === 'SHIPPED') {
     return { bg: '#FEF3C7', color: '#92400E', border: '#FDE68A' };
   }
   if (status === 'ORDER_PLACED' || status === 'PAYMENT_CONFIRMED' || status === 'MATERIAL_AWAITING') {

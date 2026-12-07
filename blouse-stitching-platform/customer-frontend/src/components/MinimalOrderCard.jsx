@@ -8,6 +8,7 @@ import { getReorderTarget, downloadOrderInvoicePdf } from '../utils/orderActions
 
 const STATUS_LABELS = {
   ORDER_PLACED: 'Order Placed',
+  PAYMENT_UNDER_REVIEW: 'Payment Under Review',
   PAYMENT_CONFIRMED: 'Order Confirmed',
   MATERIAL_AWAITING: 'Awaiting Cloth',
   MATERIAL_RECEIVED: 'Cloth Received',
@@ -23,16 +24,19 @@ const STATUS_LABELS = {
 const getStatusStyle = (status) => {
   if (status === 'CANCELLED') return { bg: '#FEE2E2', color: '#991B1B' };
   if (status === 'DELIVERED') return { bg: '#DCFCE7', color: '#166534' };
-  if (status === 'READY_FOR_DELIVERY' || status === 'SHIPPED') return { bg: '#FEF3C7', color: '#92400E' };
+  if (status === 'PAYMENT_UNDER_REVIEW' || status === 'READY_FOR_DELIVERY' || status === 'SHIPPED') return { bg: '#FEF3C7', color: '#92400E' };
   return { bg: '#EFF6FF', color: '#1E40AF' };
 };
 
-function MinimalOrderCard({ order, onCancelClick, onError, compact = false }) {
+function MinimalOrderCard({ order, onCancelClick, onError, onRefresh, compact = false }) {
   const navigate = useNavigate();
   const [downloading, setDownloading] = useState(false);
+  const [retryUtr, setRetryUtr] = useState('');
+  const [submittingUtr, setSubmittingUtr] = useState(false);
+  const [utrFeedback, setUtrFeedback] = useState('');
 
   const isCancelled = order.orderStatus === 'CANCELLED';
-  const canCancel = order.orderStatus === 'ORDER_PLACED' || order.orderStatus === 'PAYMENT_CONFIRMED';
+  const canCancel = ['ORDER_PLACED', 'PAYMENT_UNDER_REVIEW', 'PAYMENT_CONFIRMED'].includes(order.orderStatus);
   const statusStyle = getStatusStyle(order.orderStatus);
   const statusLabel =
     STATUS_LABELS[order.orderStatus] ||
@@ -222,6 +226,81 @@ function MinimalOrderCard({ order, onCancelClick, onError, compact = false }) {
           </button>
         )}
       </div>
+
+      {/* Direct UPI UTR review / retry status note */}
+      {!isCancelled && order.paymentStatus === 'UNDER_REVIEW' && (
+        <div
+          style={{
+            marginTop: '0.75rem',
+            padding: '0.55rem 0.8rem',
+            backgroundColor: '#FFFBEB',
+            border: '1px solid #FDE68A',
+            fontSize: '0.78rem',
+            color: '#92400E'
+          }}
+        >
+          UTR Reference <strong style={{ fontFamily: 'monospace' }}>{order.transactionNumber}</strong> submitted — awaiting owner verification.
+        </div>
+      )}
+
+      {!isCancelled && (order.paymentStatus === 'REJECTED' || order.paymentStatus === 'PENDING') && (
+        <div
+          style={{
+            marginTop: '0.75rem',
+            padding: '0.75rem 0.85rem',
+            backgroundColor: order.paymentStatus === 'REJECTED' ? '#FEF2F2' : '#F9FAFB',
+            border: `1px solid ${order.paymentStatus === 'REJECTED' ? '#FECACA' : '#E5E7EB'}`,
+            fontSize: '0.78rem',
+            color: order.paymentStatus === 'REJECTED' ? '#991B1B' : '#374151'
+          }}
+        >
+          <div style={{ fontWeight: 600, marginBottom: '0.4rem' }}>
+            {order.paymentStatus === 'REJECTED'
+              ? 'UTR verification did not match. Please enter the correct 12-digit UPI UTR:'
+              : 'Enter 12-digit UPI Reference / UTR to submit payment proof:'}
+          </div>
+          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+            <input
+              type="text"
+              placeholder="12-digit UTR number"
+              maxLength={22}
+              value={retryUtr}
+              onChange={(e) => setRetryUtr(e.target.value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase())}
+              className="form-control"
+              style={{ flex: '1 1 180px', padding: '0.35rem 0.65rem', fontSize: '0.8rem', fontFamily: 'monospace' }}
+            />
+            <button
+              type="button"
+              disabled={submittingUtr || retryUtr.length < 10}
+              onClick={async () => {
+                setSubmittingUtr(true);
+                setUtrFeedback('');
+                try {
+                  await api.post('/payments/submit-utr', {
+                    orderId: order.id,
+                    utrNumber: retryUtr,
+                    paymentType: order.paymentType || 'ADVANCE_20'
+                  });
+                  setRetryUtr('');
+                  setUtrFeedback('UTR submitted for review!');
+                  onRefresh?.();
+                } catch (err) {
+                  setUtrFeedback(err.response?.data?.detail || 'Could not submit UTR.');
+                } finally {
+                  setSubmittingUtr(false);
+                }
+              }}
+              className="btn btn-primary"
+              style={{ padding: '0.35rem 0.9rem', fontSize: '0.78rem' }}
+            >
+              {submittingUtr ? 'Saving...' : 'Submit UTR'}
+            </button>
+          </div>
+          {utrFeedback && (
+            <div style={{ marginTop: '0.35rem', fontWeight: 600 }}>{utrFeedback}</div>
+          )}
+        </div>
+      )}
 
       {/* Compact Refund / Cancellation Note (only when cancelled) */}
       {isCancelled && order.paymentStatus === 'SUCCESS' && (

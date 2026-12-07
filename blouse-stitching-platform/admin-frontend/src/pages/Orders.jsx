@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import api from '../services/api';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import {
   ORDER_STAGES,
   getStatusLabel,
@@ -9,7 +9,7 @@ import {
   formatISTDateTime
 } from '../utils/orderStatus';
 
-const NEW_STATUSES = ['ORDER_PLACED', 'PAYMENT_CONFIRMED', 'MATERIAL_AWAITING'];
+const NEW_STATUSES = ['ORDER_PLACED', 'PAYMENT_UNDER_REVIEW', 'PAYMENT_CONFIRMED', 'MATERIAL_AWAITING'];
 const STITCHING_STATUSES = ['MATERIAL_RECEIVED', 'DESIGNING_IN_PROGRESS', 'STITCHING_IN_PROGRESS', 'QUALITY_CHECK'];
 const READY_STATUSES = ['READY_FOR_DELIVERY', 'SHIPPED'];
 
@@ -34,6 +34,14 @@ function Orders() {
   const [detailOrder, setDetailOrder] = useState(null);
 
   const navigate = useNavigate();
+  const location = useLocation();
+
+  useEffect(() => {
+    const f = new URLSearchParams(location.search).get('filter');
+    if (f) {
+      setStatusFilter(f.toUpperCase());
+    }
+  }, [location.search]);
 
   const fetchOrders = () => {
     setLoading(true);
@@ -166,6 +174,7 @@ function Orders() {
     document.body.removeChild(link);
   };
 
+  const reviewCount = orders.filter(o => o.paymentStatus === 'UNDER_REVIEW').length;
   const newCount = orders.filter(o => NEW_STATUSES.includes(o.orderStatus)).length;
   const stitchingCount = orders.filter(o => STITCHING_STATUSES.includes(o.orderStatus)).length;
   const readyCount = orders.filter(o => READY_STATUSES.includes(o.orderStatus)).length;
@@ -176,12 +185,14 @@ function Orders() {
     const q = searchTerm.trim().toLowerCase();
     const matchesSearch = !q ||
       (order.orderNumber && order.orderNumber.toLowerCase().includes(q)) ||
+      (order.transactionNumber && order.transactionNumber.toLowerCase().includes(q)) ||
       (order.user?.name && order.user.name.toLowerCase().includes(q)) ||
       (order.user?.mobile && order.user.mobile.includes(q)) ||
       ((order.design?.name || order.customDesignName || '').toLowerCase().includes(q));
     
     if (!matchesSearch) return false;
     if (statusFilter === 'ALL') return true;
+    if (statusFilter === 'REVIEW') return order.paymentStatus === 'UNDER_REVIEW';
     if (statusFilter === 'NEW') return NEW_STATUSES.includes(order.orderStatus);
     if (statusFilter === 'STITCHING') return STITCHING_STATUSES.includes(order.orderStatus);
     if (statusFilter === 'READY') return READY_STATUSES.includes(order.orderStatus);
@@ -232,7 +243,7 @@ function Orders() {
               name="orderSearch"
               aria-label="Search orders by order number, customer name, design, or phone"
               type="text" 
-              placeholder="Search Order #, Customer, Phone, or Design..."
+              placeholder="Search Order #, UTR, Customer, Phone, or Design..."
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
               style={{
@@ -256,6 +267,7 @@ function Orders() {
           <div style={{display: 'flex', gap: '0.45rem', flexWrap: 'wrap'}}>
             {[
               { key: 'ALL', label: `All (${orders.length})` },
+              ...(reviewCount > 0 ? [{ key: 'REVIEW', label: `Verify UTR (${reviewCount})`, urgent: true }] : []),
               { key: 'NEW', label: `New (${newCount})` },
               { key: 'STITCHING', label: `In Stitching (${stitchingCount})` },
               { key: 'READY', label: `Ready / Out (${readyCount})` },
@@ -269,11 +281,17 @@ function Orders() {
                   padding: '0.4rem 0.85rem',
                   fontSize: '0.8rem',
                   borderRadius: '999px',
-                  border: statusFilter === tab.key ? '1px solid var(--primary)' : '1px solid var(--border)',
-                  background: statusFilter === tab.key ? 'var(--primary)' : '#fff',
-                  color: statusFilter === tab.key ? '#fff' : 'var(--text-main)',
+                  border: statusFilter === tab.key
+                    ? `1px solid ${tab.urgent ? '#B45309' : 'var(--primary)'}`
+                    : `1px solid ${tab.urgent ? '#F59E0B' : 'var(--border)'}`,
+                  background: statusFilter === tab.key
+                    ? (tab.urgent ? '#B45309' : 'var(--primary)')
+                    : (tab.urgent ? '#FEF3C7' : '#fff'),
+                  color: statusFilter === tab.key
+                    ? '#fff'
+                    : (tab.urgent ? '#92400E' : 'var(--text-main)'),
                   cursor: 'pointer',
-                  fontWeight: 500
+                  fontWeight: tab.urgent ? 700 : 500
                 }}
               >
                 {tab.label}

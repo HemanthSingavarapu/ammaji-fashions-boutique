@@ -1,16 +1,203 @@
+import base64
+import hashlib
+import hmac
+import json
 import random
 import re
+import urllib.request
+import urllib.error
 from datetime import datetime
 from typing import Optional
 from fastapi import APIRouter, Depends, Query, status, HTTPException
 from fastapi.responses import PlainTextResponse
 from sqlalchemy.orm import Session
 
+from app.config import settings
 from app.database import get_db
 from app import models, schemas
-from app.upi_service import generate_upi_payment_info
+from app.realtime import notify_storefront
+from app.upi_service import generate_upi_payment_info, get_effective_upi_config
 
 router = APIRouter(prefix="/api/payments", tags=["payments"])
+
+@router.get("/config")
+def get_payment_config():
+    """
+    Exposes public payment gateway availability (never returns key secret).
+    """
+    enabled = bool(settings.RAZORPAY_KEY_ID and settings.RAZORPAY_KEY_SECRET)
+    return {
+        "razorpayEnabled": enabled,
+        "razorpayKeyId": settings.RAZORPAY_KEY_ID if enabled else None,
+        "currency": "INR"
+    }
+
+@router.post("/razorpay/create-order")
+def create_razorpay_order(
+    request: schemas.RazorpayCreateOrderRequest,
+    db: Session = Depends(get_db)
+):
+    """
+    Creates a server-verified Razorpay Order in INR paise.
+    """
+    if not settings.RAZORPAY_KEY_ID or not settings.RAZORPAY_KEY_SECRET:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Razorpay keys are not configured on the server."
+        )
+
+    order = db.query(models.Order).filter(models.Order.id == request.orderId).first()
+    if not order:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order not found")
+
+    effective_type = request.paymentType if request.paymentType in ("ADVANCE_20", "FULL") else (order.paymentType or "ADVANCE_20")
+    if effective_type == "ADVANCE_20":
+        expected_paid = round((order.amount or 0.0) * 0.20)
+    else:
+        expected_paid = float(order.amount or 0.0)
+    expected_balance = max(0.0, float(order.amount or 0.0) - expected_paid)
+    amount_paise = max(100, int(round(expected_paid * 100)))
+
+    payload = json.dumps({
+        "amount": amount_paise,
+        "currency": "INR",
+        "receipt": order.orderNumber,
+        "notes": {
+            "orderId": str(order.id),
+            "orderNumber": order.orderNumber,
+            "paymentType": effective_type
+        }
+    }).encode("utf-8")
+
+    auth_token = base64.b64encode(
+        f"{settings.RAZORPAY_KEY_ID}:{settings.RAZORPAY_KEY_SECRET}".encode("utf-8")
+    ).decode("ascii")
+
+    req = urllib.request.Request(
+        "https://api.razorpay.com/v1/orders",
+        data=payload,
+        headers={
+            "Authorization": f"Basic {auth_token}",
+            "Content-Type": "application/json"
+        },
+        method="POST"
+    )
+
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            rzp_order = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        err_body = e.read().decode("utf-8", errors="ignore")
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"Razorpay order creation failed: {err_body or e.reason}"
+        )
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"Could not connect to Razorpay: {str(e)}"
+        )
+
+    order.paymentType = effective_type
+    order.paidAmount = expected_paid
+    order.balanceAmount = expected_balance
+    db.commit()
+
+    return {
+        "razorpayOrderId": rzp_order["id"],
+        "amount": amount_paise,
+        "currency": "INR",
+        "keyId": settings.RAZORPAY_KEY_ID,
+        "orderNumber": order.orderNumber,
+        "paidAmount": expected_paid,
+        "balanceAmount": expected_balance
+    }
+
+@router.post("/razorpay/verify", response_model=schemas.PaymentResponse)
+def verify_razorpay_payment(
+    request: schemas.RazorpayVerifyRequest,
+    db: Session = Depends(get_db)
+):
+    """
+    Verifies Razorpay HMAC-SHA256 payment signature and confirms the stitching order.
+    """
+    if not settings.RAZORPAY_KEY_SECRET:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Razorpay secret is not configured on the server."
+        )
+
+    order = db.query(models.Order).filter(models.Order.id == request.orderId).first()
+    if not order:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order not found")
+
+    message = f"{request.razorpay_order_id}|{request.razorpay_payment_id}".encode("utf-8")
+    expected_sig = hmac.new(
+        settings.RAZORPAY_KEY_SECRET.encode("utf-8"),
+        message,
+        hashlib.sha256
+    ).hexdigest()
+
+    if not hmac.compare_digest(expected_sig, (request.razorpay_signature or "").strip()):
+        history = models.OrderStatusHistory(
+            orderId=order.id,
+            status="PAYMENT_FAILED",
+            comment="Razorpay payment signature verification failed.",
+            updatedBy="SYSTEM"
+        )
+        db.add(history)
+        db.commit()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Payment verification failed. Invalid Razorpay signature."
+        )
+
+    effective_type = request.paymentType if request.paymentType in ("ADVANCE_20", "FULL") else (order.paymentType or "ADVANCE_20")
+    if effective_type == "ADVANCE_20":
+        expected_paid = round((order.amount or 0.0) * 0.20)
+    else:
+        expected_paid = float(order.amount or 0.0)
+    expected_balance = max(0.0, float(order.amount or 0.0) - expected_paid)
+
+    order.paymentType = effective_type
+    order.paidAmount = expected_paid
+    order.balanceAmount = expected_balance
+    order.transactionNumber = request.razorpay_payment_id
+    order.paymentStatus = "SUCCESS"
+    order.orderStatus = "PAYMENT_CONFIRMED"
+
+    payment = db.query(models.Payment).filter(models.Payment.orderId == order.id).first()
+    if not payment:
+        payment = models.Payment(
+            orderId=order.id,
+            amount=expected_paid,
+            paymentMethod="RAZORPAY",
+            paymentReference=request.razorpay_payment_id,
+            status="SUCCESS",
+            verifiedAt=datetime.utcnow()
+        )
+        db.add(payment)
+    else:
+        payment.amount = expected_paid
+        payment.paymentMethod = "RAZORPAY"
+        payment.paymentReference = request.razorpay_payment_id
+        payment.status = "SUCCESS"
+        payment.verifiedAt = datetime.utcnow()
+        payment.rejectionReason = None
+
+    mode_text = "20% Advance Booking" if effective_type == "ADVANCE_20" else "Full Payment"
+    history = models.OrderStatusHistory(
+        orderId=order.id,
+        status="PAYMENT_CONFIRMED",
+        comment=f"Verified Razorpay {mode_text} (₹{expected_paid}). Payment ID: {request.razorpay_payment_id}",
+        updatedBy="RAZORPAY"
+    )
+    db.add(history)
+    db.commit()
+    db.refresh(payment)
+
+    notify_storefront("orders")
+    return payment
 
 @router.get("/upi-info")
 def get_upi_payment_info(
@@ -29,7 +216,13 @@ def get_upi_payment_info(
             if target_amount <= 0:
                 target_amount = order.paidAmount if (order.paidAmount and order.paidAmount > 0) else order.amount
 
-    return generate_upi_payment_info(amount=target_amount, order_number=target_order_number)
+    upi_vpa, upi_payee_name, _ = get_effective_upi_config(db)
+    return generate_upi_payment_info(
+        amount=target_amount,
+        order_number=target_order_number,
+        upi_vpa=upi_vpa,
+        payee_name=upi_payee_name
+    )
 
 @router.post("/submit-utr", response_model=schemas.PaymentResponse)
 def submit_utr(
@@ -38,22 +231,34 @@ def submit_utr(
 ):
     """
     Production-grade UTR submission endpoint:
-    - Enforces mandatory 10-18 char UTR (standard 12-digit UPI reference)
+    - Enforces mandatory 10-22 char UTR (standard 12-digit UPI reference)
     - Prevents replay attacks (duplicate UTRs)
     - Sets order to UNDER_REVIEW so users cannot fake payment
     """
     raw_utr = request.utrNumber.strip() if request.utrNumber else ""
     clean_utr = re.sub(r'[^a-zA-Z0-9]', '', raw_utr).upper()
 
-    if not clean_utr or len(clean_utr) < 10:
+    if not clean_utr or len(clean_utr) < 10 or len(clean_utr) > 22:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="A valid 12-digit UPI Reference / UTR Number is required from your payment receipt (Google Pay, PhonePe, Paytm, BHIM)."
+            detail="A valid 12-digit UPI Reference / UTR Number (10-22 characters) is required from Google Pay, PhonePe, Paytm, or BHIM."
         )
 
     order = db.query(models.Order).filter(models.Order.id == request.orderId).first()
     if not order:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order not found")
+
+    if order.orderStatus == "CANCELLED":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="This order has already been cancelled."
+        )
+
+    if order.paymentStatus == "SUCCESS":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Payment for this order is already confirmed."
+        )
 
     # Anti-Replay Check: Ensure this UTR was not already accepted or submitted for a different order
     existing_txn = db.query(models.Payment).filter(
@@ -64,7 +269,7 @@ def submit_utr(
     if existing_txn:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"This UPI Reference / UTR ({clean_utr}) was already submitted for another order. Replay of used UTRs is not permitted."
+            detail=f"This UPI Reference / UTR ({clean_utr}) was already submitted for another order. Please check your transaction receipt."
         )
 
     # Server-side amount enforcement
@@ -111,6 +316,7 @@ def submit_utr(
 
     db.commit()
     db.refresh(payment)
+    notify_storefront("orders")
     return payment
 
 @router.post("/dummy", response_model=schemas.PaymentResponse)

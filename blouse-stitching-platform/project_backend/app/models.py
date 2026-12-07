@@ -158,7 +158,7 @@ class UserSession(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     userId = Column("user_id", Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
-    token = Column(String(500), unique=True, index=True, nullable=False)
+    token = Column(String(500), nullable=False)
     deviceInfo = Column("device_info", String(255), nullable=True)
     createdAt = Column("created_at", DateTime, default=datetime.utcnow)
     lastActive = Column("last_active", DateTime, default=datetime.utcnow)
@@ -178,4 +178,12 @@ class CarouselSlide(Base):
     displayOrder = Column("display_order", Integer, default=0)
     active = Column(Boolean, default=True)
     createdAt = Column("created_at", DateTime, default=datetime.utcnow)
+    updatedAt = Column("updated_at", DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+class StoreSetting(Base):
+    __tablename__ = "store_settings"
+
+    id = Column(Integer, primary_key=True, index=True)
+    key = Column(String(100), unique=True, nullable=False)
+    value = Column(Text, nullable=True)
     updatedAt = Column("updated_at", DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)

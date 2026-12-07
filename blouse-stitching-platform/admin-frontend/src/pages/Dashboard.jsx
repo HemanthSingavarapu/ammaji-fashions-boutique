@@ -132,8 +132,12 @@ function Dashboard() {
             {stats.newOrders > 0 && stats.reviewNeeded > 0 && <span> • </span>}
             {stats.reviewNeeded > 0 && <span>{stats.reviewNeeded} payment(s) waiting for check</span>}
           </div>
-          <Link to="/orders" className="btn btn-primary" style={{padding: '0.4rem 0.9rem', fontSize: '0.8rem', textDecoration: 'none'}}>
-            Open Orders →
+          <Link
+            to={stats.reviewNeeded > 0 ? '/orders?filter=REVIEW' : '/orders'}
+            className="btn btn-primary"
+            style={{padding: '0.4rem 0.9rem', fontSize: '0.8rem', textDecoration: 'none'}}
+          >
+            {stats.reviewNeeded > 0 ? 'Verify Payments →' : 'Open Orders →'}
           </Link>
         </div>
       )}

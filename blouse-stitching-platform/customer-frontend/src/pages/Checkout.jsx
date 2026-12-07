@@ -3,8 +3,6 @@ import { useParams, useNavigate, useLocation, Link } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import { 
   QrCodeIcon, 
-  CreditCardIcon, 
-  BankIcon, 
   TruckIcon, 
   PackageIcon, 
   CopyIcon, 
@@ -12,7 +10,8 @@ import {
   InfoIcon,
   CheckCircleIcon,
   AlertCircleIcon,
-  ReceiptIcon
+  ReceiptIcon,
+  HourglassIcon
 } from '../components/Icons';
 import api from '../services/api';
 import { resolveMediaUrl } from '../utils/designImages';
@@ -127,8 +126,7 @@ function Checkout() {
 
   const [instructions, setInstructions] = useState('');
   
-  const [paymentMethod, setPaymentMethod] = useState('UPI_QR');
-  const [paymentDetails, setPaymentDetails] = useState({ cardNo: '', cardName: '', expiry: '', cvv: '', upiId: '', utr: '', bank: 'State Bank of India' });
+  const [paymentDetails, setPaymentDetails] = useState({ utr: '' });
   const [upiData, setUpiData] = useState(null);
   const [paymentType, setPaymentType] = useState('ADVANCE_20'); // 'ADVANCE_20' or 'FULL'
   const [timeLeft, setTimeLeft] = useState(600); // 10 minutes in seconds
@@ -213,11 +211,13 @@ function Checkout() {
 
   useEffect(() => {
     if (step === 2 && amountToPayToday > 0) {
-      api.get(`/payments/upi-info?amount=${amountToPayToday}&orderNumber=NEW_ORDER`)
+      const orderNum = encodeURIComponent(order?.orderNumber || 'NEW_ORDER');
+      const orderIdQuery = order?.id ? `orderId=${order.id}&` : '';
+      api.get(`/payments/upi-info?${orderIdQuery}amount=${amountToPayToday}&orderNumber=${orderNum}`)
         .then(res => setUpiData(res.data))
         .catch(() => {});
     }
-  }, [step, amountToPayToday]);
+  }, [step, amountToPayToday, order?.id, order?.orderNumber]);
 
   const handleAddInstructionTag = (tag) => {
     setInstructions(prev => {
@@ -327,105 +327,99 @@ function Checkout() {
   };
 
   useEffect(() => {
-    if (paymentOutcome?.status !== 'success') return;
+    if (paymentOutcome?.status !== 'success' && paymentOutcome?.status !== 'under_review') return;
     const timer = setTimeout(() => {
       navigate('/success', { state: paymentOutcome.successState, replace: true });
     }, 3000);
     return () => clearTimeout(timer);
   }, [paymentOutcome, navigate]);
 
+  const completeUtrSubmission = (currentOrder, submittedUtr) => {
+    const isAdvance = paymentType === 'ADVANCE_20';
+    const successState = {
+      orderNumber: currentOrder.orderNumber,
+      transactionNumber: submittedUtr,
+      paidAmount: amountToPayToday,
+      paymentType: paymentType,
+      balanceAmount: remainingAmount,
+      isUnderReview: true,
+      preloadedOrder: {
+        ...currentOrder,
+        transactionNumber: submittedUtr,
+        paidAmount: amountToPayToday,
+        balanceAmount: remainingAmount,
+        paymentType: paymentType,
+        paymentStatus: 'UNDER_REVIEW',
+        orderStatus: 'PAYMENT_UNDER_REVIEW'
+      }
+    };
+
+    setPaymentOutcome({
+      status: 'under_review',
+      orderNumber: currentOrder.orderNumber,
+      transactionNumber: submittedUtr,
+      paidAmount: amountToPayToday,
+      isAdvance,
+      successState
+    });
+    setLoading(false);
+    setStep(3);
+  };
+
+  const cancelUnplacedOrder = async (targetOrder) => {
+    const pendingOrderNumber = targetOrder?.orderNumber || '';
+    try {
+      if (targetOrder && targetOrder.id) {
+        await api.delete(`/orders/${targetOrder.id}`);
+      }
+    } catch (err) {
+      try {
+        if (targetOrder && targetOrder.id) {
+          await api.post(`/payments/dummy?orderId=${targetOrder.id}&success=false`);
+        }
+      } catch (e) {}
+    }
+    setLoading(false);
+    setError('');
+    setPaymentOutcome({
+      status: 'cancelled',
+      orderNumber: pendingOrderNumber,
+      message: 'Your payment was cancelled, so this order was not placed.'
+    });
+    setStep(3);
+  };
+
   const handlePayment = async (success) => {
     if (!success) {
       setLoading(true);
-      const pendingOrderNumber = order?.orderNumber || '';
-      try {
-        if (order && order.id) {
-          // Delete unplaced pending order so it does not clutter profile
-          await api.delete(`/orders/${order.id}`);
-        }
-      } catch (err) {
-        try {
-          if (order && order.id) {
-            await api.post(`/payments/dummy?orderId=${order.id}&success=false`);
-          }
-        } catch (e) {}
-      }
-      setLoading(false);
-      setError('');
-      setPaymentOutcome({
-        status: 'cancelled',
-        orderNumber: pendingOrderNumber,
-        message: 'Your payment was cancelled, so this order was not placed.'
-      });
-      setStep(3);
+      await cancelUnplacedOrder(order);
       return;
     }
-    
+
+    const cleanUtr = (paymentDetails.utr || '').replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+    if (!cleanUtr || cleanUtr.length < 10 || cleanUtr.length > 22) {
+      setError('Please complete the UPI payment above and enter the valid 12-digit UPI Reference / UTR Number (minimum 10 characters).');
+      return;
+    }
+
     setLoading(true);
     setError('');
     try {
-      const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-      const randCode = Math.floor(100000 + Math.random() * 900000);
-      let prefix = 'UPI';
-      if (paymentMethod === 'Card') prefix = 'CARD';
-      else if (paymentMethod === 'NetBanking') prefix = 'NB';
-      else if (paymentMethod === 'UPI_QR') prefix = 'UPI-QR';
-
-      const txnNumber = `${prefix}-${dateStr}-${randCode}`;
-
       let currentOrder = order;
       if (!currentOrder || !currentOrder.id) {
         currentOrder = await createOrderCall();
       }
 
-      let finalTxnNumber = txnNumber;
-      try {
-        const payRes = await api.post(`/payments/dummy?orderId=${currentOrder.id}&success=true&transactionNumber=${txnNumber}&paymentType=${paymentType}&paidAmount=${amountToPayToday}&balanceAmount=${remainingAmount}`);
-        if (payRes.data?.paymentReference) {
-          finalTxnNumber = payRes.data.paymentReference;
-        }
-      } catch (postErr) {
-        if (postErr.response?.status === 404 || postErr.response?.status === 400) {
-          currentOrder = await createOrderCall();
-          const payRes = await api.post(`/payments/dummy?orderId=${currentOrder.id}&success=true&transactionNumber=${txnNumber}&paymentType=${paymentType}&paidAmount=${amountToPayToday}&balanceAmount=${remainingAmount}`);
-          if (payRes.data?.paymentReference) {
-            finalTxnNumber = payRes.data.paymentReference;
-          }
-        } else {
-          throw postErr;
-        }
-      }
-
-      const isAdvance = paymentType === 'ADVANCE_20';
-      const successState = {
-        orderNumber: currentOrder.orderNumber,
-        transactionNumber: finalTxnNumber,
-        paidAmount: amountToPayToday,
-        paymentType: paymentType,
-        balanceAmount: remainingAmount,
-        isUnderReview: false,
-        preloadedOrder: {
-          ...currentOrder,
-          transactionNumber: finalTxnNumber,
-          paidAmount: amountToPayToday,
-          balanceAmount: remainingAmount,
-          paymentType: paymentType,
-          paymentStatus: 'SUCCESS'
-        }
-      };
-
-      setPaymentOutcome({
-        status: 'success',
-        orderNumber: currentOrder.orderNumber,
-        transactionNumber: finalTxnNumber,
-        paidAmount: amountToPayToday,
-        isAdvance,
-        successState
+      const submitRes = await api.post('/payments/submit-utr', {
+        orderId: currentOrder.id,
+        utrNumber: cleanUtr,
+        paymentType
       });
-      setLoading(false);
-      setStep(3);
+
+      const recordedRef = submitRes.data?.paymentReference || cleanUtr;
+      completeUtrSubmission(currentOrder, recordedRef);
     } catch (err) {
-      console.error("Payment error:", err);
+      console.error("UTR submission error:", err);
       const detail = err.response?.data?.detail;
       let msg = "";
       if (typeof detail === 'string') {
@@ -434,18 +428,11 @@ function Checkout() {
         msg = detail.map(d => d.msg || (typeof d === 'string' ? d : JSON.stringify(d))).join(", ");
       } else if (err.response?.data?.message) {
         msg = err.response.data.message;
-      } else if (typeof err.response?.data === 'string') {
-        msg = err.response.data;
       } else {
-        msg = err.message || "Something went wrong while processing your payment.";
+        msg = err.message || "Could not submit your UTR. Please double-check the reference number and try again.";
       }
-      setPaymentOutcome({
-        status: 'failed',
-        orderNumber: order?.orderNumber || '',
-        message: msg
-      });
+      setError(msg);
       setLoading(false);
-      setStep(3);
     }
   };
 
@@ -923,44 +910,19 @@ function Checkout() {
                   </button>
                 </div>
 
-                {/* Minimal Method Tab Strip */}
-                <div style={{display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', borderBottom: '1px solid #E5E5E5', marginBottom: '1.5rem'}}>
-                  {[
-                    { id: 'UPI_QR', label: 'UPI QR', icon: <QrCodeIcon size={15} /> },
-                    { id: 'Card', label: 'Card', icon: <CreditCardIcon size={15} /> },
-                    { id: 'NetBanking', label: 'Net Banking', icon: <BankIcon size={15} /> }
-                  ].map(item => {
-                    const active = paymentMethod === item.id;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => setPaymentMethod(item.id)}
-                        style={{
-                          padding: '0.8rem 0.5rem',
-                          border: 'none',
-                          borderBottom: active ? '2px solid #111111' : '2px solid transparent',
-                          background: 'transparent',
-                          color: active ? '#111111' : '#777777',
-                          fontWeight: active ? 700 : 500,
-                          fontSize: '0.82rem',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          gap: '0.4rem',
-                          cursor: 'pointer'
-                        }}
-                      >
-                        {item.icon}
-                        <span>{item.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* Active Method Body */}
+                {/* Direct UPI Payment Box */}
                 <div style={{backgroundColor: '#FFFFFF', border: '1px solid #E5E5E5', padding: '1.5rem'}}>
-                  {paymentMethod === 'UPI_QR' ? (() => {
+                  <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', paddingBottom: '0.9rem', marginBottom: '1.15rem', borderBottom: '1px solid #EFEFEF'}}>
+                    <div style={{display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 700, fontSize: '0.95rem', color: '#111111'}}>
+                      <QrCodeIcon size={18} color="#111111" />
+                      <span>Direct UPI Payment (GPay / PhonePe / Paytm)</span>
+                    </div>
+                    <span style={{fontSize: '0.72rem', fontWeight: 700, color: '#065F46', background: '#DCFCE7', padding: '0.2rem 0.55rem', borderRadius: '999px'}}>
+                      ₹0 Gateway Fee
+                    </span>
+                  </div>
+
+                  {(() => {
                     const displayVpa = (upiData?.vpa || 'ammajifashions@upi').trim();
                     const displayPayee = (upiData?.payeeName || 'Ammaji Fashions').trim();
                     const safePayee = displayPayee.replace(/[^a-zA-Z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -969,122 +931,66 @@ function Checkout() {
                     const qrImageSrc = upiData?.qrCodeDataUrl || `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(upiUri)}`;
 
                     return (
-                      <div style={{textAlign: 'center'}}>
-                        <div style={{display: 'inline-block', padding: '10px', border: '1px solid #EAEAEA', background: '#FFFFFF', marginBottom: '1rem'}}>
-                          <img src={qrImageSrc} alt="UPI QR Code" style={{width: '190px', height: '190px', display: 'block'}} />
-                        </div>
-                        <div style={{fontSize: '0.88rem', color: '#444444', marginBottom: '0.75rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', flexWrap: 'wrap'}}>
-                          <span style={{fontFamily: 'monospace', fontWeight: 600, background: '#F7F7F7', padding: '4px 10px', border: '1px solid #E5E5E5'}}>
-                            {displayVpa}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => handleCopy(displayVpa, 'UPI ID')}
-                            style={{border: '1px solid #111111', background: '#FFFFFF', padding: '4px 10px', fontSize: '0.76rem', fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px'}}
-                          >
-                            {copiedText === 'UPI ID' ? '✓ Copied' : <><CopyIcon size={12} /> Copy UPI</>}
-                          </button>
-                        </div>
-                        <a href={upiUri} className="btn btn-outline" style={{fontSize: '0.78rem', padding: '0.55rem 1.25rem'}}>
-                          Open UPI App
-                        </a>
-                      </div>
-                    );
-                  })() : paymentMethod === 'Card' ? (
-                    <div style={{display: 'grid', gap: '1rem'}}>
                       <div>
-                        <label htmlFor="checkout-card-no" className="form-label">Card Number <span style={{color: 'red'}}>*</span></label>
-                        <input
-                          id="checkout-card-no"
-                          name="cardNo"
-                          autoComplete="cc-number"
-                          type="text"
-                          className="form-control"
-                          placeholder="1234 5678 9012 3456"
-                          maxLength={19}
-                          value={paymentDetails.cardNo}
-                          onChange={(e) => {
-                            const raw = e.target.value.replace(/\D/g, '').slice(0, 16);
-                            const formatted = raw.replace(/(\d{4})(?=\d)/g, '$1 ').trim();
-                            setPaymentDetails({...paymentDetails, cardNo: formatted});
-                          }}
-                        />
-                      </div>
-                      <div>
-                        <label htmlFor="checkout-card-name" className="form-label">Cardholder Name</label>
-                        <input
-                          id="checkout-card-name"
-                          name="cardName"
-                          autoComplete="cc-name"
-                          type="text"
-                          className="form-control"
-                          placeholder="Name on card"
-                          value={paymentDetails.cardName}
-                          onChange={(e) => setPaymentDetails({...paymentDetails, cardName: e.target.value})}
-                        />
-                      </div>
-                      <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem'}}>
+                        {/* Step A: Scan & Pay */}
+                        <div style={{textAlign: 'center', paddingBottom: '1.25rem', borderBottom: '1px solid #EFEFEF', marginBottom: '1.25rem'}}>
+                          <div style={{fontSize: '0.76rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#6B7280', marginBottom: '0.75rem'}}>
+                            Step 1 — Scan QR or Tap to Pay ₹{amountToPayToday}
+                          </div>
+
+                          <div style={{display: 'inline-block', padding: '10px', border: '1px solid #EAEAEA', background: '#FFFFFF', marginBottom: '0.85rem'}}>
+                            <img src={qrImageSrc} alt="Direct UPI QR Code" style={{width: '185px', height: '185px', display: 'block'}} />
+                          </div>
+
+                          <div style={{fontSize: '0.84rem', color: '#4B5563', marginBottom: '0.65rem'}}>
+                            Payee: <strong>{safePayee}</strong> • Order Ref: <strong>#{order?.orderNumber || 'Pending'}</strong>
+                          </div>
+
+                          <div style={{fontSize: '0.86rem', color: '#444444', marginBottom: '0.85rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', flexWrap: 'wrap'}}>
+                            <span style={{fontFamily: 'monospace', fontWeight: 600, background: '#F7F7F7', padding: '4px 10px', border: '1px solid #E5E5E5'}}>
+                              {displayVpa}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleCopy(displayVpa, 'UPI ID')}
+                              style={{border: '1px solid #111111', background: '#FFFFFF', padding: '4px 10px', fontSize: '0.76rem', fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px'}}
+                            >
+                              {copiedText === 'UPI ID' ? '✓ Copied' : <><CopyIcon size={12} /> Copy UPI</>}
+                            </button>
+                          </div>
+
+                          <a href={upiUri} className="btn btn-outline" style={{fontSize: '0.78rem', padding: '0.5rem 1.2rem', textDecoration: 'none'}}>
+                            Open GPay / PhonePe / Paytm
+                          </a>
+                        </div>
+
+                        {/* Step B: Enter UTR */}
                         <div>
-                          <label htmlFor="checkout-card-expiry" className="form-label">Expiry (MM/YY) <span style={{color: 'red'}}>*</span></label>
+                          <label htmlFor="checkout-utr" className="form-label" style={{fontWeight: 700, fontSize: '0.86rem', color: '#111111'}}>
+                            Step 2 — Enter 12-Digit UPI Reference / UTR Number <span style={{color: '#DC2626'}}>*</span>
+                          </label>
                           <input
-                            id="checkout-card-expiry"
-                            name="cardExpiry"
-                            autoComplete="cc-exp"
+                            id="checkout-utr"
+                            name="utr"
                             type="text"
                             className="form-control"
-                            placeholder="MM/YY"
-                            maxLength={5}
-                            value={paymentDetails.expiry}
+                            placeholder="e.g. 432198765432"
+                            maxLength={22}
+                            value={paymentDetails.utr}
                             onChange={(e) => {
-                              let val = e.target.value.replace(/\D/g, '').slice(0, 4);
-                              if (val.length >= 3) val = val.slice(0, 2) + '/' + val.slice(2);
-                              setPaymentDetails({...paymentDetails, expiry: val});
+                              const cleaned = e.target.value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+                              setPaymentDetails({...paymentDetails, utr: cleaned});
+                              if (error) setError('');
                             }}
+                            style={{fontFamily: 'monospace', fontSize: '1rem', letterSpacing: '0.06em', fontWeight: 600}}
                           />
-                        </div>
-                        <div>
-                          <label htmlFor="checkout-card-cvv" className="form-label">CVV <span style={{color: 'red'}}>*</span></label>
-                          <input
-                            id="checkout-card-cvv"
-                            name="cardCvv"
-                            autoComplete="cc-csc"
-                            type="password"
-                            className="form-control"
-                            placeholder="•••"
-                            maxLength={3}
-                            value={paymentDetails.cvv}
-                            onChange={(e) => {
-                              const val = e.target.value.replace(/\D/g, '').slice(0, 3);
-                              setPaymentDetails({...paymentDetails, cvv: val});
-                            }}
-                          />
+                          <div style={{fontSize: '0.76rem', color: '#6B7280', marginTop: '0.45rem', lineHeight: 1.45}}>
+                            After paying ₹{amountToPayToday}, copy the 12-digit transaction reference shown in <strong>Google Pay</strong> (UPI transaction ID), <strong>PhonePe</strong> (UTR), or <strong>Paytm</strong> (UPI Ref No.).
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  ) : (
-                    <div>
-                      <label htmlFor="checkout-bank" className="form-label">Select Bank</label>
-                      <select
-                        id="checkout-bank"
-                        name="bank"
-                        className="form-control"
-                        value={paymentDetails.bank}
-                        onChange={(e) => setPaymentDetails({...paymentDetails, bank: e.target.value})}
-                      >
-                        <option value="State Bank of India">State Bank of India (SBI)</option>
-                        <option value="HDFC Bank">HDFC Bank</option>
-                        <option value="ICICI Bank">ICICI Bank</option>
-                        <option value="Axis Bank">Axis Bank</option>
-                        <option value="Kotak Mahindra Bank">Kotak Mahindra Bank</option>
-                        <option value="Federal Bank">Federal Bank</option>
-                        <option value="Punjab National Bank">Punjab National Bank</option>
-                        <option value="Bank of Baroda">Bank of Baroda</option>
-                      </select>
-                      <p style={{fontSize: '0.82rem', color: '#666666', marginTop: '0.75rem', marginBottom: 0}}>
-                        You will authorize payment safely on your selected bank portal.
-                      </p>
-                    </div>
-                  )}
+                    );
+                  })()}
                 </div>
               </div>
 
@@ -1116,7 +1022,7 @@ function Checkout() {
 
                 <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', padding: '0.9rem 0', borderTop: '1px solid #DCDCDC', borderBottom: '1px solid #DCDCDC', marginBottom: '1.25rem'}}>
                   <span style={{fontWeight: 700, fontSize: '0.9rem', textTransform: 'uppercase', letterSpacing: '0.06em'}}>
-                    Due Today
+                    Due Today (Direct UPI)
                   </span>
                   <span style={{fontFamily: 'var(--font-serif)', fontSize: '1.75rem', fontWeight: 700, color: '#111111'}}>
                     ₹{amountToPayToday}
@@ -1127,11 +1033,17 @@ function Checkout() {
                   type="button"
                   onClick={() => handlePayment(true)}
                   className="btn btn-primary"
-                  style={{width: '100%', padding: '0.95rem 1.5rem', marginBottom: '0.75rem'}}
+                  style={{width: '100%', padding: '0.95rem 1.5rem', marginBottom: '0.65rem'}}
                   disabled={loading}
                 >
-                  {loading ? 'Processing...' : `Pay ₹${amountToPayToday} Now`}
+                  {loading
+                    ? 'Submitting Proof...'
+                    : `Submit UTR & Place Order (₹${amountToPayToday})`}
                 </button>
+
+                <div style={{fontSize: '0.75rem', color: '#666666', textAlign: 'center', marginBottom: '0.6rem'}}>
+                  ₹0 fee direct transfer • Verified manually by Ammaji Fashions
+                </div>
 
                 <button
                   type="button"
@@ -1147,7 +1059,7 @@ function Checkout() {
         )}
 
         {step === 3 && paymentOutcome && (
-          paymentOutcome.status === 'success' ? (
+          paymentOutcome.status === 'success' || paymentOutcome.status === 'under_review' ? (
             <div style={{textAlign: 'center', padding: '2.5rem 1rem'}}>
               <div style={{
                 display: 'inline-flex',
@@ -1156,19 +1068,25 @@ function Checkout() {
                 width: '76px',
                 height: '76px',
                 borderRadius: '50%',
-                backgroundColor: '#DCFCE7',
-                color: '#065F46',
+                backgroundColor: paymentOutcome.status === 'under_review' ? '#FEF3C7' : '#DCFCE7',
+                color: paymentOutcome.status === 'under_review' ? '#92400E' : '#065F46',
                 marginBottom: '1.35rem'
               }}>
-                <CheckCircleIcon size={40} color="#065F46" />
+                {paymentOutcome.status === 'under_review'
+                  ? <HourglassIcon size={38} color="#92400E" />
+                  : <CheckCircleIcon size={40} color="#065F46" />}
               </div>
 
-              <h2 style={{fontFamily: 'var(--font-serif)', fontSize: '2.1rem', color: '#065F46', margin: '0 0 0.75rem 0'}}>
-                Payment Confirmed &amp; Order Placed!
+              <h2 style={{fontFamily: 'var(--font-serif)', fontSize: '2.05rem', color: paymentOutcome.status === 'under_review' ? '#92400E' : '#065F46', margin: '0 0 0.75rem 0'}}>
+                {paymentOutcome.status === 'under_review'
+                  ? 'Order Placed & Payment Under Review!'
+                  : 'Payment Confirmed & Order Placed!'}
               </h2>
 
-              <p style={{fontSize: '1.05rem', color: '#1F2937', maxWidth: '520px', margin: '0 auto 1.5rem', lineHeight: 1.6}}>
-                {paymentOutcome.isAdvance
+              <p style={{fontSize: '1.02rem', color: '#1F2937', maxWidth: '540px', margin: '0 auto 1.5rem', lineHeight: 1.6}}>
+                {paymentOutcome.status === 'under_review'
+                  ? `Thank you! UPI Reference #${paymentOutcome.transactionNumber} for ₹${paymentOutcome.paidAmount} submitted for Order #${paymentOutcome.orderNumber}. Our boutique team will verify the transfer and confirm your stitching slot.`
+                  : paymentOutcome.isAdvance
                   ? `Thank you! 20% advance booking payment of ₹${paymentOutcome.paidAmount} received. Order #${paymentOutcome.orderNumber} is confirmed.`
                   : `Thank you! Full payment of ₹${paymentOutcome.paidAmount} received. Order #${paymentOutcome.orderNumber} is confirmed.`}
               </p>

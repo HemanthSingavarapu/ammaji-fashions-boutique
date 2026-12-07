@@ -312,6 +312,7 @@ function MyOrders() {
               order={order}
               onCancelClick={setConfirmCancelOrder}
               onError={setError}
+              onRefresh={fetchOrders}
             />
           ))}
         </div>

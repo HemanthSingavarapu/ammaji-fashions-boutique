@@ -9,7 +9,9 @@ class Settings:
     PORT: int = int(os.getenv("PORT", "8080"))
     FRONTEND_URL: str = os.getenv("FRONTEND_URL", "https://ammaji-fashions-boutique.vercel.app")
 
-    # --- Feature 2: Bank & UPI Payment Details (Update these anytime!) ---
+    # --- Feature 2: Bank, UPI & Razorpay Payment Details ---
+    RAZORPAY_KEY_ID: str = os.getenv("RAZORPAY_KEY_ID", "")
+    RAZORPAY_KEY_SECRET: str = os.getenv("RAZORPAY_KEY_SECRET", "")
     UPI_VPA: str = os.getenv("UPI_VPA", "ammajifashions@upi")
     UPI_PAYEE_NAME: str = os.getenv("UPI_PAYEE_NAME", "Ammaji Fashions")
     BANK_NAME: str = os.getenv("BANK_NAME", "Federal Bank")

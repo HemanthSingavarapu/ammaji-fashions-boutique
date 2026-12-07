@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import api from '../services/api';
 
 function Settings() {
   const [config, setConfig] = useState({
@@ -14,6 +15,14 @@ function Settings() {
     pickupAvailable: true
   });
 
+  const [upiConfig, setUpiConfig] = useState({
+    upiVpa: '',
+    upiPayeeName: 'Ammaji Fashions',
+    source: 'env'
+  });
+  const [upiSaving, setUpiSaving] = useState(false);
+  const [upiNotice, setUpiNotice] = useState('');
+  const [upiError, setUpiError] = useState('');
   const [savedSuccess, setSavedSuccess] = useState(false);
 
   useEffect(() => {
@@ -25,7 +34,32 @@ function Settings() {
         console.error(e);
       }
     }
+
+    api.get('/admin/upi-settings')
+      .then((res) => {
+        if (res.data) setUpiConfig(res.data);
+      })
+      .catch(() => {});
   }, []);
+
+  const handleSaveUpi = async (e) => {
+    e.preventDefault();
+    setUpiSaving(true);
+    setUpiNotice('');
+    setUpiError('');
+    try {
+      const res = await api.put('/admin/upi-settings', {
+        upiVpa: upiConfig.upiVpa,
+        upiPayeeName: upiConfig.upiPayeeName
+      });
+      setUpiConfig(res.data);
+      setUpiNotice(`Live UPI QR updated to "${res.data.upiVpa}" (${res.data.upiPayeeName}). Customers will now pay directly to this UPI ID.`);
+    } catch (err) {
+      setUpiError(err.response?.data?.detail || 'Failed to update UPI ID.');
+    } finally {
+      setUpiSaving(false);
+    }
+  };
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -50,6 +84,69 @@ function Settings() {
           ✓ Configuration successfully updated and saved!
         </div>
       )}
+
+      {/* Direct UPI QR Configuration (Saved to Backend Database) */}
+      <form onSubmit={handleSaveUpi} className="card" style={{marginBottom: '1.5rem'}}>
+        <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', borderBottom: '1px solid var(--border)', paddingBottom: '0.5rem', flexWrap: 'wrap', gap: '0.5rem'}}>
+          <h3 style={{fontSize: '1.1rem', margin: 0}}>
+            Direct UPI QR Receiving Account (₹0 Fee)
+          </h3>
+          <span style={{fontSize: '0.78rem', background: '#DCFCE7', color: '#166534', padding: '0.2rem 0.65rem', borderRadius: '999px', fontWeight: 600}}>
+            Active in Checkout
+          </span>
+        </div>
+
+        <p style={{color: 'var(--text-muted)', fontSize: '0.86rem', marginBottom: '1rem'}}>
+          Set your Google Pay, PhonePe, or Paytm UPI ID below. Customers scan this QR at checkout and money goes straight to your linked bank account with zero gateway charges.
+        </p>
+
+        {upiNotice && (
+          <div style={{background: '#DCFCE7', color: '#166534', padding: '0.75rem 1rem', borderRadius: '6px', marginBottom: '1rem', fontSize: '0.86rem', fontWeight: 600, border: '1px solid #86EFAC'}}>
+            ✓ {upiNotice}
+          </div>
+        )}
+        {upiError && (
+          <div style={{background: '#FEE2E2', color: '#991B1B', padding: '0.75rem 1rem', borderRadius: '6px', marginBottom: '1rem', fontSize: '0.86rem', fontWeight: 600, border: '1px solid #FECACA'}}>
+            {upiError}
+          </div>
+        )}
+
+        <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1.1rem', alignItems: 'end'}}>
+          <div>
+            <label htmlFor="settings-upi-vpa" style={{display: 'block', marginBottom: '0.4rem', fontWeight: 500, fontSize: '0.85rem'}}>
+              Merchant / Personal UPI ID (VPA)
+            </label>
+            <input
+              id="settings-upi-vpa"
+              type="text"
+              placeholder="e.g. 9876543210@ybl or name@okaxis"
+              value={upiConfig.upiVpa}
+              onChange={e => setUpiConfig({...upiConfig, upiVpa: e.target.value})}
+              style={{width: '100%', padding: '0.65rem', border: '1px solid var(--border)', borderRadius: '4px', fontFamily: 'monospace'}}
+              required
+            />
+          </div>
+          <div>
+            <label htmlFor="settings-upi-payee" style={{display: 'block', marginBottom: '0.4rem', fontWeight: 500, fontSize: '0.85rem'}}>
+              Payee Display Name (No &amp; symbol)
+            </label>
+            <input
+              id="settings-upi-payee"
+              type="text"
+              placeholder="e.g. Ammaji Fashions"
+              value={upiConfig.upiPayeeName}
+              onChange={e => setUpiConfig({...upiConfig, upiPayeeName: e.target.value})}
+              style={{width: '100%', padding: '0.65rem', border: '1px solid var(--border)', borderRadius: '4px'}}
+              required
+            />
+          </div>
+          <div>
+            <button type="submit" disabled={upiSaving} className="btn btn-primary" style={{padding: '0.65rem 1.4rem'}}>
+              {upiSaving ? 'Saving UPI...' : 'Save Live UPI ID'}
+            </button>
+          </div>
+        </div>
+      </form>
 
       <form onSubmit={handleSubmit} style={{display: 'flex', flexDirection: 'column', gap: '1.5rem'}}>
         {/* Studio Profile */}

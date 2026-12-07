@@ -9,6 +9,7 @@ from app import models, schemas
 from app.security import get_current_admin
 from app.email_service import send_order_status_update
 from app.realtime import notify_storefront
+from app.upi_service import get_effective_upi_config
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 
@@ -169,6 +170,8 @@ def verify_payment(
     order = db.query(models.Order).filter(models.Order.id == id).first()
     if not order:
         raise HTTPException(status_code=404, detail="Order not found")
+    if order.orderStatus == "CANCELLED":
+        raise HTTPException(status_code=400, detail="Cannot verify payment for a cancelled order")
 
     order.paymentStatus = "SUCCESS"
     order.orderStatus = "PAYMENT_CONFIRMED"
@@ -215,6 +218,8 @@ def reject_payment(
         raise HTTPException(status_code=404, detail="Order not found")
 
     order.paymentStatus = "REJECTED"
+    if order.orderStatus == "PAYMENT_UNDER_REVIEW":
+        order.orderStatus = "ORDER_PLACED"
     payment = db.query(models.Payment).filter(models.Payment.orderId == order.id).first()
     if payment:
         payment.status = "REJECTED"
@@ -444,3 +449,47 @@ def delete_carousel_slide(
     db.commit()
     notify_storefront("carousel")
     return Response(status_code=status.HTTP_200_OK)
+
+# --- UPI Payment Settings ---
+@router.get("/upi-settings", response_model=schemas.UpiSettingsResponse)
+def get_admin_upi_settings(
+    admin: models.User = Depends(get_current_admin),
+    db: Session = Depends(get_db)
+):
+    upi_vpa, upi_payee_name, source = get_effective_upi_config(db)
+    return {
+        "upiVpa": upi_vpa,
+        "upiPayeeName": upi_payee_name,
+        "source": source
+    }
+
+@router.put("/upi-settings", response_model=schemas.UpiSettingsResponse)
+def update_admin_upi_settings(
+    payload: schemas.UpiSettingsUpdate,
+    admin: models.User = Depends(get_current_admin),
+    db: Session = Depends(get_db)
+):
+    clean_vpa = (payload.upiVpa or "").strip()
+    clean_payee = " ".join((payload.upiPayeeName or "").split())
+
+    if "@" not in clean_vpa or " " in clean_vpa or len(clean_vpa) < 5:
+        raise HTTPException(
+            status_code=400,
+            detail="Please enter a valid UPI ID (example: yourname@okaxis or 9876543210@ybl)."
+        )
+    if not clean_payee:
+        raise HTTPException(status_code=400, detail="Payee name cannot be empty.")
+
+    for key, val in [("upi_vpa", clean_vpa), ("upi_payee_name", clean_payee)]:
+        setting = db.query(models.StoreSetting).filter(models.StoreSetting.key == key).first()
+        if not setting:
+            db.add(models.StoreSetting(key=key, value=val))
+        else:
+            setting.value = val
+
+    db.commit()
+    return {
+        "upiVpa": clean_vpa,
+        "upiPayeeName": clean_payee,
+        "source": "database"
+    }

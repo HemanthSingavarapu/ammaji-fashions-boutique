@@ -48,12 +48,20 @@ def home():
 @app.get("/api/ping")
 @app.get("/ping")
 def ping():
-    is_persistent_db = not settings.DATABASE_URL.startswith("sqlite")
+    raw_url = (settings.DATABASE_URL or "").strip().lower()
+    if raw_url.startswith("mysql"):
+        db_type = "mysql"
+    elif raw_url.startswith("postgres"):
+        db_type = "postgresql"
+    else:
+        db_type = "sqlite_ephemeral"
+    is_persistent_db = db_type != "sqlite_ephemeral"
     return {
         "status": "ok",
         "service": "Ammaji Fashions API",
-        "database": "postgresql" if is_persistent_db else "sqlite_ephemeral",
+        "database": db_type,
         "persistent": is_persistent_db,
+        "razorpayEnabled": bool(settings.RAZORPAY_KEY_ID and settings.RAZORPAY_KEY_SECRET),
     }
 
 # Mount routers
