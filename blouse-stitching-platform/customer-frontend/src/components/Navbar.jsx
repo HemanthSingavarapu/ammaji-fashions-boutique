@@ -2,7 +2,7 @@ import { NavLink, Link, useNavigate } from 'react-router-dom';
 import { useContext, useState, useEffect } from 'react';
 import { AuthContext } from '../context/AuthContext';
 import { usePaymentGuard } from '../context/PaymentGuardContext';
-import { UserIcon, HeartIcon, SearchIcon, MapPinIcon, PhoneIcon } from './Icons';
+import { UserIcon, HeartIcon, SearchIcon, MapPinIcon, PhoneIcon, AlertCircleIcon } from './Icons';
 import './Navbar.css';
 
 const SEARCH_PLACEHOLDERS = [
@@ -19,6 +19,7 @@ function Navbar() {
   const navigate = useNavigate();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [showWishlistAuthModal, setShowWishlistAuthModal] = useState(false);
+  const [showLogoutConfirmModal, setShowLogoutConfirmModal] = useState(false);
   const [showPincodeModal, setShowPincodeModal] = useState(false);
   const [navPincode, setNavPincode] = useState('');
   const [pincodeResult, setPincodeResult] = useState(null);
@@ -35,10 +36,15 @@ function Navbar() {
 
   const handleLogout = () => {
     confirmBeforeLeaving(() => {
-      logout();
-      setIsMobileMenuOpen(false);
-      navigate('/');
+      setShowLogoutConfirmModal(true);
     });
+  };
+
+  const confirmLogout = () => {
+    setShowLogoutConfirmModal(false);
+    setIsMobileMenuOpen(false);
+    logout();
+    navigate('/');
   };
 
   const handleOpenPincodeModal = () => {
@@ -470,6 +476,104 @@ function Navbar() {
               >
                 Create a Free Account
               </Link>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* CENTERED LOGOUT CONFIRMATION MODAL */}
+      {showLogoutConfirmModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="navbar-logout-title"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(17, 24, 39, 0.6)',
+            backdropFilter: 'blur(3px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 4500,
+            padding: '1rem'
+          }}
+          onClick={() => setShowLogoutConfirmModal(false)}
+        >
+          <div
+            style={{
+              width: '410px',
+              maxWidth: '100%',
+              backgroundColor: '#FFFFFF',
+              padding: '2rem',
+              border: '1px solid #E5E7EB',
+              boxShadow: '0 24px 48px rgba(0, 0, 0, 0.22)',
+              textAlign: 'center',
+              position: 'relative'
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              style={{
+                width: '54px',
+                height: '54px',
+                borderRadius: '50%',
+                backgroundColor: '#FEE2E2',
+                color: '#DC2626',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                marginBottom: '1rem'
+              }}
+            >
+              <AlertCircleIcon size={26} color="#DC2626" />
+            </div>
+
+            <h3
+              id="navbar-logout-title"
+              style={{
+                fontSize: '1.25rem',
+                fontWeight: 700,
+                color: '#111827',
+                margin: '0 0 0.55rem 0'
+              }}
+            >
+              Are you sure you want to log out?
+            </h3>
+
+            <p
+              style={{
+                fontSize: '0.92rem',
+                color: '#4B5563',
+                lineHeight: 1.5,
+                margin: '0 0 1.5rem 0'
+              }}
+            >
+              You will need to log in again to view your saved measurements, orders, and wishlist.
+            </p>
+
+            <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                onClick={() => setShowLogoutConfirmModal(false)}
+                className="btn btn-outline"
+                style={{ flex: '1 1 140px', padding: '0.7rem 1rem' }}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={confirmLogout}
+                className="btn btn-primary"
+                style={{
+                  flex: '1 1 140px',
+                  padding: '0.7rem 1rem',
+                  backgroundColor: '#DC2626',
+                  borderColor: '#DC2626'
+                }}
+              >
+                Yes, Log Out
+              </button>
             </div>
           </div>
         </div>

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 
 const NavIcon = ({ name }) => {
@@ -25,6 +26,7 @@ const NavIcon = ({ name }) => {
 function AdminLayout() {
   const location = useLocation();
   const navigate = useNavigate();
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   
   const navItems = [
     { path: '/', label: 'Dashboard', icon: 'dashboard' },
@@ -37,15 +39,18 @@ function AdminLayout() {
   ];
 
   const handleLogout = () => {
-    if (window.confirm("Are you sure you want to sign out from the Admin Panel?")) {
-      sessionStorage.removeItem('adminToken');
-      sessionStorage.removeItem('adminUser');
-      try {
-        localStorage.removeItem('adminToken');
-        localStorage.removeItem('adminUser');
-      } catch (e) {}
-      navigate('/login');
-    }
+    setShowLogoutConfirm(true);
+  };
+
+  const confirmAdminLogout = () => {
+    setShowLogoutConfirm(false);
+    sessionStorage.removeItem('adminToken');
+    sessionStorage.removeItem('adminUser');
+    try {
+      localStorage.removeItem('adminToken');
+      localStorage.removeItem('adminUser');
+    } catch (e) {}
+    navigate('/login');
   };
 
   return (
@@ -126,6 +131,63 @@ function AdminLayout() {
         
         <Outlet />
       </main>
+
+      {showLogoutConfirm && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="admin-logout-title"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(17, 24, 39, 0.58)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 4500,
+            padding: '1rem'
+          }}
+          onClick={() => setShowLogoutConfirm(false)}
+        >
+          <div
+            className="card"
+            style={{
+              width: '400px',
+              maxWidth: '100%',
+              margin: 0,
+              padding: '1.85rem',
+              textAlign: 'center',
+              boxShadow: '0 20px 44px rgba(0, 0, 0, 0.22)'
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 id="admin-logout-title" style={{ margin: '0 0 0.55rem 0', fontSize: '1.2rem', fontWeight: 700, color: '#111827' }}>
+              Are you sure you want to log out?
+            </h3>
+            <p style={{ margin: '0 0 1.4rem 0', fontSize: '0.9rem', color: '#4B5563', lineHeight: 1.5 }}>
+              You will be signed out of the Ammaji Fashions Admin Workspace.
+            </p>
+            <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center' }}>
+              <button
+                type="button"
+                className="btn btn-outline"
+                onClick={() => setShowLogoutConfirm(false)}
+                style={{ flex: 1, padding: '0.65rem 1rem' }}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={confirmAdminLogout}
+                style={{ flex: 1, padding: '0.65rem 1rem', backgroundColor: '#DC2626', borderColor: '#DC2626' }}
+              >
+                Yes, Log Out
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
