@@ -243,7 +243,7 @@ function MinimalOrderCard({ order, onCancelClick, onError, onRefresh, compact = 
         </div>
       )}
 
-      {!isCancelled && (order.paymentStatus === 'REJECTED' || order.paymentStatus === 'PENDING') && (
+      {!isCancelled && order.paymentStatus === 'REJECTED' && (
         <div
           style={{
             marginTop: '0.75rem',

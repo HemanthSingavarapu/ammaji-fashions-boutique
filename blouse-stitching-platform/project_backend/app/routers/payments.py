@@ -409,4 +409,5 @@ def process_dummy_payment(
 
     db.commit()
     db.refresh(payment)
+    notify_storefront("orders")
     return payment
