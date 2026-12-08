@@ -196,12 +196,16 @@ function Checkout() {
         setTimeLeft(prev => prev - 1);
       }, 1000);
     } else if (step === 2 && timeLeft === 0) {
-      setError("Payment session expired. Please review your order and select a payment method.");
-      setStep(1);
-      setTimeLeft(600);
+      setError('');
+      setPaymentOutcome({
+        status: 'timeout',
+        orderNumber: '',
+        message: 'Your 10-minute payment session expired before completion, so no order was placed.'
+      });
+      setStep(3);
     }
     return () => clearInterval(timer);
-  }, [step, timeLeft, navigate]);
+  }, [step, timeLeft]);
 
   // Separate effect to strictly scroll to top ONLY when 'step' changes!
   useEffect(() => {
@@ -307,6 +311,8 @@ function Checkout() {
     }
 
     // Do not create order in DB yet — order is only placed when user clicks Pay Now.
+    setPaymentOutcome(null);
+    setTimeLeft(600);
     setStep(2);
   };
 
@@ -1139,6 +1145,63 @@ function Checkout() {
                 </button>
               </div>
             </div>
+          ) : paymentOutcome.status === 'timeout' ? (
+            <div style={{textAlign: 'center', padding: '2.5rem 1rem'}}>
+              <div style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                width: '76px',
+                height: '76px',
+                borderRadius: '50%',
+                backgroundColor: '#FEF3C7',
+                color: '#92400E',
+                marginBottom: '1.35rem'
+              }}>
+                <ClockIcon size={38} color="#B45309" />
+              </div>
+
+              <h2 style={{fontSize: '1.9rem', fontWeight: 700, color: '#92400E', margin: '0 0 0.7rem 0'}}>
+                Payment Timed Out / Order Not Placed
+              </h2>
+
+              <p style={{fontSize: '1rem', color: '#4B5563', maxWidth: '500px', margin: '0 auto 1.75rem', lineHeight: 1.6}}>
+                {paymentOutcome.message}
+              </p>
+
+              <div style={{display: 'flex', justifyContent: 'center', gap: '0.85rem', flexWrap: 'wrap'}}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError('');
+                    setPaymentOutcome(null);
+                    setTimeLeft(600);
+                    setStep(2);
+                  }}
+                  className="btn btn-primary"
+                  style={{padding: '0.9rem 2rem', display: 'inline-flex', alignItems: 'center', gap: '0.45rem'}}
+                >
+                  <ClockIcon size={16} /> Retry Payment
+                </button>
+
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      if (order && order.id) {
+                        await api.delete(`/orders/${order.id}`);
+                      }
+                    } catch (e) {}
+                    setOrder(null);
+                    navigate('/');
+                  }}
+                  className="btn btn-outline"
+                  style={{padding: '0.9rem 1.85rem'}}
+                >
+                  Return to Home
+                </button>
+              </div>
+            </div>
           ) : (
             <div style={{textAlign: 'center', padding: '2.5rem 1rem'}}>
               <div style={{
@@ -1155,7 +1218,7 @@ function Checkout() {
                 <AlertCircleIcon size={40} color="#DC2626" />
               </div>
 
-              <h2 style={{fontFamily: 'var(--font-serif)', fontSize: '2.05rem', color: '#991B1B', margin: '0 0 0.7rem 0'}}>
+              <h2 style={{fontSize: '1.9rem', fontWeight: 700, color: '#991B1B', margin: '0 0 0.7rem 0'}}>
                 {paymentOutcome.status === 'cancelled'
                   ? 'Oh no! Order Cancelled'
                   : 'Oh no! Payment Failed'}
