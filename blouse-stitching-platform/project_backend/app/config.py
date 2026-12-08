@@ -12,6 +12,7 @@ class Settings:
     # --- Feature 2: Bank, UPI & Razorpay Payment Details ---
     RAZORPAY_KEY_ID: str = os.getenv("RAZORPAY_KEY_ID", "")
     RAZORPAY_KEY_SECRET: str = os.getenv("RAZORPAY_KEY_SECRET", "")
+    PEXELS_API_KEY: str = os.getenv("PEXELS_API_KEY", "")
     UPI_VPA: str = os.getenv("UPI_VPA", "ammajifashions@upi")
     UPI_PAYEE_NAME: str = os.getenv("UPI_PAYEE_NAME", "Ammaji Fashions")
     BANK_NAME: str = os.getenv("BANK_NAME", "Federal Bank")

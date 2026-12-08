@@ -2,6 +2,17 @@ import { useState, useEffect, useRef } from 'react';
 import api from '../services/api';
 import { compressImageToDataUrl, resolveBackendAssetUrl } from '../utils/imageUpload';
 
+const SUGGESTED_DESIGN_KEYWORDS = [
+  'Traditional Maggam Work Blouses',
+  'Aari Work Blouse Designs',
+  'Bridal Blouse Back Neck Designs',
+  'Zardosi Work Blouses',
+  'South Indian Pattu Saree Blouses',
+  'Kanchi Silk Saree Blouses',
+  'Designer Sleeveless Blouses',
+  'Hand Embroidery Blouse Designs'
+];
+
 function Designs() {
   const [designs, setDesigns] = useState([]);
   const [categories, setCategories] = useState([]);
@@ -9,6 +20,17 @@ function Designs() {
   const [editingId, setEditingId] = useState(null);
   const [dragActive, setDragActive] = useState(false);
   const fileInputRef = useRef(null);
+
+  // Pexels Stock Photo Search State
+  const [showStockFinder, setShowStockFinder] = useState(false);
+  const [pexelsConfigured, setPexelsConfigured] = useState(false);
+  const [pexelsKeyInput, setPexelsKeyInput] = useState('');
+  const [savingKey, setSavingKey] = useState(false);
+  const [stockQuery, setStockQuery] = useState(SUGGESTED_DESIGN_KEYWORDS[0]);
+  const [stockResults, setStockResults] = useState([]);
+  const [searchingStock, setSearchingStock] = useState(false);
+  const [stockError, setStockError] = useState('');
+  const [stockNotice, setStockNotice] = useState('');
   
   const [formData, setFormData] = useState({ 
     name: '', price: '', description: '', imageUrl: '', category: '', active: true, featured: false 
@@ -26,7 +48,61 @@ function Designs() {
     });
   };
 
-  useEffect(() => { fetchData(); }, []);
+  useEffect(() => {
+    fetchData();
+    api.get('/admin/stock-api-key')
+      .then((res) => setPexelsConfigured(Boolean(res.data?.configured)))
+      .catch(() => {});
+  }, []);
+
+  const handleSavePexelsKey = async (e) => {
+    e.preventDefault();
+    setSavingKey(true);
+    setStockError('');
+    setStockNotice('');
+    try {
+      await api.put('/admin/stock-api-key', { apiKey: pexelsKeyInput });
+      setPexelsConfigured(true);
+      setPexelsKeyInput('');
+      setStockNotice('Pexels API key saved! Click any keyword below to fetch design photos.');
+    } catch (err) {
+      setStockError(err.response?.data?.detail || 'Failed to save Pexels API key.');
+    } finally {
+      setSavingKey(false);
+    }
+  };
+
+  const handleStockSearch = async (queryOverride) => {
+    const q = (queryOverride ?? stockQuery).trim();
+    if (!q) return;
+    setStockQuery(q);
+    setSearchingStock(true);
+    setStockError('');
+    setStockNotice('');
+    try {
+      const res = await api.get(`/admin/stock-search?query=${encodeURIComponent(q)}&per_page=12`);
+      const photos = res.data?.photos || [];
+      setStockResults(photos);
+      if (photos.length === 0) {
+        setStockError(`No Pexels results found for "${q}". Try another keyword or upload your own photo.`);
+      }
+    } catch (err) {
+      setStockResults([]);
+      setStockError(err.response?.data?.detail || 'Failed to search Pexels.');
+    } finally {
+      setSearchingStock(false);
+    }
+  };
+
+  const handleUseStockPhoto = (photo) => {
+    setFormData((prev) => ({
+      ...prev,
+      imageUrl: photo.url,
+      name: prev.name || stockQuery,
+      description: prev.description || (photo.alt ? `${photo.alt} (Photo by ${photo.photographer} on Pexels)` : `Inspired by ${stockQuery}`)
+    }));
+    setStockNotice('Selected photo added to the Add New Design form on the left. Choose Category & Price, then click Add Design.');
+  };
 
   const handleImageFile = async (file) => {
     try {
@@ -101,7 +177,121 @@ function Designs() {
 
   return (
     <div className="page-content">
-      <h2 className="page-title">Designs Management</h2>
+      <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '0.75rem'}}>
+        <h2 className="page-title" style={{margin: 0}}>Designs Management</h2>
+        <button
+          type="button"
+          className="btn btn-outline"
+          onClick={() => setShowStockFinder((prev) => !prev)}
+        >
+          {showStockFinder ? 'Hide Pexels Photo Finder' : 'Search Design Photos (Pexels API)'}
+        </button>
+      </div>
+
+      {showStockFinder && (
+        <div className="card" style={{marginBottom: '1.5rem'}}>
+          <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.85rem', flexWrap: 'wrap', gap: '0.5rem'}}>
+            <div>
+              <h3 style={{margin: 0, fontSize: '1.08rem'}}>Search Blouse Photos via Free Pexels API</h3>
+              <p style={{margin: '0.2rem 0 0 0', fontSize: '0.82rem', color: 'var(--text-muted)'}}>
+                Free API key available at <strong>pexels.com/api</strong> (Pinterest public search API is restricted to partner apps, so Pexels API is used for live search).
+              </p>
+            </div>
+            <span className={`badge ${pexelsConfigured ? 'badge-success' : 'badge-warning'}`}>
+              {pexelsConfigured ? 'Pexels API Connected' : 'API Key Needed'}
+            </span>
+          </div>
+
+          <form onSubmit={handleSavePexelsKey} style={{display: 'flex', gap: '0.6rem', flexWrap: 'wrap', marginBottom: '1rem'}}>
+            <input
+              type="password"
+              value={pexelsKeyInput}
+              onChange={(e) => setPexelsKeyInput(e.target.value)}
+              placeholder={pexelsConfigured ? 'Update Pexels API key (optional)...' : 'Paste free Pexels API key here...'}
+              style={{flex: '1 1 260px', padding: '0.6rem 0.85rem', border: '1px solid var(--border)', borderRadius: '4px'}}
+            />
+            <button type="submit" disabled={savingKey || !pexelsKeyInput.trim()} className="btn btn-primary" style={{padding: '0.6rem 1.1rem'}}>
+              {savingKey ? 'Saving...' : 'Save Key'}
+            </button>
+          </form>
+
+          <div style={{fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '0.45rem'}}>
+            Quick Boutique Keywords:
+          </div>
+          <div style={{display: 'flex', flexWrap: 'wrap', gap: '0.45rem', marginBottom: '1rem'}}>
+            {SUGGESTED_DESIGN_KEYWORDS.map((kw) => (
+              <button
+                key={kw}
+                type="button"
+                onClick={() => handleStockSearch(kw)}
+                style={{
+                  padding: '0.35rem 0.75rem',
+                  fontSize: '0.78rem',
+                  borderRadius: '999px',
+                  border: stockQuery === kw ? '1px solid var(--primary)' : '1px solid var(--border)',
+                  background: stockQuery === kw ? 'var(--primary)' : '#FFFFFF',
+                  color: stockQuery === kw ? '#FFFFFF' : 'var(--text-main)',
+                  cursor: 'pointer'
+                }}
+              >
+                {kw}
+              </button>
+            ))}
+          </div>
+
+          <div style={{display: 'flex', gap: '0.6rem', flexWrap: 'wrap', marginBottom: '1rem'}}>
+            <input
+              type="text"
+              value={stockQuery}
+              onChange={(e) => setStockQuery(e.target.value)}
+              placeholder="Search any keyword..."
+              style={{flex: '1 1 260px', padding: '0.65rem 0.85rem', border: '1px solid var(--border)', borderRadius: '4px'}}
+            />
+            <button
+              type="button"
+              disabled={searchingStock}
+              onClick={() => handleStockSearch()}
+              className="btn btn-primary"
+              style={{padding: '0.65rem 1.25rem'}}
+            >
+              {searchingStock ? 'Searching...' : 'Search Pexels'}
+            </button>
+          </div>
+
+          {stockNotice && (
+            <div style={{background: '#DCFCE7', color: '#166534', padding: '0.7rem 0.9rem', borderRadius: '6px', marginBottom: '0.85rem', fontSize: '0.84rem', fontWeight: 600}}>
+              ✓ {stockNotice}
+            </div>
+          )}
+          {stockError && (
+            <div style={{background: '#FEE2E2', color: '#991B1B', padding: '0.7rem 0.9rem', borderRadius: '6px', marginBottom: '0.85rem', fontSize: '0.84rem', fontWeight: 600}}>
+              {stockError}
+            </div>
+          )}
+
+          {stockResults.length > 0 && (
+            <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(165px, 1fr))', gap: '0.85rem'}}>
+              {stockResults.map((photo) => (
+                <div key={photo.id} style={{border: '1px solid var(--border)', borderRadius: '6px', overflow: 'hidden', background: '#fff', display: 'flex', flexDirection: 'column'}}>
+                  <img src={photo.thumbnail} alt={photo.alt} style={{width: '100%', height: '140px', objectFit: 'cover'}} />
+                  <div style={{padding: '0.55rem', display: 'flex', flexDirection: 'column', gap: '0.4rem', flex: 1, justifyContent: 'space-between'}}>
+                    <div style={{fontSize: '0.72rem', color: 'var(--text-muted)'}}>By {photo.photographer}</div>
+                    <button
+                      type="button"
+                      className="btn btn-outline"
+                      onClick={() => handleUseStockPhoto(photo)}
+                      style={{padding: '0.35rem 0.5rem', fontSize: '0.76rem', width: '100%'}}
+                    >
+                      Use This Photo
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
       <div style={{ display: 'flex', gap: '2rem', alignItems: 'flex-start' }}>
         <div style={{ flex: 1 }}>
           <form onSubmit={handleSubmit} className="card">
@@ -153,9 +343,9 @@ function Designs() {
                   }} 
                 />
                 
-                {formData.imageUrl && formData.imageUrl.startsWith('data:image') ? (
+                {formData.imageUrl ? (
                   <div>
-                    <img src={formData.imageUrl} alt="Preview" style={{maxHeight: '120px', borderRadius: '4px', marginBottom: '0.5rem'}} />
+                    <img src={resolveBackendAssetUrl(formData.imageUrl)} alt="Preview" style={{maxHeight: '120px', borderRadius: '4px', marginBottom: '0.5rem'}} />
                     <div style={{fontSize: '0.85rem', color: 'var(--primary)', fontWeight: 'bold'}}>Image Selected! Click to change.</div>
                   </div>
                 ) : (

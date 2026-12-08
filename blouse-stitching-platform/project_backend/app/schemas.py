@@ -314,3 +314,6 @@ class UpiSettingsResponse(BaseModel):
     lockAmountInQr: bool = False
     upiConfigured: bool = False
     source: str = "env"
+
+class StockApiKeyUpdate(BaseModel):
+    apiKey: str

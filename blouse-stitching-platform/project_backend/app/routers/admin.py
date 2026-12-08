@@ -1,9 +1,14 @@
+import json
+import urllib.request
+import urllib.parse
+import urllib.error
 from datetime import datetime
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status, Query, Response, BackgroundTasks
 from pydantic import BaseModel
 from sqlalchemy.orm import Session, joinedload, selectinload
 
+from app.config import settings
 from app.database import get_db
 from app import models, schemas
 from app.security import get_current_admin
@@ -510,4 +515,95 @@ def update_admin_upi_settings(
         "lockAmountInQr": lock_amount,
         "upiConfigured": clean_vpa.lower() != "ammajifashions@upi",
         "source": "database"
+    }
+
+# --- Stock Photo Search (Pexels Free API) ---
+def _get_pexels_api_key(db: Session) -> str:
+    row = db.query(models.StoreSetting).filter(models.StoreSetting.key == "pexels_api_key").first()
+    if row and (row.value or "").strip():
+        return row.value.strip()
+    return (settings.PEXELS_API_KEY or "").strip()
+
+@router.get("/stock-api-key")
+def get_stock_api_key_status(
+    admin: models.User = Depends(get_current_admin),
+    db: Session = Depends(get_db)
+):
+    return {
+        "configured": bool(_get_pexels_api_key(db)),
+        "provider": "pexels"
+    }
+
+@router.put("/stock-api-key")
+def save_stock_api_key(
+    payload: schemas.StockApiKeyUpdate,
+    admin: models.User = Depends(get_current_admin),
+    db: Session = Depends(get_db)
+):
+    clean_key = (payload.apiKey or "").strip()
+    if len(clean_key) < 10:
+        raise HTTPException(status_code=400, detail="Please enter a valid Pexels API key.")
+
+    row = db.query(models.StoreSetting).filter(models.StoreSetting.key == "pexels_api_key").first()
+    if not row:
+        db.add(models.StoreSetting(key="pexels_api_key", value=clean_key))
+    else:
+        row.value = clean_key
+    db.commit()
+    return {"configured": True, "provider": "pexels"}
+
+@router.get("/stock-search")
+def search_stock_photos(
+    query: str = Query(..., min_length=2),
+    per_page: int = Query(12, ge=1, le=24),
+    admin: models.User = Depends(get_current_admin),
+    db: Session = Depends(get_db)
+):
+    api_key = _get_pexels_api_key(db)
+    if not api_key:
+        raise HTTPException(
+            status_code=400,
+            detail="Pexels API key is not configured yet. Get a free API key at https://www.pexels.com/api/ and save it above."
+        )
+
+    encoded_query = urllib.parse.quote(query.strip())
+    url = f"https://api.pexels.com/v1/search?query={encoded_query}&per_page={per_page}"
+    req = urllib.request.Request(
+        url,
+        headers={
+            "Authorization": api_key,
+            "User-Agent": "AmmajiFashions/1.0"
+        }
+    )
+
+    try:
+        with urllib.request.urlopen(req, timeout=12) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        if e.code in (401, 403):
+            raise HTTPException(status_code=400, detail="Pexels rejected the API key. Please check that your Pexels API key is valid.")
+        if e.code == 429:
+            raise HTTPException(status_code=429, detail="Pexels rate limit reached. Please wait a bit and try again.")
+        raise HTTPException(status_code=502, detail=f"Pexels API returned HTTP {e.code}.")
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=f"Could not connect to Pexels API: {e}")
+
+    photos = []
+    for item in data.get("photos", []):
+        src = item.get("src") or {}
+        img_url = src.get("large") or src.get("original") or src.get("medium")
+        thumb_url = src.get("medium") or img_url
+        if img_url:
+            photos.append({
+                "id": item.get("id"),
+                "url": img_url,
+                "thumbnail": thumb_url,
+                "photographer": item.get("photographer") or "Pexels",
+                "alt": item.get("alt") or query.strip()
+            })
+
+    return {
+        "query": query.strip(),
+        "totalResults": data.get("total_results", len(photos)),
+        "photos": photos
     }
