@@ -49,9 +49,12 @@ def home():
 @app.get("/ping")
 def ping():
     raw_url = (settings.DATABASE_URL or "").strip().lower()
-    if raw_url.startswith("mysql"):
+    if raw_url.startswith("psql "):
+        raw_url = raw_url[5:].strip()
+    raw_url = raw_url.strip("'\"")
+    if "mysql" in raw_url.split("://", 1)[0]:
         db_type = "mysql"
-    elif raw_url.startswith("postgres"):
+    elif "postgres" in raw_url.split("://", 1)[0]:
         db_type = "postgresql"
     else:
         db_type = "sqlite_ephemeral"

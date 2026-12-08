@@ -3,11 +3,18 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import declarative_base, sessionmaker
 from app.config import settings
 
-db_url = settings.DATABASE_URL.strip()
+db_url = (settings.DATABASE_URL or "").strip()
+if db_url.lower().startswith("psql "):
+    db_url = db_url[5:].strip()
+db_url = db_url.strip("'\"")
 
-# Normalize PostgreSQL URL schemes
+# Normalize PostgreSQL URL schemes explicitly to psycopg2 (SQLAlchemy 2.1 defaults postgresql:// to psycopg v3)
 if db_url.startswith("postgres://"):
-    db_url = db_url.replace("postgres://", "postgresql://", 1)
+    db_url = db_url.replace("postgres://", "postgresql+psycopg2://", 1)
+elif db_url.startswith("postgresql://"):
+    db_url = db_url.replace("postgresql://", "postgresql+psycopg2://", 1)
+elif db_url.startswith("postgresql+psycopg://"):
+    db_url = db_url.replace("postgresql+psycopg://", "postgresql+psycopg2://", 1)
 
 # Normalize MySQL URL schemes cleanly to mysql+pymysql://
 if db_url.startswith("mysql://"):
