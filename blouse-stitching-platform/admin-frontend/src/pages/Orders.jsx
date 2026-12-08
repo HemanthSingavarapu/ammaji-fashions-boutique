@@ -611,7 +611,7 @@ function Orders() {
                       Customer submitted 12-digit UPI UTR: <strong style={{fontFamily: 'monospace', fontSize: '1.05rem', color: '#1E3A8A'}}>{detailOrder.transactionNumber}</strong>
                     </div>
                     <div style={{fontSize: '0.8rem', color: '#713F12', marginTop: '0.1rem'}}>
-                      Expected in Federal Bank account: <strong>₹{detailOrder.paidAmount}</strong>
+                      Expected in linked bank / UPI account: <strong>₹{detailOrder.paidAmount}</strong>
                     </div>
                   </div>
                   <div style={{display: 'flex', gap: '0.5rem'}}>

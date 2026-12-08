@@ -18,10 +18,8 @@ function Settings() {
   const [upiConfig, setUpiConfig] = useState({
     upiVpa: '',
     upiPayeeName: 'Ammaji Fashions',
-    bankName: 'Federal Bank',
-    bankAccountNo: '77770113307348',
-    bankIfsc: 'FDRL0007777',
-    bankBranch: 'Mumbai Main Branch',
+    lockAmountInQr: false,
+    upiConfigured: false,
     source: 'env'
   });
   const [upiSaving, setUpiSaving] = useState(false);
@@ -55,13 +53,10 @@ function Settings() {
       const res = await api.put('/admin/upi-settings', {
         upiVpa: upiConfig.upiVpa,
         upiPayeeName: upiConfig.upiPayeeName,
-        bankName: upiConfig.bankName,
-        bankAccountNo: upiConfig.bankAccountNo,
-        bankIfsc: upiConfig.bankIfsc,
-        bankBranch: upiConfig.bankBranch
+        lockAmountInQr: Boolean(upiConfig.lockAmountInQr)
       });
       setUpiConfig(res.data);
-      setUpiNotice(`Live UPI QR (${res.data.upiVpa}) and bank details (${res.data.bankName} • ${res.data.bankAccountNo}) saved.`);
+      setUpiNotice(`Live UPI QR updated to "${res.data.upiVpa}" (${res.data.upiPayeeName}). Customers will scan and pay straight into the linked bank account.`);
     } catch (err) {
       setUpiError(err.response?.data?.detail || 'Failed to update UPI ID.');
     } finally {
@@ -99,13 +94,20 @@ function Settings() {
           <h3 style={{fontSize: '1.1rem', margin: 0}}>
             Direct UPI QR Receiving Account (₹0 Fee)
           </h3>
-          <span style={{fontSize: '0.78rem', background: '#DCFCE7', color: '#166534', padding: '0.2rem 0.65rem', borderRadius: '999px', fontWeight: 600}}>
-            Active in Checkout
+          <span style={{
+            fontSize: '0.78rem',
+            background: upiConfig.upiConfigured ? '#DCFCE7' : '#FEF3C7',
+            color: upiConfig.upiConfigured ? '#166534' : '#92400E',
+            padding: '0.2rem 0.65rem',
+            borderRadius: '999px',
+            fontWeight: 600
+          }}>
+            {upiConfig.upiConfigured ? 'Live UPI Active' : 'Action Needed: Set Real UPI ID'}
           </span>
         </div>
 
         <p style={{color: 'var(--text-muted)', fontSize: '0.86rem', marginBottom: '1rem'}}>
-          Set your Google Pay, PhonePe, or Paytm UPI ID below. Customers scan this QR at checkout and money goes straight to your linked bank account with zero gateway charges.
+          Enter the UPI ID linked to your receiving bank account (e.g. from Google Pay, PhonePe, Paytm, or Federal Bank FedMobile). Bank account number and IFSC stay completely private and are never shown to customers — only your scannable UPI QR appears at checkout.
         </p>
 
         {upiNotice && (
@@ -122,12 +124,12 @@ function Settings() {
         <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1.1rem', alignItems: 'end'}}>
           <div>
             <label htmlFor="settings-upi-vpa" style={{display: 'block', marginBottom: '0.4rem', fontWeight: 500, fontSize: '0.85rem'}}>
-              Merchant / Personal UPI ID (VPA)
+              Bank-Linked UPI ID (VPA)
             </label>
             <input
               id="settings-upi-vpa"
               type="text"
-              placeholder="e.g. 9876543210@ybl or name@okaxis"
+              placeholder="e.g. yourname@federal, 9876543210@ybl, name@okaxis"
               value={upiConfig.upiVpa}
               onChange={e => setUpiConfig({...upiConfig, upiVpa: e.target.value})}
               style={{width: '100%', padding: '0.65rem', border: '1px solid var(--border)', borderRadius: '4px', fontFamily: 'monospace'}}
@@ -148,57 +150,26 @@ function Settings() {
               required
             />
           </div>
-          <div>
-            <label htmlFor="settings-bank-name" style={{display: 'block', marginBottom: '0.4rem', fontWeight: 500, fontSize: '0.85rem'}}>
-              Bank Name
+          <div style={{gridColumn: '1 / -1'}}>
+            <label htmlFor="settings-upi-lock-amount" style={{display: 'flex', alignItems: 'center', gap: '0.65rem', cursor: 'pointer'}}>
+              <input
+                id="settings-upi-lock-amount"
+                type="checkbox"
+                checked={Boolean(upiConfig.lockAmountInQr)}
+                onChange={e => setUpiConfig({...upiConfig, lockAmountInQr: e.target.checked})}
+                style={{width: '17px', height: '17px'}}
+              />
+              <div>
+                <strong style={{fontSize: '0.86rem'}}>Merchant Business UPI Mode (auto-fill ₹ amount inside QR)</strong>
+                <p style={{fontSize: '0.78rem', color: 'var(--text-muted)', margin: 0}}>
+                  Keep this unchecked for personal UPI IDs so Google Pay / PhonePe never show "Unable to scan QR". Enable only if your UPI ID is a verified Merchant Business account.
+                </p>
+              </div>
             </label>
-            <input
-              id="settings-bank-name"
-              type="text"
-              value={upiConfig.bankName || ''}
-              onChange={e => setUpiConfig({...upiConfig, bankName: e.target.value})}
-              style={{width: '100%', padding: '0.65rem', border: '1px solid var(--border)', borderRadius: '4px'}}
-            />
-          </div>
-          <div>
-            <label htmlFor="settings-bank-acc" style={{display: 'block', marginBottom: '0.4rem', fontWeight: 500, fontSize: '0.85rem'}}>
-              Bank Account Number
-            </label>
-            <input
-              id="settings-bank-acc"
-              type="text"
-              value={upiConfig.bankAccountNo || ''}
-              onChange={e => setUpiConfig({...upiConfig, bankAccountNo: e.target.value})}
-              style={{width: '100%', padding: '0.65rem', border: '1px solid var(--border)', borderRadius: '4px', fontFamily: 'monospace'}}
-            />
-          </div>
-          <div>
-            <label htmlFor="settings-bank-ifsc" style={{display: 'block', marginBottom: '0.4rem', fontWeight: 500, fontSize: '0.85rem'}}>
-              IFSC Code
-            </label>
-            <input
-              id="settings-bank-ifsc"
-              type="text"
-              value={upiConfig.bankIfsc || ''}
-              onChange={e => setUpiConfig({...upiConfig, bankIfsc: e.target.value.toUpperCase()})}
-              style={{width: '100%', padding: '0.65rem', border: '1px solid var(--border)', borderRadius: '4px', fontFamily: 'monospace'}}
-            />
-          </div>
-          <div>
-            <label htmlFor="settings-bank-branch" style={{display: 'block', marginBottom: '0.4rem', fontWeight: 500, fontSize: '0.85rem'}}>
-              Branch
-            </label>
-            <input
-              id="settings-bank-branch"
-              type="text"
-              value={upiConfig.bankBranch || ''}
-              onChange={e => setUpiConfig({...upiConfig, bankBranch: e.target.value})}
-              style={{width: '100%', padding: '0.65rem', border: '1px solid var(--border)', borderRadius: '4px'}}
-            />
           </div>
           <div>
             <button type="submit" disabled={upiSaving} className="btn btn-primary" style={{padding: '0.65rem 1.4rem'}}>
-              {upiSaving ? 'Saving...' : 'Save Payment Account'}
+              {upiSaving ? 'Saving...' : 'Save Live UPI ID'}
             </button>
           </div>
         </div>

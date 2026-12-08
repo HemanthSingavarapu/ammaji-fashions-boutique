@@ -9,7 +9,7 @@ from app import models, schemas
 from app.security import get_current_admin
 from app.email_service import send_order_status_update
 from app.realtime import notify_storefront
-from app.upi_service import get_effective_upi_config, get_effective_bank_config
+from app.upi_service import get_effective_upi_config
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 
@@ -456,15 +456,12 @@ def get_admin_upi_settings(
     admin: models.User = Depends(get_current_admin),
     db: Session = Depends(get_db)
 ):
-    upi_vpa, upi_payee_name, source = get_effective_upi_config(db)
-    bank = get_effective_bank_config(db)
+    upi_vpa, upi_payee_name, lock_amount, source = get_effective_upi_config(db)
     return {
         "upiVpa": upi_vpa,
         "upiPayeeName": upi_payee_name,
-        "bankName": bank["bankName"],
-        "bankAccountNo": bank["accountNumber"],
-        "bankIfsc": bank["ifsc"],
-        "bankBranch": bank["branch"],
+        "lockAmountInQr": lock_amount,
+        "upiConfigured": bool(upi_vpa) and upi_vpa.lower() != "ammajifashions@upi",
         "source": source
     }
 
@@ -476,24 +473,21 @@ def update_admin_upi_settings(
 ):
     clean_vpa = (payload.upiVpa or "").strip()
     clean_payee = " ".join((payload.upiPayeeName or "").split())
+    lock_amount = bool(payload.lockAmountInQr)
 
     if "@" not in clean_vpa or " " in clean_vpa or len(clean_vpa) < 5:
         raise HTTPException(
             status_code=400,
-            detail="Please enter a valid UPI ID (example: yourname@okaxis or 9876543210@ybl)."
+            detail="Please enter a valid UPI ID (example: yourname@okaxis, number@ybl, or name@federal)."
         )
     if not clean_payee:
         raise HTTPException(status_code=400, detail="Payee name cannot be empty.")
 
-    updates = [("upi_vpa", clean_vpa), ("upi_payee_name", clean_payee)]
-    if payload.bankName is not None and payload.bankName.strip():
-        updates.append(("bank_name", payload.bankName.strip()))
-    if payload.bankAccountNo is not None and payload.bankAccountNo.strip():
-        updates.append(("bank_account_no", payload.bankAccountNo.strip()))
-    if payload.bankIfsc is not None and payload.bankIfsc.strip():
-        updates.append(("bank_ifsc", payload.bankIfsc.strip().upper()))
-    if payload.bankBranch is not None and payload.bankBranch.strip():
-        updates.append(("bank_branch", payload.bankBranch.strip()))
+    updates = [
+        ("upi_vpa", clean_vpa),
+        ("upi_payee_name", clean_payee),
+        ("upi_lock_amount", "true" if lock_amount else "false"),
+    ]
 
     for key, val in updates:
         setting = db.query(models.StoreSetting).filter(models.StoreSetting.key == key).first()
@@ -503,13 +497,10 @@ def update_admin_upi_settings(
             setting.value = val
 
     db.commit()
-    bank = get_effective_bank_config(db)
     return {
         "upiVpa": clean_vpa,
         "upiPayeeName": clean_payee,
-        "bankName": bank["bankName"],
-        "bankAccountNo": bank["accountNumber"],
-        "bankIfsc": bank["ifsc"],
-        "bankBranch": bank["branch"],
+        "lockAmountInQr": lock_amount,
+        "upiConfigured": clean_vpa.lower() != "ammajifashions@upi",
         "source": "database"
     }
