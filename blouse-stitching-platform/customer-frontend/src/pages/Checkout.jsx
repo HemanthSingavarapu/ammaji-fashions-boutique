@@ -1,6 +1,7 @@
 import { useState, useContext, useEffect } from 'react';
 import { useParams, useNavigate, useLocation, Link } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
+import { usePaymentGuard } from '../context/PaymentGuardContext';
 import { 
   QrCodeIcon, 
   CreditCardIcon, 
@@ -19,6 +20,7 @@ import { resolveMediaUrl } from '../utils/designImages';
 function Checkout() {
   const { id } = useParams();
   const { user } = useContext(AuthContext);
+  const { registerPaymentGuard, clearPaymentGuard } = usePaymentGuard();
   const navigate = useNavigate();
   const location = useLocation();
   const customData = location.state;
@@ -212,6 +214,36 @@ function Checkout() {
     document.documentElement.scrollTo({ top: 0, left: 0, behavior: "instant" });
     document.body.scrollTo({ top: 0, left: 0, behavior: "instant" });
   }, [step]);
+
+  // Register navigation/button guard while user is on Payment Step 2
+  useEffect(() => {
+    if (step === 2 && !paymentOutcome) {
+      registerPaymentGuard(async () => {
+        try {
+          if (order && order.id) {
+            await api.delete(`/orders/${order.id}`);
+          }
+        } catch (err) {
+          // Order wasn't placed yet
+        }
+        setOrder(null);
+        setLoading(false);
+        setError('');
+        setPaymentOutcome({
+          status: 'cancelled',
+          orderNumber: '',
+          message: 'Your payment was cancelled, so this order was not placed.'
+        });
+        setStep(3);
+      });
+    } else {
+      clearPaymentGuard();
+    }
+  }, [step, paymentOutcome, order, registerPaymentGuard, clearPaymentGuard]);
+
+  useEffect(() => {
+    return () => clearPaymentGuard();
+  }, [clearPaymentGuard]);
 
   const handleAddInstructionTag = (tag) => {
     setInstructions(prev => {

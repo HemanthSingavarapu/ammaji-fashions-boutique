@@ -18,11 +18,13 @@ import ForgotPassword from './pages/ForgotPassword';
 import ScrollToTop from './components/ScrollToTop';
 import WhatsAppChat from './components/WhatsAppChat';
 import { AuthProvider } from './context/AuthContext';
+import { PaymentGuardProvider } from './context/PaymentGuardContext';
 
 function App() {
   return (
     <AuthProvider>
-      <div className="app-container">
+      <PaymentGuardProvider>
+        <div className="app-container">
         <ScrollToTop />
         <Navbar />
         <main className="main-content">
@@ -46,7 +48,8 @@ function App() {
         </main>
         <WhatsAppChat />
         <Footer />
-      </div>
+        </div>
+      </PaymentGuardProvider>
     </AuthProvider>
   );
 }

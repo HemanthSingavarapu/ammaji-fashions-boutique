@@ -1,6 +1,7 @@
 import { NavLink, Link, useNavigate } from 'react-router-dom';
 import { useContext, useState, useEffect } from 'react';
 import { AuthContext } from '../context/AuthContext';
+import { usePaymentGuard } from '../context/PaymentGuardContext';
 import { UserIcon, HeartIcon, SearchIcon, MapPinIcon, PhoneIcon } from './Icons';
 import './Navbar.css';
 
@@ -14,6 +15,7 @@ const SEARCH_PLACEHOLDERS = [
 
 function Navbar() {
   const { user, logout } = useContext(AuthContext);
+  const { confirmBeforeLeaving } = usePaymentGuard();
   const navigate = useNavigate();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [showWishlistAuthModal, setShowWishlistAuthModal] = useState(false);
@@ -32,9 +34,17 @@ function Navbar() {
   }, []);
 
   const handleLogout = () => {
-    logout();
-    setIsMobileMenuOpen(false);
-    navigate('/');
+    confirmBeforeLeaving(() => {
+      logout();
+      setIsMobileMenuOpen(false);
+      navigate('/');
+    });
+  };
+
+  const handleOpenPincodeModal = () => {
+    confirmBeforeLeaving(() => {
+      setShowPincodeModal(true);
+    });
   };
 
   const closeMobileMenu = () => setIsMobileMenuOpen(false);
@@ -42,8 +52,10 @@ function Navbar() {
   const handleWishlistClick = (e) => {
     if (!user) {
       e.preventDefault();
-      setShowWishlistAuthModal(true);
-      closeMobileMenu();
+      confirmBeforeLeaving(() => {
+        setShowWishlistAuthModal(true);
+        closeMobileMenu();
+      });
     } else {
       closeMobileMenu();
     }
@@ -52,12 +64,14 @@ function Navbar() {
   const handleNavSearch = (e) => {
     e.preventDefault();
     const q = searchQuery.trim();
-    closeMobileMenu();
-    if (q) {
-      navigate(`/catalogue?q=${encodeURIComponent(q)}`);
-    } else {
-      navigate('/catalogue');
-    }
+    confirmBeforeLeaving(() => {
+      closeMobileMenu();
+      if (q) {
+        navigate(`/catalogue?q=${encodeURIComponent(q)}`);
+      } else {
+        navigate('/catalogue');
+      }
+    });
   };
 
   const handleCheckNavPincode = (e) => {
@@ -88,7 +102,7 @@ function Navbar() {
             </span>
             <button
               type="button"
-              onClick={() => setShowPincodeModal(true)}
+              onClick={handleOpenPincodeModal}
               className="lp-delivery-loc"
             >
               <span>Delivering to</span>
@@ -255,7 +269,7 @@ function Navbar() {
 
             <button
               type="button"
-              onClick={() => setShowPincodeModal(true)}
+              onClick={handleOpenPincodeModal}
               className="lp-express-pill"
             >
               <MapPinIcon size={13} color="#FFFFFF" />
