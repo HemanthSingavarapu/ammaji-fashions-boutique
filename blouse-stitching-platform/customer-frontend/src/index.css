@@ -278,6 +278,10 @@ ul {
   background: linear-gradient(90deg, rgba(17,17,17,0.12) 0%, rgba(17,17,17,0.58) 48%, rgba(17,17,17,0.88) 100%);
 }
 
+.lp-hero-scrim-dark.lp-hero-scrim-left {
+  background: linear-gradient(90deg, rgba(17,17,17,0.88) 0%, rgba(17,17,17,0.58) 52%, rgba(17,17,17,0.12) 100%);
+}
+
 .lp-hero-scrim-light {
   position: absolute;
   inset: 0;
@@ -306,6 +310,10 @@ ul {
   display: flex;
   align-items: center;
   justify-content: flex-end;
+}
+
+.lp-hero-overlay-box.lp-hero-overlay-left {
+  justify-content: flex-start;
 }
 
 .lp-hero-text-inner {
@@ -930,11 +938,13 @@ ul {
   .lp-hero {
     height: 460px;
   }
-  .lp-hero-overlay-box {
+  .lp-hero-overlay-box,
+  .lp-hero-overlay-box.lp-hero-overlay-left {
     padding: 0 3.25rem;
     justify-content: center;
   }
-  .lp-hero-scrim-dark {
+  .lp-hero-scrim-dark,
+  .lp-hero-scrim-dark.lp-hero-scrim-left {
     background: linear-gradient(180deg, rgba(17,17,17,0.35) 0%, rgba(17,17,17,0.82) 100%);
   }
   .lp-hero-scrim-light {

@@ -158,43 +158,46 @@ _Sent via Ammaji Fashions Customer Portal_`;
       <section className="lp-hero">
         {carouselSlides.length > 0 ? (
           <>
-            {carouselSlides.map((slide, idx) => (
-              <div key={slide.id || idx} className={`lp-hero-slide ${heroSlide === idx ? 'active' : ''}`}>
-                <img
-                  src={resolveMediaUrl(slide.imageUrl)}
-                  alt={slide.title}
-                  className="lp-hero-bg-img"
-                />
-                <div className="lp-hero-scrim-dark" />
+            {carouselSlides.map((slide, idx) => {
+              const alignLeft = idx === 2 || idx === 3;
+              return (
+                <div key={slide.id || idx} className={`lp-hero-slide ${heroSlide === idx ? 'active' : ''}`}>
+                  <img
+                    src={resolveMediaUrl(slide.imageUrl)}
+                    alt={slide.title}
+                    className="lp-hero-bg-img"
+                  />
+                  <div className={`lp-hero-scrim-dark ${alignLeft ? 'lp-hero-scrim-left' : ''}`} />
 
-                <div className="lp-hero-overlay-box">
-                  <div className="lp-hero-text-inner" style={{color: '#FFFFFF'}}>
-                    {slide.eyebrow && (
-                      <div className="lp-hero-eyebrow" style={{color: '#D4AF37'}}>
-                        {slide.eyebrow}
-                      </div>
-                    )}
-                    <h1 className="lp-hero-heading" style={{color: '#FFFFFF'}}>
-                      {slide.title}
-                    </h1>
-                    {slide.subtitle && (
-                      <p className="lp-hero-sub" style={{color: '#EAEAEA'}}>
-                        {slide.subtitle}
-                      </p>
-                    )}
-                    {slide.ctaText && (
-                      <Link
-                        to={slide.ctaLink || '/catalogue'}
-                        className="lp-hero-cta"
-                        style={{backgroundColor: '#FFFFFF', color: '#111111'}}
-                      >
-                        {slide.ctaText}
-                      </Link>
-                    )}
+                  <div className={`lp-hero-overlay-box ${alignLeft ? 'lp-hero-overlay-left' : ''}`}>
+                    <div className="lp-hero-text-inner" style={{color: '#FFFFFF'}}>
+                      {slide.eyebrow && (
+                        <div className="lp-hero-eyebrow" style={{color: '#D4AF37'}}>
+                          {slide.eyebrow}
+                        </div>
+                      )}
+                      <h1 className="lp-hero-heading" style={{color: '#FFFFFF'}}>
+                        {slide.title}
+                      </h1>
+                      {slide.subtitle && (
+                        <p className="lp-hero-sub" style={{color: '#EAEAEA'}}>
+                          {slide.subtitle}
+                        </p>
+                      )}
+                      {slide.ctaText && (
+                        <Link
+                          to={slide.ctaLink || '/catalogue'}
+                          className="lp-hero-cta"
+                          style={{backgroundColor: '#FFFFFF', color: '#111111'}}
+                        >
+                          {slide.ctaText}
+                        </Link>
+                      )}
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
 
             {carouselSlides.length > 1 && (
               <>
