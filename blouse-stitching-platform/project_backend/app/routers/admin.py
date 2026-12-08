@@ -133,6 +133,11 @@ def update_order_status(
     order = db.query(models.Order).filter(models.Order.id == id).first()
     if not order:
         raise HTTPException(status_code=404, detail="Order not found")
+    if order.orderStatus == "CANCELLED":
+        raise HTTPException(
+            status_code=400,
+            detail="Order was cancelled by the customer and its status cannot be modified."
+        )
 
     order.orderStatus = status
     db.commit()
@@ -216,6 +221,8 @@ def reject_payment(
     order = db.query(models.Order).filter(models.Order.id == id).first()
     if not order:
         raise HTTPException(status_code=404, detail="Order not found")
+    if order.orderStatus == "CANCELLED":
+        raise HTTPException(status_code=400, detail="Cannot reject payment for a cancelled order")
 
     order.paymentStatus = "REJECTED"
     if order.orderStatus == "PAYMENT_UNDER_REVIEW":

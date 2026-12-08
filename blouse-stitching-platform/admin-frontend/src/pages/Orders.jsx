@@ -67,6 +67,10 @@ function Orders() {
 
   const handleQuickStatusChange = async (order, nextStatusVal, customComment) => {
     if (!order || nextStatusVal === order.orderStatus) return;
+    if (order.orderStatus === 'CANCELLED') {
+      alert('Order was cancelled by the customer and its status cannot be modified.');
+      return;
+    }
     setUpdatingId(order.id);
     const stageObj = ORDER_STAGES.find(s => s.value === nextStatusVal);
     const defaultMsg = customComment || (stageObj ? `${stageObj.label}: ${stageObj.desc}.` : 'Status updated by admin');
@@ -76,7 +80,7 @@ function Orders() {
       showToast(`Order #${order.orderNumber} updated to "${getStatusLabel(nextStatusVal)}"`);
       fetchOrders();
     } catch (err) {
-      alert('Failed to update status');
+      alert(err.response?.data?.detail || 'Failed to update status');
     } finally {
       setUpdatingId(null);
     }
@@ -96,6 +100,10 @@ function Orders() {
 
   const submitUpdate = () => {
     if(!selectedOrder) return;
+    if (selectedOrder.orderStatus === 'CANCELLED') {
+      alert('Order was cancelled by the customer and its status cannot be modified.');
+      return;
+    }
     const stageObj = ORDER_STAGES.find(s => s.value === newStatus);
     const finalComment = comment.trim() || (stageObj ? `${stageObj.label}: ${stageObj.desc}.` : 'Status updated by admin');
 
@@ -105,7 +113,7 @@ function Orders() {
         showToast(`Order #${selectedOrder.orderNumber} updated to "${getStatusLabel(newStatus)}"`);
         fetchOrders();
       })
-      .catch(() => alert('Failed to update status'));
+      .catch(err => alert(err.response?.data?.detail || 'Failed to update status'));
   };
 
   const getWhatsAppUpdateUrl = () => {
@@ -404,53 +412,77 @@ function Orders() {
 
                       <td>
                         <div style={{display: 'flex', flexDirection: 'column', gap: '0.4rem', alignItems: 'flex-start'}}>
-                          <select
-                            aria-label={`Change stage for ${order.orderNumber}`}
-                            value={order.orderStatus}
-                            disabled={isBusy}
-                            onChange={(e) => handleQuickStatusChange(order, e.target.value)}
-                            style={{
-                              padding: '0.35rem 0.6rem',
-                              borderRadius: '6px',
-                              border: `1px solid ${st.border}`,
-                              backgroundColor: st.bg,
-                              color: st.color,
-                              fontWeight: 600,
-                              fontSize: '0.8rem',
-                              cursor: 'pointer'
-                            }}
-                          >
-                            {ORDER_STAGES.map(stage => (
-                              <option key={stage.value} value={stage.value} style={{background: '#fff', color: '#111'}}>
-                                {stage.label}
-                              </option>
-                            ))}
-                          </select>
+                          {order.orderStatus === 'CANCELLED' ? (
+                            <>
+                              <span
+                                style={{
+                                  padding: '0.35rem 0.65rem',
+                                  borderRadius: '6px',
+                                  border: `1px solid ${st.border}`,
+                                  backgroundColor: st.bg,
+                                  color: st.color,
+                                  fontWeight: 700,
+                                  fontSize: '0.8rem',
+                                  display: 'inline-block'
+                                }}
+                              >
+                                Cancelled (Locked)
+                              </span>
+                              <span style={{fontSize: '0.72rem', color: '#991B1B'}}>
+                                Cancelled by customer — cannot modify
+                              </span>
+                            </>
+                          ) : (
+                            <>
+                              <select
+                                aria-label={`Change stage for ${order.orderNumber}`}
+                                value={order.orderStatus}
+                                disabled={isBusy}
+                                onChange={(e) => handleQuickStatusChange(order, e.target.value)}
+                                style={{
+                                  padding: '0.35rem 0.6rem',
+                                  borderRadius: '6px',
+                                  border: `1px solid ${st.border}`,
+                                  backgroundColor: st.bg,
+                                  color: st.color,
+                                  fontWeight: 600,
+                                  fontSize: '0.8rem',
+                                  cursor: 'pointer'
+                                }}
+                              >
+                                {ORDER_STAGES.map(stage => (
+                                  <option key={stage.value} value={stage.value} style={{background: '#fff', color: '#111'}}>
+                                    {stage.label}
+                                  </option>
+                                ))}
+                              </select>
 
-                          {nextStage && (
-                            <button
-                              type="button"
-                              disabled={isBusy}
-                              onClick={() => handleQuickStatusChange(order, nextStage.value)}
-                              style={{
-                                background: 'none',
-                                border: 'none',
-                                padding: 0,
-                                fontSize: '0.74rem',
-                                color: '#2563EB',
-                                fontWeight: 600,
-                                cursor: 'pointer'
-                              }}
-                            >
-                              {isBusy ? 'Saving...' : `Next → ${nextStage.label}`}
-                            </button>
+                              {nextStage && (
+                                <button
+                                  type="button"
+                                  disabled={isBusy}
+                                  onClick={() => handleQuickStatusChange(order, nextStage.value)}
+                                  style={{
+                                    background: 'none',
+                                    border: 'none',
+                                    padding: 0,
+                                    fontSize: '0.74rem',
+                                    color: '#2563EB',
+                                    fontWeight: 600,
+                                    cursor: 'pointer'
+                                  }}
+                                >
+                                  {isBusy ? 'Saving...' : `Next → ${nextStage.label}`}
+                                </button>
+                              )}
+                            </>
                           )}
                         </div>
                       </td>
 
                       <td style={{textAlign: 'right'}}>
                         <div style={{display: 'inline-flex', gap: '0.35rem', flexWrap: 'wrap', justifyContent: 'flex-end'}}>
-                          {order.paymentStatus === 'UNDER_REVIEW' && (
+                          {order.orderStatus !== 'CANCELLED' && order.paymentStatus === 'UNDER_REVIEW' && (
                             <>
                               <button 
                                 className="btn btn-primary" 
@@ -475,13 +507,15 @@ function Orders() {
                           >
                             Details
                           </button>
-                          <button 
-                            className="btn btn-primary" 
-                            onClick={() => handleUpdateClick(order)}
-                            style={{padding: '0.35rem 0.7rem', fontSize: '0.78rem'}}
-                          >
-                            Note / WA
-                          </button>
+                          {order.orderStatus !== 'CANCELLED' && (
+                            <button 
+                              className="btn btn-primary" 
+                              onClick={() => handleUpdateClick(order)}
+                              style={{padding: '0.35rem 0.7rem', fontSize: '0.78rem'}}
+                            >
+                              Note / WA
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -503,11 +537,17 @@ function Orders() {
             </div>
 
             <div style={{marginTop: '1.15rem', marginBottom: '1rem'}}>
+              {selectedOrder?.orderStatus === 'CANCELLED' && (
+                <div style={{background: '#FEE2E2', border: '1px solid #FECACA', color: '#991B1B', padding: '0.65rem 0.85rem', borderRadius: '6px', fontSize: '0.84rem', fontWeight: 600, marginBottom: '0.85rem'}}>
+                  This order was cancelled by the customer and its status cannot be changed.
+                </div>
+              )}
               <label htmlFor="admin-order-stage" style={{display: 'block', marginBottom: '0.45rem', fontWeight: 600, fontSize: '0.88rem'}}>Order Stage</label>
               <select 
                 id="admin-order-stage"
                 name="orderStatus"
                 value={newStatus} 
+                disabled={selectedOrder?.orderStatus === 'CANCELLED'}
                 onChange={e=>setNewStatus(e.target.value)} 
                 style={{width: '100%', padding: '0.65rem', border: '1px solid var(--border)', borderRadius: '6px', fontSize: '0.92rem'}}
               >
@@ -565,8 +605,10 @@ function Orders() {
                 </a>
               ) : <div />}
               <div style={{display: 'flex', gap: '0.6rem'}}>
-                <button className="btn btn-outline" onClick={() => setShowModal(false)}>Cancel</button>
-                <button className="btn btn-primary" onClick={submitUpdate}>Save Update</button>
+                <button className="btn btn-outline" onClick={() => setShowModal(false)}>Close</button>
+                {selectedOrder?.orderStatus !== 'CANCELLED' && (
+                  <button className="btn btn-primary" onClick={submitUpdate}>Save Update</button>
+                )}
               </div>
             </div>
           </div>
