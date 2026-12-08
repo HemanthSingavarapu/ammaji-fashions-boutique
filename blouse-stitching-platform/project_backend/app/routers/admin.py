@@ -517,12 +517,12 @@ def update_admin_upi_settings(
         "source": "database"
     }
 
-# --- Stock Photo Search (Pexels Free API) ---
-def _get_pexels_api_key(db: Session) -> str:
-    row = db.query(models.StoreSetting).filter(models.StoreSetting.key == "pexels_api_key").first()
+# --- Stock Photo Search (Pixabay Free API) ---
+def _get_pixabay_api_key(db: Session) -> str:
+    row = db.query(models.StoreSetting).filter(models.StoreSetting.key == "pixabay_api_key").first()
     if row and (row.value or "").strip():
         return row.value.strip()
-    return (settings.PEXELS_API_KEY or "").strip()
+    return (settings.PIXABAY_API_KEY or "").strip()
 
 @router.get("/stock-api-key")
 def get_stock_api_key_status(
@@ -530,8 +530,8 @@ def get_stock_api_key_status(
     db: Session = Depends(get_db)
 ):
     return {
-        "configured": bool(_get_pexels_api_key(db)),
-        "provider": "pexels"
+        "configured": bool(_get_pixabay_api_key(db)),
+        "provider": "pixabay"
     }
 
 @router.put("/stock-api-key")
@@ -542,68 +542,70 @@ def save_stock_api_key(
 ):
     clean_key = (payload.apiKey or "").strip()
     if len(clean_key) < 10:
-        raise HTTPException(status_code=400, detail="Please enter a valid Pexels API key.")
+        raise HTTPException(status_code=400, detail="Please enter a valid Pixabay API key.")
 
-    row = db.query(models.StoreSetting).filter(models.StoreSetting.key == "pexels_api_key").first()
+    row = db.query(models.StoreSetting).filter(models.StoreSetting.key == "pixabay_api_key").first()
     if not row:
-        db.add(models.StoreSetting(key="pexels_api_key", value=clean_key))
+        db.add(models.StoreSetting(key="pixabay_api_key", value=clean_key))
     else:
         row.value = clean_key
     db.commit()
-    return {"configured": True, "provider": "pexels"}
+    return {"configured": True, "provider": "pixabay"}
 
 @router.get("/stock-search")
 def search_stock_photos(
     query: str = Query(..., min_length=2),
-    per_page: int = Query(12, ge=1, le=24),
+    per_page: int = Query(12, ge=3, le=50),
     admin: models.User = Depends(get_current_admin),
     db: Session = Depends(get_db)
 ):
-    api_key = _get_pexels_api_key(db)
+    api_key = _get_pixabay_api_key(db)
     if not api_key:
         raise HTTPException(
             status_code=400,
-            detail="Pexels API key is not configured yet. Get a free API key at https://www.pexels.com/api/ and save it above."
+            detail="Pixabay API key is not configured yet. Log in at https://pixabay.com/api/docs/ to view your free key and save it above."
         )
 
-    encoded_query = urllib.parse.quote(query.strip())
-    url = f"https://api.pexels.com/v1/search?query={encoded_query}&per_page={per_page}"
+    params = urllib.parse.urlencode({
+        "key": api_key,
+        "q": query.strip(),
+        "image_type": "photo",
+        "safesearch": "true",
+        "per_page": per_page,
+    })
+    url = f"https://pixabay.com/api/?{params}"
     req = urllib.request.Request(
         url,
-        headers={
-            "Authorization": api_key,
-            "User-Agent": "AmmajiFashions/1.0"
-        }
+        headers={"User-Agent": "AmmajiFashions/1.0"}
     )
 
     try:
         with urllib.request.urlopen(req, timeout=12) as resp:
             data = json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as e:
-        if e.code in (401, 403):
-            raise HTTPException(status_code=400, detail="Pexels rejected the API key. Please check that your Pexels API key is valid.")
+        if e.code in (400, 401, 403):
+            raise HTTPException(status_code=400, detail="Pixabay rejected the API key. Please check that your Pixabay API key is valid.")
         if e.code == 429:
-            raise HTTPException(status_code=429, detail="Pexels rate limit reached. Please wait a bit and try again.")
-        raise HTTPException(status_code=502, detail=f"Pexels API returned HTTP {e.code}.")
+            raise HTTPException(status_code=429, detail="Pixabay rate limit reached. Please wait a minute and try again.")
+        raise HTTPException(status_code=502, detail=f"Pixabay API returned HTTP {e.code}.")
     except Exception as e:
-        raise HTTPException(status_code=502, detail=f"Could not connect to Pexels API: {e}")
+        raise HTTPException(status_code=502, detail=f"Could not connect to Pixabay API: {e}")
 
     photos = []
-    for item in data.get("photos", []):
-        src = item.get("src") or {}
-        img_url = src.get("large") or src.get("original") or src.get("medium")
-        thumb_url = src.get("medium") or img_url
+    for item in data.get("hits", []):
+        img_url = item.get("largeImageURL") or item.get("webformatURL")
+        thumb_url = item.get("webformatURL") or item.get("previewURL") or img_url
         if img_url:
             photos.append({
                 "id": item.get("id"),
                 "url": img_url,
                 "thumbnail": thumb_url,
-                "photographer": item.get("photographer") or "Pexels",
-                "alt": item.get("alt") or query.strip()
+                "photographer": item.get("user") or "Pixabay",
+                "alt": item.get("tags") or query.strip()
             })
 
     return {
         "query": query.strip(),
-        "totalResults": data.get("total_results", len(photos)),
+        "totalResults": data.get("totalHits", len(photos)),
         "photos": photos
     }

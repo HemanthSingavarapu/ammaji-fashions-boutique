@@ -21,14 +21,15 @@ function Designs() {
   const [dragActive, setDragActive] = useState(false);
   const fileInputRef = useRef(null);
 
-  // Pexels Stock Photo Search State
+  // Pixabay Stock Photo Search State
   const [showStockFinder, setShowStockFinder] = useState(false);
-  const [pexelsConfigured, setPexelsConfigured] = useState(false);
-  const [pexelsKeyInput, setPexelsKeyInput] = useState('');
+  const [pixabayConfigured, setPixabayConfigured] = useState(false);
+  const [pixabayKeyInput, setPixabayKeyInput] = useState('');
   const [savingKey, setSavingKey] = useState(false);
   const [stockQuery, setStockQuery] = useState(SUGGESTED_DESIGN_KEYWORDS[0]);
   const [stockResults, setStockResults] = useState([]);
   const [searchingStock, setSearchingStock] = useState(false);
+  const [importingId, setImportingId] = useState(null);
   const [stockError, setStockError] = useState('');
   const [stockNotice, setStockNotice] = useState('');
   
@@ -51,22 +52,22 @@ function Designs() {
   useEffect(() => {
     fetchData();
     api.get('/admin/stock-api-key')
-      .then((res) => setPexelsConfigured(Boolean(res.data?.configured)))
+      .then((res) => setPixabayConfigured(Boolean(res.data?.configured)))
       .catch(() => {});
   }, []);
 
-  const handleSavePexelsKey = async (e) => {
+  const handleSavePixabayKey = async (e) => {
     e.preventDefault();
     setSavingKey(true);
     setStockError('');
     setStockNotice('');
     try {
-      await api.put('/admin/stock-api-key', { apiKey: pexelsKeyInput });
-      setPexelsConfigured(true);
-      setPexelsKeyInput('');
-      setStockNotice('Pexels API key saved! Click any keyword below to fetch design photos.');
+      await api.put('/admin/stock-api-key', { apiKey: pixabayKeyInput });
+      setPixabayConfigured(true);
+      setPixabayKeyInput('');
+      setStockNotice('Pixabay API key saved! Click any keyword below to search photos.');
     } catch (err) {
-      setStockError(err.response?.data?.detail || 'Failed to save Pexels API key.');
+      setStockError(err.response?.data?.detail || 'Failed to save Pixabay API key.');
     } finally {
       setSavingKey(false);
     }
@@ -84,22 +85,37 @@ function Designs() {
       const photos = res.data?.photos || [];
       setStockResults(photos);
       if (photos.length === 0) {
-        setStockError(`No Pexels results found for "${q}". Try another keyword or upload your own photo.`);
+        setStockError(`No Pixabay results found for "${q}". Try shorter keywords like "Indian Saree Blouse" or upload your own photo.`);
       }
     } catch (err) {
       setStockResults([]);
-      setStockError(err.response?.data?.detail || 'Failed to search Pexels.');
+      setStockError(err.response?.data?.detail || 'Failed to search Pixabay.');
     } finally {
       setSearchingStock(false);
     }
   };
 
-  const handleUseStockPhoto = (photo) => {
+  const handleUseStockPhoto = async (photo) => {
+    setImportingId(photo.id);
+    let finalImageUrl = photo.url;
+    try {
+      const resp = await fetch(photo.url);
+      if (resp.ok) {
+        const blob = await resp.blob();
+        const file = new File([blob], `pixabay-${photo.id}.jpg`, { type: blob.type || 'image/jpeg' });
+        finalImageUrl = await compressImageToDataUrl(file, 960, 0.86);
+      }
+    } catch {
+      // Fall back to direct URL if browser CORS blocks fetch
+    } finally {
+      setImportingId(null);
+    }
+
     setFormData((prev) => ({
       ...prev,
-      imageUrl: photo.url,
+      imageUrl: finalImageUrl,
       name: prev.name || stockQuery,
-      description: prev.description || (photo.alt ? `${photo.alt} (Photo by ${photo.photographer} on Pexels)` : `Inspired by ${stockQuery}`)
+      description: prev.description || (photo.alt ? `${photo.alt} (via Pixabay)` : `Inspired by ${stockQuery}`)
     }));
     setStockNotice('Selected photo added to the Add New Design form on the left. Choose Category & Price, then click Add Design.');
   };
@@ -184,7 +200,7 @@ function Designs() {
           className="btn btn-outline"
           onClick={() => setShowStockFinder((prev) => !prev)}
         >
-          {showStockFinder ? 'Hide Pexels Photo Finder' : 'Search Design Photos (Pexels API)'}
+          {showStockFinder ? 'Hide Pixabay Photo Finder' : 'Search Design Photos (Pixabay API)'}
         </button>
       </div>
 
@@ -192,25 +208,25 @@ function Designs() {
         <div className="card" style={{marginBottom: '1.5rem'}}>
           <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.85rem', flexWrap: 'wrap', gap: '0.5rem'}}>
             <div>
-              <h3 style={{margin: 0, fontSize: '1.08rem'}}>Search Blouse Photos via Free Pexels API</h3>
+              <h3 style={{margin: 0, fontSize: '1.08rem'}}>Search Blouse Photos via Free Pixabay API</h3>
               <p style={{margin: '0.2rem 0 0 0', fontSize: '0.82rem', color: 'var(--text-muted)'}}>
-                Free API key available at <strong>pexels.com/api</strong> (Pinterest public search API is restricted to partner apps, so Pexels API is used for live search).
+                Log in at <strong>pixabay.com/api/docs/</strong> and your free API key appears immediately on the page — no approval delay.
               </p>
             </div>
-            <span className={`badge ${pexelsConfigured ? 'badge-success' : 'badge-warning'}`}>
-              {pexelsConfigured ? 'Pexels API Connected' : 'API Key Needed'}
+            <span className={`badge ${pixabayConfigured ? 'badge-success' : 'badge-warning'}`}>
+              {pixabayConfigured ? 'Pixabay API Connected' : 'API Key Needed'}
             </span>
           </div>
 
-          <form onSubmit={handleSavePexelsKey} style={{display: 'flex', gap: '0.6rem', flexWrap: 'wrap', marginBottom: '1rem'}}>
+          <form onSubmit={handleSavePixabayKey} style={{display: 'flex', gap: '0.6rem', flexWrap: 'wrap', marginBottom: '1rem'}}>
             <input
               type="password"
-              value={pexelsKeyInput}
-              onChange={(e) => setPexelsKeyInput(e.target.value)}
-              placeholder={pexelsConfigured ? 'Update Pexels API key (optional)...' : 'Paste free Pexels API key here...'}
+              value={pixabayKeyInput}
+              onChange={(e) => setPixabayKeyInput(e.target.value)}
+              placeholder={pixabayConfigured ? 'Update Pixabay API key (optional)...' : 'Paste free Pixabay API key here...'}
               style={{flex: '1 1 260px', padding: '0.6rem 0.85rem', border: '1px solid var(--border)', borderRadius: '4px'}}
             />
-            <button type="submit" disabled={savingKey || !pexelsKeyInput.trim()} className="btn btn-primary" style={{padding: '0.6rem 1.1rem'}}>
+            <button type="submit" disabled={savingKey || !pixabayKeyInput.trim()} className="btn btn-primary" style={{padding: '0.6rem 1.1rem'}}>
               {savingKey ? 'Saving...' : 'Save Key'}
             </button>
           </form>
@@ -254,7 +270,7 @@ function Designs() {
               className="btn btn-primary"
               style={{padding: '0.65rem 1.25rem'}}
             >
-              {searchingStock ? 'Searching...' : 'Search Pexels'}
+              {searchingStock ? 'Searching...' : 'Search Pixabay'}
             </button>
           </div>
 
@@ -279,10 +295,11 @@ function Designs() {
                     <button
                       type="button"
                       className="btn btn-outline"
+                      disabled={importingId === photo.id}
                       onClick={() => handleUseStockPhoto(photo)}
                       style={{padding: '0.35rem 0.5rem', fontSize: '0.76rem', width: '100%'}}
                     >
-                      Use This Photo
+                      {importingId === photo.id ? 'Importing...' : 'Use This Photo'}
                     </button>
                   </div>
                 </div>
