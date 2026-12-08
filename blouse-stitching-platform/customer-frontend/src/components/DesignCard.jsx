@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
-import { HeartIcon } from './Icons';
+import { HeartIcon, WhatsAppIcon } from './Icons';
 import { resolveMediaUrl } from '../utils/designImages';
+import { buildDesignWhatsAppUrl } from '../utils/whatsapp';
 
 function DesignCard({ design, isWished = false, onToggleWishlist, wishlistTitle }) {
   const imageSrc = resolveMediaUrl(design.imageUrl);
@@ -44,19 +45,45 @@ function DesignCard({ design, isWished = false, onToggleWishlist, wishlistTitle 
         </Link>
       </div>
 
-      <Link to={`/design/${design.id}`} className="lp-product-meta" style={{ textDecoration: 'none', color: 'inherit' }}>
-        {design.category?.name && (
-          <div style={{ fontSize: '0.75rem', color: '#6B7280', marginBottom: '0.2rem' }}>
-            {design.category.name}
-          </div>
-        )}
-        <h3 className="lp-product-title" style={{ fontFamily: 'var(--font-sans)', fontSize: '1rem', fontWeight: 600 }}>
-          {design.name}
-        </h3>
-        <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#111111' }}>
-          ₹{Number(design.price || 0).toLocaleString('en-IN')}
+      <div className="lp-product-meta">
+        <Link to={`/design/${design.id}`} style={{ textDecoration: 'none', color: 'inherit', display: 'block' }}>
+          {design.category?.name && (
+            <div style={{ fontSize: '0.75rem', color: '#6B7280', marginBottom: '0.2rem' }}>
+              {design.category.name}
+            </div>
+          )}
+          <h3 className="lp-product-title" style={{ fontFamily: 'var(--font-sans)', fontSize: '1rem', fontWeight: 600 }}>
+            {design.name}
+          </h3>
+        </Link>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginTop: '0.2rem' }}>
+          <Link to={`/design/${design.id}`} style={{ textDecoration: 'none', fontSize: '0.95rem', fontWeight: 700, color: '#111111' }}>
+            ₹{Number(design.price || 0).toLocaleString('en-IN')}
+          </Link>
+          <a
+            href={buildDesignWhatsAppUrl(design)}
+            target="_blank"
+            rel="noreferrer"
+            title={`Chat on WhatsApp about ${design.name}`}
+            aria-label={`Chat on WhatsApp about ${design.name}`}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.25rem',
+              padding: '0.22rem 0.55rem',
+              borderRadius: '999px',
+              border: '1px solid #BBF7D0',
+              backgroundColor: '#F0FDF4',
+              color: '#15803D',
+              fontSize: '0.72rem',
+              fontWeight: 600,
+              textDecoration: 'none'
+            }}
+          >
+            <WhatsAppIcon size={12} color="#15803D" /> Chat
+          </a>
         </div>
-      </Link>
+      </div>
     </div>
   );
 }

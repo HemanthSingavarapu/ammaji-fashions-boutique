@@ -15,6 +15,7 @@ import {
 import api from '../services/api';
 import { resolveMediaUrl } from '../utils/designImages';
 import { useStorefrontSync } from '../utils/realtime';
+import { buildDesignWhatsAppUrl } from '../utils/whatsapp';
 
 function DesignDetails() {
   const { id } = useParams();
@@ -403,22 +404,24 @@ function DesignDetails() {
             </button>
 
             <a 
-              href={`https://wa.me/918341085629?text=Hi%20Ammaji%20Fashions,%20I%20am%20interested%20in%20ordering%20design%20${encodeURIComponent(design.name)}%20(ID:%20${design.id}).`}
+              href={buildDesignWhatsAppUrl(design)}
               target="_blank" 
               rel="noreferrer"
               className="btn btn-outline"
               style={{
                 padding: '1rem 1.5rem', 
-                display: 'flex', 
+                display: 'inline-flex', 
                 alignItems: 'center', 
-                gap: '0.4rem', 
+                justifyContent: 'center',
+                gap: '0.45rem', 
                 textDecoration: 'none',
-                color: '#16A34A',
+                color: '#15803D',
+                backgroundColor: '#F0FDF4',
                 borderColor: '#86EFAC',
                 fontWeight: 600
               }}
             >
-              <WhatsAppIcon size={16} /> Stylist WhatsApp
+              <WhatsAppIcon size={17} color="#15803D" /> Chat About This Design
             </a>
           </div>
 
