@@ -570,6 +570,7 @@ def search_stock_photos(
         "key": api_key,
         "q": query.strip(),
         "image_type": "photo",
+        "category": "fashion",
         "safesearch": "true",
         "per_page": per_page,
     })

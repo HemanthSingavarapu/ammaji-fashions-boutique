@@ -3,12 +3,16 @@ import api from '../services/api';
 import { compressImageToDataUrl, resolveBackendAssetUrl } from '../utils/imageUpload';
 
 const SUGGESTED_DESIGN_KEYWORDS = [
+  'Kanchi Silk Saree Blouses',
+  'Bridal Blouse Back Neck Designs',
+  'South Indian Pattu Saree Blouses',
+  'silk saree',
+  'wedding saree',
+  'indian bridal',
+  'embroidery fashion',
   'Traditional Maggam Work Blouses',
   'Aari Work Blouse Designs',
-  'Bridal Blouse Back Neck Designs',
   'Zardosi Work Blouses',
-  'South Indian Pattu Saree Blouses',
-  'Kanchi Silk Saree Blouses',
   'Designer Sleeveless Blouses',
   'Hand Embroidery Blouse Designs'
 ];
