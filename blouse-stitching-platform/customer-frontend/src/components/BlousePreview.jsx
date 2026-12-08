@@ -304,8 +304,8 @@ function BlousePreview({
         gap: '0.75rem'
       }}>
         <div style={{display: 'flex', alignItems: 'center', gap: '0.5rem'}}>
-          <span style={{fontSize: '0.72rem', fontWeight: 600, color: 'var(--primary-color)', textTransform: 'uppercase', letterSpacing: '0.16em'}}>
-            Atelier Pattern Draft
+          <span style={{fontSize: '0.88rem', fontWeight: 700, color: '#111827'}}>
+            Live Blouse Preview
           </span>
         </div>
 
@@ -388,7 +388,7 @@ function BlousePreview({
           fontWeight: 600,
           letterSpacing: '0.05em'
         }}>
-          AMMAJI ATELIER • {currentView === 'front' ? 'FRONT' : 'BACK'}
+          PREVIEW • {currentView === 'front' ? 'FRONT' : 'BACK'}
         </div>
 
         {/* Feature Pill Tags */}

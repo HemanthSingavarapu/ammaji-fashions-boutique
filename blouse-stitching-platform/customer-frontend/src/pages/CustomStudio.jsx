@@ -1,157 +1,179 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import BlousePreview from '../components/BlousePreview';
-import { 
-  ArrowLeftIcon, 
-  HeartIcon, 
-  CrownIcon, 
-  SewingIcon, 
-  ZapIcon, 
-  DiamondIcon, 
-  DressIcon, 
-  RibbonIcon, 
-  SparklesIcon, 
-  KeyIcon, 
-  MoonIcon, 
-  RulerIcon, 
-  ScissorsIcon 
+import { BOUTIQUE_WHATSAPP_NUMBER } from '../utils/whatsapp';
+import {
+  ArrowLeftIcon,
+  HeartIcon,
+  CrownIcon,
+  SewingIcon,
+  ZapIcon,
+  DiamondIcon,
+  DressIcon,
+  RibbonIcon,
+  SparklesIcon,
+  KeyIcon,
+  MoonIcon,
+  RulerIcon,
+  ScissorsIcon,
+  WhatsAppIcon
 } from '../components/Icons';
+
+const STUDIO_STEPS = [
+  { id: 1, title: 'Front Neck' },
+  { id: 2, title: 'Back Design' },
+  { id: 3, title: 'Sleeves' },
+  { id: 4, title: 'Cloth & Extras' }
+];
+
+const FRONT_NECK_OPTIONS = [
+  { name: 'Sweetheart Neck', label: 'Sweetheart Neck', price: 150, desc: 'Heart-shaped front cut — popular for party & bridal blouses', icon: <HeartIcon size={18} /> },
+  { name: 'Royal Boat Neck', label: 'Boat Neck', price: 120, desc: 'Wide high neck — neat modern look for silk sarees', icon: <CrownIcon size={18} /> },
+  { name: 'Classic Deep Round', label: 'Simple Round Neck', price: 0, desc: 'Comfortable regular round neck for everyday wear', icon: <SewingIcon size={18} /> },
+  { name: 'Deep V Plunge', label: 'V-Neck', price: 100, desc: 'Clean V-shaped cut that looks sleek and flattering', icon: <ZapIcon size={18} /> },
+  { name: 'Queen Anne Cut', label: 'Queen Anne Neck', price: 220, desc: 'Wide collar-shoulder front cut with a graceful look', icon: <DiamondIcon size={18} /> },
+  { name: 'High Mandarin Collar', label: 'Collar Neck', price: 250, desc: 'Closed high collar with neat front hook opening', icon: <DressIcon size={18} /> }
+];
+
+const BACK_DESIGN_OPTIONS = [
+  { name: 'Deep Back with Dori & Tassels', label: 'Deep U-Back with Dori', price: 200, desc: 'Deep U back tied with matching dori strings & tassels', icon: <RibbonIcon size={18} /> },
+  { name: 'Backless with Multi-Strings', label: 'Multi-String Tie Back', price: 350, desc: 'Stylish criss-cross tie strings with firm side support', icon: <SparklesIcon size={18} /> },
+  { name: 'Lotus / Drop Cutout', label: 'Drop / Leaf Cutout', price: 300, desc: 'Teardrop or temple-shaped cutout at the center back', icon: <DiamondIcon size={18} /> },
+  { name: 'Potli Button Row', label: 'Back Potli Buttons', price: 250, desc: 'Handmade matching cloth buttons running down the back', icon: <SewingIcon size={18} /> },
+  { name: 'Keyhole Window with Button', label: 'Keyhole Back', price: 180, desc: 'Small neat keyhole opening with a top button closure', icon: <KeyIcon size={18} /> },
+  { name: 'Classic Modest U', label: 'Simple Round U-Back', price: 0, desc: 'Standard comfortable 7–8 inch back depth', icon: <MoonIcon size={18} /> }
+];
+
+const SLEEVE_OPTIONS = [
+  { name: 'Elbow Length with Border', label: 'Elbow Length (10–11")', price: 200, desc: 'Covers till the elbow — shows off saree borders nicely', icon: <RulerIcon size={18} /> },
+  { name: 'Classic Short Sleeves (5")', label: 'Short Sleeves (5")', price: 80, desc: 'Traditional short sleeve with clean hem stitching', icon: <ScissorsIcon size={18} /> },
+  { name: 'Sleeveless / Wide Straps', label: 'Sleeveless', price: 0, desc: 'Clean sleeveless finish with neat inside piping', icon: <DressIcon size={18} /> },
+  { name: 'Puff / Princess Balloon Sleeves', label: 'Puff Sleeves', price: 320, desc: 'Soft pleated puff sleeves with comfortable cuff', icon: <SparklesIcon size={18} /> },
+  { name: 'Full Length Sheer Sleeves', label: 'Full Sleeves', price: 400, desc: 'Long sleeves down to the wrist for festive sarees', icon: <RulerIcon size={18} /> }
+];
+
+const FABRIC_OPTIONS = [
+  { id: 'Kanjeevaram / Banarasi Silk', label: 'Kanjeevaram / Pattu Silk', note: 'Wedding & heavy silk sarees', color: '#8B2635' },
+  { id: 'Raw Silk / Chanderi', label: 'Raw Silk / Chanderi', note: 'Crisp festive silk cloth', color: '#9D174D' },
+  { id: 'Pure Organza / Tissue Silk', label: 'Organza / Tissue / Net', note: 'Light & sheer party fabric', color: '#3730A3' },
+  { id: 'Velvet with Zari Borders', label: 'Velvet', note: 'Soft thick fabric for receptions', color: '#1F2937' },
+  { id: 'Handloom Cotton / Linen', label: 'Cotton / Linen', note: 'Breathable everyday comfort', color: '#065F46' }
+];
+
+const getDisplayLabel = (list, key) => {
+  const found = list.find((item) => item.name === key);
+  return found ? found.label : key;
+};
+
+const getSelectedPrice = (list, key) => {
+  const found = list.find((item) => item.name === key);
+  return found ? found.price : 0;
+};
+
+function OptionGrid({ options, selectedName, onSelect }) {
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '0.85rem' }}>
+      {options.map((opt) => {
+        const isSelected = selectedName === opt.name;
+        return (
+          <button
+            key={opt.name}
+            type="button"
+            onClick={() => onSelect(opt.name)}
+            style={{
+              textAlign: 'left',
+              border: isSelected ? '2px solid #111111' : '1px solid #E5E7EB',
+              borderRadius: '8px',
+              padding: '0.95rem',
+              cursor: 'pointer',
+              background: isSelected ? '#FAF8F3' : '#FFFFFF',
+              transition: 'border-color 0.15s ease, background-color 0.15s ease',
+              display: 'flex',
+              alignItems: 'flex-start',
+              gap: '0.75rem'
+            }}
+          >
+            <span
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                width: '34px',
+                height: '34px',
+                borderRadius: '6px',
+                background: isSelected ? '#111111' : '#F3F4F6',
+                color: isSelected ? '#FFFFFF' : '#4B5563',
+                flexShrink: 0
+              }}
+            >
+              {opt.icon}
+            </span>
+            <div style={{ flex: 1 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '0.4rem' }}>
+                <strong style={{ fontSize: '0.94rem', color: '#111827' }}>{opt.label}</strong>
+                <span style={{ fontSize: '0.78rem', fontWeight: 600, color: opt.price > 0 ? '#92400E' : '#065F46', whiteSpace: 'nowrap' }}>
+                  {opt.price > 0 ? `+₹${opt.price}` : 'Included'}
+                </span>
+              </div>
+              <p style={{ fontSize: '0.8rem', color: '#6B7280', margin: '0.25rem 0 0 0', lineHeight: 1.4 }}>
+                {opt.desc}
+              </p>
+            </div>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 function CustomStudio() {
   const navigate = useNavigate();
 
-  // Selection states
+  const [activeStep, setActiveStep] = useState(1);
   const [frontNeck, setFrontNeck] = useState('Sweetheart Neck');
   const [backDesign, setBackDesign] = useState('Deep Back with Dori & Tassels');
   const [sleeveStyle, setSleeveStyle] = useState('Elbow Length with Border');
   const [fabricType, setFabricType] = useState('Kanjeevaram / Banarasi Silk');
   const [padding, setPadding] = useState(true);
-  const [lining, setLining] = useState('Double Pre-Washed Cotton');
   const [piping, setPiping] = useState('Gold Zari Contrast Piping');
-
-  // Interactive Visualizer state
   const [previewView, setPreviewView] = useState('front');
   const [previewColor, setPreviewColor] = useState('Bridal Crimson');
 
   const basePrice = 1200;
-
-  const frontNeckOptions = [
-    { name: 'Sweetheart Neck', price: 150, desc: 'Flattering heart-shaped curve, ideal for bridal & party wear', icon: <HeartIcon size={20} /> },
-    { name: 'Royal Boat Neck', price: 120, desc: 'High elegant horizontal neck drop, perfect for silk sarees', icon: <CrownIcon size={20} /> },
-    { name: 'Classic Deep Round', price: 0, desc: 'Timeless traditional round cut with comfortable fit', icon: <SewingIcon size={20} /> },
-    { name: 'Deep V Plunge', price: 100, desc: 'Modern sleek neckline, lengthens neckline appearance', icon: <ZapIcon size={20} /> },
-    { name: 'Queen Anne Cut', price: 220, desc: 'Regal vintage neckline with scalloped shoulders', icon: <DiamondIcon size={20} /> },
-    { name: 'High Mandarin Collar', price: 250, desc: 'Contemporary bandhgala neck with front hook closure', icon: <DressIcon size={20} /> }
-  ];
-
-  const backDesignOptions = [
-    { name: 'Deep Back with Dori & Tassels', price: 200, desc: 'Dramatic deep U back tied with custom handmade tassels', icon: <RibbonIcon size={20} /> },
-    { name: 'Backless with Multi-Strings', price: 350, desc: 'Bold crisscross string closure with secure side boning', icon: <SparklesIcon size={20} /> },
-    { name: 'Lotus / Drop Cutout', price: 300, desc: 'Artistic teardrop or temple cutout in center of back', icon: <DiamondIcon size={20} /> },
-    { name: 'Potli Button Row', price: 250, desc: 'Hand-sewn fabric potli buttons running down center back', icon: <SewingIcon size={20} /> },
-    { name: 'Keyhole Window with Button', price: 180, desc: 'Chic oval keyhole opening with upper loop closure', icon: <KeyIcon size={20} /> },
-    { name: 'Classic Modest U', price: 0, desc: 'Standard 7-8 inch modest back drop for everyday elegance', icon: <MoonIcon size={20} /> }
-  ];
-
-  const sleeveOptions = [
-    { name: 'Elbow Length with Border', price: 200, desc: 'Trending 10-11 inch sleeve highlighting saree zari border', icon: <RulerIcon size={20} /> },
-    { name: 'Classic Short Sleeves (5")', price: 80, desc: 'Traditional short sleeve with neat hem stitching', icon: <ScissorsIcon size={20} /> },
-    { name: 'Sleeveless / Wide Straps', price: 0, desc: 'Clean modern sleeveless finish with concealed piping', icon: <DressIcon size={20} /> },
-    { name: 'Puff / Princess Balloon Sleeves', price: 320, desc: 'Vintage pleated gathered shoulder with snug cuff', icon: <SparklesIcon size={20} /> },
-    { name: 'Full Length Sheer Sleeves', price: 400, desc: 'Elegant translucent net/organza sleeve with wrist cuff', icon: <RulerIcon size={20} /> }
-  ];
-
-  const fabricOptions = [
-    'Kanjeevaram / Banarasi Silk',
-    'Raw Silk / Chanderi',
-    'Pure Organza / Tissue Silk',
-    'Velvet with Zari Borders',
-    'Handloom Cotton / Linen'
-  ];
-
-  const fabricSwatchList = [
-    {
-      id: 'Kanjeevaram / Banarasi Silk',
-      name: 'Banarasi & Kanjeevaram Silk',
-      tag: 'Bridal Brocade',
-      feel: 'Opulent woven gold zari buttas with metallic luster',
-      bestFor: 'Grand Weddings & Heavy Silk Sarees',
-      sheen: 'High Gold Sheen',
-      textureType: 'brocade',
-      baseHex: '#78350F',
-      accentHex: '#F59E0B'
-    },
-    {
-      id: 'Raw Silk / Chanderi',
-      name: 'Raw Silk & Chanderi',
-      tag: 'Crisp Slub Sheen',
-      feel: 'Natural organic slub grain with rich dual-tone satin sheen',
-      bestFor: 'Festive Ceremonies & Temple Drapes',
-      sheen: 'Textured Luster',
-      textureType: 'rawSilk',
-      baseHex: '#831843',
-      accentHex: '#F472B6'
-    },
-    {
-      id: 'Pure Organza / Tissue Silk',
-      name: 'Pure Organza & Tissue Silk',
-      tag: 'Airy Translucency',
-      feel: 'Gossamer translucent sheer weave with crystal shimmer',
-      bestFor: 'Modern Cocktails & Pastel Floral Sarees',
-      sheen: 'Prismatic Shimmer',
-      textureType: 'organza',
-      baseHex: '#312E81',
-      accentHex: '#818CF8'
-    },
-    {
-      id: 'Velvet with Zari Borders',
-      name: 'Royal Velvet with Zari',
-      tag: 'Plush Matte Depth',
-      feel: 'Ultra-soft deep light-absorbing pile with royal warmth',
-      bestFor: 'Winter Receptions & Grand Lehengas',
-      sheen: 'Deep Matte Pile',
-      textureType: 'velvet',
-      baseHex: '#18181B',
-      accentHex: '#FBBF24'
-    },
-    {
-      id: 'Handloom Cotton / Linen',
-      name: 'Handloom Cotton & Linen',
-      tag: 'Artisanal Weave',
-      feel: 'Pure breathable cross-woven yarns with structured crisp fall',
-      bestFor: 'Daily Office Elegance & Summer Comfort',
-      sheen: 'Natural Matte',
-      textureType: 'cotton',
-      baseHex: '#064E3B',
-      accentHex: '#34D399'
-    }
-  ];
-
-  // Pricing calculation
-  const getSelectedPrice = (list, selectedName) => {
-    const item = list.find(o => o.name === selectedName);
-    return item ? item.price : 0;
-  };
-
-  const frontPrice = getSelectedPrice(frontNeckOptions, frontNeck);
-  const backPrice = getSelectedPrice(backDesignOptions, backDesign);
-  const sleevePrice = getSelectedPrice(sleeveOptions, sleeveStyle);
+  const frontPrice = getSelectedPrice(FRONT_NECK_OPTIONS, frontNeck);
+  const backPrice = getSelectedPrice(BACK_DESIGN_OPTIONS, backDesign);
+  const sleevePrice = getSelectedPrice(SLEEVE_OPTIONS, sleeveStyle);
   const paddingPrice = padding ? 250 : 0;
   const pipingPrice = piping === 'Gold Zari Contrast Piping' ? 150 : 0;
 
   const totalCalculated = basePrice + frontPrice + backPrice + sleevePrice + paddingPrice + pipingPrice;
+  const advance20 = Math.round(totalCalculated * 0.2);
+
+  const frontLabel = getDisplayLabel(FRONT_NECK_OPTIONS, frontNeck);
+  const backLabel = getDisplayLabel(BACK_DESIGN_OPTIONS, backDesign);
+  const sleeveLabel = getDisplayLabel(SLEEVE_OPTIONS, sleeveStyle);
+
+  const handleSelectStep = (stepId) => {
+    setActiveStep(stepId);
+    if (stepId === 1) setPreviewView('front');
+    if (stepId === 2) setPreviewView('back');
+  };
 
   const handleProceedToOrder = () => {
-    const customSummary = `${frontNeck} front, ${backDesign} back, ${sleeveStyle}. Fabric: ${fabricType} (Color: ${previewColor}). Lining: ${lining}${padding ? ', with padded cups' : ''}${piping ? ', with ' + piping : ''}.`;
-    
+    const customSummary = `${frontLabel} front, ${backLabel} back, ${sleeveLabel}. Fabric: ${fabricType} (Color: ${previewColor}). Lining: Double Cotton Lining${padding ? ', Padded Cups' : ''}${piping === 'Gold Zari Contrast Piping' ? ', Gold Piping' : ''}.`;
+
     navigate('/checkout/custom', {
       state: {
-        customDesignName: `Bespoke Blouse: ${frontNeck} & ${backDesign}`,
+        customDesignName: `Custom Blouse: ${frontLabel} & ${backLabel}`,
         price: totalCalculated,
         customDesignDetails: customSummary
       }
     });
   };
+
+  const whatsappHelpUrl = `https://wa.me/${BOUTIQUE_WHATSAPP_NUMBER}?text=${encodeURIComponent(
+    `Hi Ammaji Fashions! I am designing a custom blouse:\nFront: ${frontLabel}\nBack: ${backLabel}\nSleeves: ${sleeveLabel}\nCloth: ${fabricType}\nEstimated Price: Rs. ${totalCalculated}\n\nPlease help me finalize this design.`
+  )}`;
 
   const handleBack = () => {
     if (window.history.length > 1) {
@@ -162,485 +184,301 @@ function CustomStudio() {
   };
 
   return (
-    <div className="section container" style={{maxWidth: '1100px'}}>
-      <div style={{marginBottom: '1.5rem'}}>
-        <button 
-          onClick={handleBack} 
-          className="btn btn-outline" 
-          style={{padding: '0.45rem 1rem', fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', cursor: 'pointer'}}
+    <div className="section container" style={{ maxWidth: '1120px' }}>
+      <div style={{ marginBottom: '1.25rem' }}>
+        <button
+          type="button"
+          onClick={handleBack}
+          className="btn btn-outline"
+          style={{ padding: '0.45rem 1rem', fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', cursor: 'pointer' }}
         >
           <ArrowLeftIcon size={16} /> Back
         </button>
       </div>
 
-      <div style={{textAlign: 'center', marginBottom: '3rem'}}>
-        <div className="atelier-kicker" style={{justifyContent: 'center', marginBottom: '0.65rem'}}>
-          Bespoke Pattern &amp; Fabric Draft
-        </div>
-        <h1 style={{fontSize: 'clamp(2.2rem, 4vw, 3.1rem)', margin: '0.25rem 0 0.85rem 0', fontFamily: 'var(--font-serif)', fontWeight: 500}}>
-          The Custom <em style={{color: 'var(--primary-color)'}}>Blouse Studio</em>
+      {/* Simple, Clear Heading & Plain Explanation */}
+      <div style={{ marginBottom: '2rem', paddingBottom: '1.5rem', borderBottom: '1px solid var(--border-color)' }}>
+        <h1 style={{ fontSize: 'clamp(1.75rem, 3vw, 2.35rem)', fontWeight: 700, color: '#111827', margin: '0 0 0.5rem 0' }}>
+          Design Your Custom Blouse
         </h1>
-        <p style={{color: 'var(--text-muted)', maxWidth: '620px', margin: '0 auto', fontSize: '0.98rem'}}>
-          Configure your neckline, back ties, sleeve proportions, and saree fabric—drafted individually to your body measurements.
+        <p style={{ color: '#4B5563', maxWidth: '720px', margin: '0 0 1.15rem 0', fontSize: '0.98rem', lineHeight: 1.55 }}>
+          Have unstitched blouse cloth from your saree? Use this tool to pick your <strong>Front Neck</strong>, <strong>Back Design</strong>, <strong>Sleeves</strong>, and <strong>Cloth Type</strong> — see the live blouse drawing and exact stitching price right away.
         </p>
+
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem', fontSize: '0.82rem', color: '#374151' }}>
+          <span style={{ background: '#F9FAFB', border: '1px solid #E5E7EB', padding: '0.38rem 0.75rem', borderRadius: '6px' }}>
+            <strong>1.</strong> Pick your cuts &amp; cloth
+          </span>
+          <span style={{ background: '#F9FAFB', border: '1px solid #E5E7EB', padding: '0.38rem 0.75rem', borderRadius: '6px' }}>
+            <strong>2.</strong> Check live preview &amp; price
+          </span>
+          <span style={{ background: '#F9FAFB', border: '1px solid #E5E7EB', padding: '0.38rem 0.75rem', borderRadius: '6px' }}>
+            <strong>3.</strong> Enter size &amp; pay 20% advance to book
+          </span>
+        </div>
       </div>
 
-      <div style={{display: 'flex', gap: '3rem', flexWrap: 'wrap', alignItems: 'flex-start'}}>
-        {/* Left: Customization Options Column */}
-        <div style={{flex: '1.5', minWidth: '340px', display: 'flex', flexDirection: 'column', gap: '2.5rem'}}>
-          
-          {/* Step 1: Front Neck */}
-          <div className="card" style={{padding: '2rem'}}>
-            <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.75rem'}}>
-              <h3 style={{fontSize: '1.25rem', margin: 0}}>1. Choose Front Neckline</h3>
-              <span style={{fontSize: '0.85rem', color: 'var(--primary-color)', fontWeight: 600}}>
-                {frontPrice > 0 ? `+ ₹${frontPrice}` : 'Included'}
-              </span>
-            </div>
-            
-            <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '0.9rem'}}>
-              {frontNeckOptions.map(opt => {
-                const isSelected = frontNeck === opt.name;
-                return (
-                  <div 
-                    key={opt.name}
-                    onClick={() => {
-                      setFrontNeck(opt.name);
-                      setPreviewView('front');
-                    }}
-                    style={{
-                      border: isSelected ? '2px solid var(--primary-color)' : '1px solid var(--border-color)',
-                      borderRadius: 'var(--radius-md)',
-                      padding: '1rem',
-                      cursor: 'pointer',
-                      background: isSelected ? '#FDF4F6' : '#fff',
-                      transition: 'all 0.2s',
-                      display: 'flex',
-                      alignItems: 'flex-start',
-                      gap: '0.75rem'
-                    }}
-                  >
-                    <span style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      width: '36px',
-                      height: '36px',
-                      borderRadius: '8px',
-                      background: isSelected ? 'rgba(155, 35, 53, 0.12)' : 'rgba(0,0,0,0.04)',
-                      color: isSelected ? 'var(--primary-color)' : 'var(--text-muted)',
-                      flexShrink: 0
-                    }}>
-                      {opt.icon}
-                    </span>
-                    <div style={{flex: 1}}>
-                      <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'baseline'}}>
-                        <strong style={{fontSize: '0.95rem', color: isSelected ? 'var(--primary-color)' : 'var(--text-main)'}}>{opt.name}</strong>
-                        {opt.price > 0 && <span style={{fontSize: '0.8rem', color: 'var(--text-muted)'}}>+₹{opt.price}</span>}
-                      </div>
-                      <p style={{fontSize: '0.8rem', color: 'var(--text-muted)', margin: '0.25rem 0 0 0', lineHeight: 1.4}}>{opt.desc}</p>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '2rem', alignItems: 'start' }}>
+        {/* Left Column: Simple Step-by-Step Builder */}
+        <div>
+          {/* 4 Step Selector Tabs */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '0.5rem', marginBottom: '1.25rem' }}>
+            {STUDIO_STEPS.map((s) => {
+              const isCurrent = activeStep === s.id;
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => handleSelectStep(s.id)}
+                  style={{
+                    padding: '0.65rem 0.45rem',
+                    borderRadius: '8px',
+                    border: isCurrent ? '2px solid #111111' : '1px solid #E5E7EB',
+                    background: isCurrent ? '#111111' : '#FFFFFF',
+                    color: isCurrent ? '#FFFFFF' : '#374151',
+                    fontWeight: isCurrent ? 700 : 500,
+                    fontSize: '0.8rem',
+                    cursor: 'pointer',
+                    textAlign: 'center'
+                  }}
+                >
+                  {s.id}. {s.title}
+                </button>
+              );
+            })}
           </div>
 
-          {/* Step 2: Back Pattern */}
-          <div className="card" style={{padding: '2rem'}}>
-            <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.75rem'}}>
-              <h3 style={{fontSize: '1.25rem', margin: 0}}>2. Choose Back Cut & Strings</h3>
-              <span style={{fontSize: '0.85rem', color: 'var(--primary-color)', fontWeight: 600}}>
-                {backPrice > 0 ? `+ ₹${backPrice}` : 'Included'}
-              </span>
-            </div>
-
-            <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '0.9rem'}}>
-              {backDesignOptions.map(opt => {
-                const isSelected = backDesign === opt.name;
-                return (
-                  <div 
-                    key={opt.name}
-                    onClick={() => {
-                      setBackDesign(opt.name);
-                      setPreviewView('back');
-                    }}
-                    style={{
-                      border: isSelected ? '2px solid var(--primary-color)' : '1px solid var(--border-color)',
-                      borderRadius: 'var(--radius-md)',
-                      padding: '1rem',
-                      cursor: 'pointer',
-                      background: isSelected ? '#FDF4F6' : '#fff',
-                      transition: 'all 0.2s',
-                      display: 'flex',
-                      alignItems: 'flex-start',
-                      gap: '0.75rem'
-                    }}
-                  >
-                    <span style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      width: '36px',
-                      height: '36px',
-                      borderRadius: '8px',
-                      background: isSelected ? 'rgba(155, 35, 53, 0.12)' : 'rgba(0,0,0,0.04)',
-                      color: isSelected ? 'var(--primary-color)' : 'var(--text-muted)',
-                      flexShrink: 0
-                    }}>
-                      {opt.icon}
-                    </span>
-                    <div style={{flex: 1}}>
-                      <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'baseline'}}>
-                        <strong style={{fontSize: '0.95rem', color: isSelected ? 'var(--primary-color)' : 'var(--text-main)'}}>{opt.name}</strong>
-                        {opt.price > 0 && <span style={{fontSize: '0.8rem', color: 'var(--text-muted)'}}>+₹{opt.price}</span>}
-                      </div>
-                      <p style={{fontSize: '0.8rem', color: 'var(--text-muted)', margin: '0.25rem 0 0 0', lineHeight: 1.4}}>{opt.desc}</p>
-                    </div>
+          {/* Active Step Card */}
+          <div className="card" style={{ padding: '1.5rem' }}>
+            {activeStep === 1 && (
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', paddingBottom: '0.65rem', borderBottom: '1px solid #EFEFEF' }}>
+                  <div>
+                    <h3 style={{ fontSize: '1.15rem', margin: 0, fontWeight: 700 }}>Step 1: Choose Front Neck</h3>
+                    <p style={{ fontSize: '0.82rem', color: '#6B7280', margin: '0.2rem 0 0 0' }}>
+                      Pick how you want the front neck of your blouse cut.
+                    </p>
                   </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Step 3: Sleeves Style */}
-          <div className="card" style={{padding: '2rem'}}>
-            <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.75rem'}}>
-              <h3 style={{fontSize: '1.25rem', margin: 0}}>3. Choose Sleeves Pattern</h3>
-              <span style={{fontSize: '0.85rem', color: 'var(--primary-color)', fontWeight: 600}}>
-                {sleevePrice > 0 ? `+ ₹${sleevePrice}` : 'Included'}
-              </span>
-            </div>
-
-            <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '0.9rem'}}>
-              {sleeveOptions.map(opt => {
-                const isSelected = sleeveStyle === opt.name;
-                return (
-                  <div 
-                    key={opt.name}
-                    onClick={() => setSleeveStyle(opt.name)}
-                    style={{
-                      border: isSelected ? '2px solid var(--primary-color)' : '1px solid var(--border-color)',
-                      borderRadius: 'var(--radius-md)',
-                      padding: '1rem',
-                      cursor: 'pointer',
-                      background: isSelected ? '#FDF4F6' : '#fff',
-                      transition: 'all 0.2s',
-                      display: 'flex',
-                      alignItems: 'flex-start',
-                      gap: '0.75rem'
-                    }}
-                  >
-                    <span style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      width: '36px',
-                      height: '36px',
-                      borderRadius: '8px',
-                      background: isSelected ? 'rgba(155, 35, 53, 0.12)' : 'rgba(0,0,0,0.04)',
-                      color: isSelected ? 'var(--primary-color)' : 'var(--text-muted)',
-                      flexShrink: 0
-                    }}>
-                      {opt.icon}
-                    </span>
-                    <div style={{flex: 1}}>
-                      <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'baseline'}}>
-                        <strong style={{fontSize: '0.95rem', color: isSelected ? 'var(--primary-color)' : 'var(--text-main)'}}>{opt.name}</strong>
-                        {opt.price > 0 && <span style={{fontSize: '0.8rem', color: 'var(--text-muted)'}}>+₹{opt.price}</span>}
-                      </div>
-                      <p style={{fontSize: '0.8rem', color: 'var(--text-muted)', margin: '0.25rem 0 0 0', lineHeight: 1.4}}>{opt.desc}</p>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Step 4: Saree Fabric & Extra Finishes */}
-          <div className="card" style={{padding: '2rem'}}>
-            <h3 style={{fontSize: '1.25rem', marginBottom: '1.25rem', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.75rem'}}>
-              4. Saree Fabric Type & Finishing
-            </h3>
-
-            {/* Feature 2: Interactive Luxury Fabric Swatch Cards */}
-            <style>{`
-              @keyframes fabricCardShimmerSweep {
-                0% { transform: translateX(-150%) skewX(-20deg); }
-                100% { transform: translateX(250%) skewX(-20deg); }
-              }
-              .fabric-swatch-card {
-                transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
-                cursor: pointer;
-              }
-              .fabric-swatch-card:hover {
-                transform: translateY(-3px);
-                box-shadow: 0 8px 20px rgba(0,0,0,0.08);
-              }
-              .fabric-swatch-card:hover .fabric-shimmer-sweep {
-                animation: fabricCardShimmerSweep 1.2s infinite ease-in-out;
-              }
-            `}</style>
-
-            <div style={{marginBottom: '2rem'}}>
-              <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '0.75rem'}}>
-                <div style={{display: 'block', fontWeight: 700, fontSize: '0.95rem', color: 'var(--text-main)'}}>
-                  ✨ Luxury Fabric Swatch Selector (Touch & Tactile Preview)
+                  <span style={{ fontSize: '0.84rem', fontWeight: 700, color: '#92400E' }}>
+                    {frontPrice > 0 ? `+₹${frontPrice}` : 'Included'}
+                  </span>
                 </div>
-                <span style={{fontSize: '0.8rem', color: 'var(--primary-color)', fontWeight: 600}}>
-                  Selected: {fabricType}
-                </span>
+
+                <OptionGrid
+                  options={FRONT_NECK_OPTIONS}
+                  selectedName={frontNeck}
+                  onSelect={(name) => {
+                    setFrontNeck(name);
+                    setPreviewView('front');
+                  }}
+                />
               </div>
-              <p style={{fontSize: '0.85rem', color: 'var(--text-muted)', marginTop: '-0.3rem', marginBottom: '1rem'}}>
-                Select the fabric of your unstitched saree or tailored material. High-res micro-texture and sheen are reflected live in the 2D visualizer.
-              </p>
+            )}
 
-              <div style={{
-                display: 'grid', 
-                gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', 
-                gap: '1rem'
-              }}>
-                {fabricSwatchList.map((swatch) => {
-                  const isSelected = fabricType === swatch.id;
+            {activeStep === 2 && (
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', paddingBottom: '0.65rem', borderBottom: '1px solid #EFEFEF' }}>
+                  <div>
+                    <h3 style={{ fontSize: '1.15rem', margin: 0, fontWeight: 700 }}>Step 2: Choose Back Design</h3>
+                    <p style={{ fontSize: '0.82rem', color: '#6B7280', margin: '0.2rem 0 0 0' }}>
+                      Pick your back neck shape, tie dori, or button style.
+                    </p>
+                  </div>
+                  <span style={{ fontSize: '0.84rem', fontWeight: 700, color: '#92400E' }}>
+                    {backPrice > 0 ? `+₹${backPrice}` : 'Included'}
+                  </span>
+                </div>
 
-                  return (
-                    <div 
-                      key={swatch.id}
-                      onClick={() => setFabricType(swatch.id)}
-                      className="fabric-swatch-card"
-                      style={{
-                        borderRadius: '12px',
-                        border: isSelected ? '2px solid var(--primary-color)' : '1px solid var(--border-color)',
-                        background: isSelected ? '#FFFDF8' : '#FFFFFF',
-                        boxShadow: isSelected ? '0 4px 16px rgba(155, 35, 53, 0.15)' : 'none',
-                        overflow: 'hidden',
-                        display: 'flex',
-                        flexDirection: 'column'
-                      }}
-                    >
-                      {/* Micro-Texture Visual Swatch Box */}
-                      <div style={{
-                        height: '84px',
-                        position: 'relative',
-                        background: swatch.baseHex,
-                        overflow: 'hidden',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center'
-                      }}>
-                        
-                        {/* High-Res Micro-Texture SVG Pattern */}
-                        {swatch.textureType === 'brocade' && (
-                          <svg width="100%" height="100%" style={{position: 'absolute', inset: 0}}>
-                            <defs>
-                              <pattern id={`brocade-${swatch.id}`} width="20" height="20" patternUnits="userSpaceOnUse">
-                                <path d="M 10 2 Q 14 10 18 10 Q 14 10 10 18 Q 6 10 2 10 Q 6 10 10 2 Z" fill="none" stroke="#F59E0B" strokeWidth="0.8" />
-                                <circle cx="10" cy="10" r="1.5" fill="#FDE047" />
-                                <line x1="0" y1="0" x2="20" y2="20" stroke="rgba(245,158,11,0.2)" strokeWidth="0.5" />
-                                <line x1="20" y1="0" x2="0" y2="20" stroke="rgba(245,158,11,0.2)" strokeWidth="0.5" />
-                              </pattern>
-                            </defs>
-                            <rect width="100%" height="100%" fill={`url(#brocade-${swatch.id})`} />
-                          </svg>
-                        )}
+                <OptionGrid
+                  options={BACK_DESIGN_OPTIONS}
+                  selectedName={backDesign}
+                  onSelect={(name) => {
+                    setBackDesign(name);
+                    setPreviewView('back');
+                  }}
+                />
+              </div>
+            )}
 
-                        {swatch.textureType === 'rawSilk' && (
-                          <svg width="100%" height="100%" style={{position: 'absolute', inset: 0}}>
-                            <defs>
-                              <pattern id={`rawsilk-${swatch.id}`} width="28" height="10" patternUnits="userSpaceOnUse">
-                                <line x1="0" y1="2" x2="16" y2="2" stroke="rgba(255,255,255,0.4)" strokeWidth="1" strokeDasharray="3 3" />
-                                <line x1="10" y1="6" x2="28" y2="6" stroke="rgba(255,255,255,0.3)" strokeWidth="1.2" strokeDasharray="4 2" />
-                                <line x1="0" y1="9" x2="28" y2="9" stroke="rgba(0,0,0,0.25)" strokeWidth="0.6" />
-                              </pattern>
-                            </defs>
-                            <rect width="100%" height="100%" fill={`url(#rawsilk-${swatch.id})`} />
-                          </svg>
-                        )}
+            {activeStep === 3 && (
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', paddingBottom: '0.65rem', borderBottom: '1px solid #EFEFEF' }}>
+                  <div>
+                    <h3 style={{ fontSize: '1.15rem', margin: 0, fontWeight: 700 }}>Step 3: Choose Sleeve Length</h3>
+                    <p style={{ fontSize: '0.82rem', color: '#6B7280', margin: '0.2rem 0 0 0' }}>
+                      Select sleeve length based on your saree border and comfort.
+                    </p>
+                  </div>
+                  <span style={{ fontSize: '0.84rem', fontWeight: 700, color: '#92400E' }}>
+                    {sleevePrice > 0 ? `+₹${sleevePrice}` : 'Included'}
+                  </span>
+                </div>
 
-                        {swatch.textureType === 'organza' && (
-                          <div style={{
-                            position: 'absolute',
-                            inset: 0,
-                            background: 'radial-gradient(circle at 30% 30%, rgba(255,255,255,0.35) 0%, rgba(199,210,254,0.2) 60%, transparent 100%)',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center'
-                          }}>
-                            <svg width="100%" height="100%" style={{position: 'absolute', inset: 0}}>
-                              <defs>
-                                <pattern id={`organza-${swatch.id}`} width="7" height="7" patternUnits="userSpaceOnUse">
-                                  <rect width="7" height="7" fill="none" stroke="rgba(255,255,255,0.35)" strokeWidth="0.5" />
-                                  <circle cx="3.5" cy="3.5" r="0.6" fill="rgba(255,255,255,0.7)" />
-                                </pattern>
-                              </defs>
-                              <rect width="100%" height="100%" fill={`url(#organza-${swatch.id})`} />
-                            </svg>
-                          </div>
-                        )}
+                <OptionGrid
+                  options={SLEEVE_OPTIONS}
+                  selectedName={sleeveStyle}
+                  onSelect={(name) => setSleeveStyle(name)}
+                />
+              </div>
+            )}
 
-                        {swatch.textureType === 'velvet' && (
-                          <div style={{
-                            position: 'absolute',
-                            inset: 0,
-                            background: 'radial-gradient(circle at 45% 40%, rgba(63,63,70,0.9) 0%, rgba(24,24,27,1) 75%)',
-                            boxShadow: 'inset 0 0 20px rgba(0,0,0,0.8)'
-                          }}>
-                            <div style={{
-                              position: 'absolute',
-                              bottom: 0,
-                              left: 0,
-                              right: 0,
-                              height: '4px',
-                              background: 'linear-gradient(90deg, #D97706, #FBBF24, #D97706)'
-                            }} />
-                          </div>
-                        )}
+            {activeStep === 4 && (
+              <div>
+                <div style={{ marginBottom: '1rem', paddingBottom: '0.65rem', borderBottom: '1px solid #EFEFEF' }}>
+                  <h3 style={{ fontSize: '1.15rem', margin: 0, fontWeight: 700 }}>Step 4: Your Saree Cloth &amp; Add-ons</h3>
+                  <p style={{ fontSize: '0.82rem', color: '#6B7280', margin: '0.2rem 0 0 0' }}>
+                    Tell us what type of blouse cloth you are sending and pick optional finishing add-ons.
+                  </p>
+                </div>
 
-                        {swatch.textureType === 'cotton' && (
-                          <svg width="100%" height="100%" style={{position: 'absolute', inset: 0}}>
-                            <defs>
-                              <pattern id={`cotton-${swatch.id}`} width="6" height="6" patternUnits="userSpaceOnUse">
-                                <line x1="0" y1="3" x2="6" y2="3" stroke="rgba(255,255,255,0.25)" strokeWidth="0.8" />
-                                <line x1="3" y1="0" x2="3" y2="6" stroke="rgba(255,255,255,0.25)" strokeWidth="0.8" />
-                              </pattern>
-                            </defs>
-                            <rect width="100%" height="100%" fill={`url(#cotton-${swatch.id})`} />
-                          </svg>
-                        )}
-
-                        {/* Animated Fabric Shimmer Sweep */}
-                        <div 
-                          className="fabric-shimmer-sweep"
+                <div style={{ fontSize: '0.86rem', fontWeight: 700, color: '#111827', marginBottom: '0.6rem' }}>
+                  Blouse Cloth Type (No Extra Charge)
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '0.7rem', marginBottom: '1.5rem' }}>
+                  {FABRIC_OPTIONS.map((f) => {
+                    const isSelected = fabricType === f.id;
+                    return (
+                      <button
+                        key={f.id}
+                        type="button"
+                        onClick={() => setFabricType(f.id)}
+                        style={{
+                          textAlign: 'left',
+                          padding: '0.8rem 0.9rem',
+                          borderRadius: '8px',
+                          border: isSelected ? '2px solid #111111' : '1px solid #E5E7EB',
+                          background: isSelected ? '#FAF8F3' : '#FFFFFF',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '0.7rem'
+                        }}
+                      >
+                        <span
                           style={{
-                            position: 'absolute',
-                            top: 0,
-                            left: 0,
-                            width: '50%',
-                            height: '100%',
-                            background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent)',
-                            pointerEvents: 'none',
-                            transform: 'translateX(-150%) skewX(-20deg)',
-                            animation: isSelected ? 'fabricCardShimmerSweep 2.8s infinite ease-in-out' : 'none'
+                            width: '22px',
+                            height: '22px',
+                            borderRadius: '50%',
+                            backgroundColor: f.color,
+                            border: '2px solid #FFFFFF',
+                            boxShadow: '0 0 0 1px #D1D5DB',
+                            flexShrink: 0
                           }}
                         />
-
-                        {/* Top Overlay Badges */}
-                        <div style={{position: 'absolute', top: '8px', left: '8px'}}>
-                          <span style={{
-                            background: 'rgba(0,0,0,0.65)',
-                            backdropFilter: 'blur(4px)',
-                            color: '#FFFFFF',
-                            fontSize: '0.68rem',
-                            padding: '2px 8px',
-                            borderRadius: '10px',
-                            fontWeight: 600,
-                            letterSpacing: '0.3px'
-                          }}>
-                            {swatch.tag}
-                          </span>
-                        </div>
-
-                        <div style={{position: 'absolute', top: '8px', right: '8px'}}>
-                          <span style={{
-                            background: swatch.accentHex,
-                            color: swatch.textureType === 'organza' ? '#1E1B4B' : '#FFFFFF',
-                            fontSize: '0.65rem',
-                            padding: '2px 7px',
-                            borderRadius: '4px',
-                            fontWeight: 700
-                          }}>
-                            {swatch.sheen}
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* Card Content & Tactile Description */}
-                      <div style={{padding: '1rem', display: 'flex', flexDirection: 'column', flex: 1, justifyContent: 'space-between'}}>
                         <div>
-                          <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.3rem'}}>
-                            <h4 style={{margin: 0, fontSize: '0.98rem', fontFamily: 'var(--font-serif)', color: 'var(--text-main)'}}>
-                              {swatch.name}
-                            </h4>
-                            {isSelected && (
-                              <span style={{
-                                width: '18px',
-                                height: '18px',
-                                borderRadius: '50%',
-                                background: 'var(--primary-color)',
-                                color: '#FFFFFF',
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                fontSize: '11px',
-                                fontWeight: 800
-                              }}>
-                                ✓
-                              </span>
-                            )}
-                          </div>
-
-                          <p style={{fontSize: '0.8rem', color: 'var(--text-muted)', margin: '0 0 0.5rem 0', lineHeight: 1.4}}>
-                            {swatch.feel}
-                          </p>
+                          <div style={{ fontWeight: 700, fontSize: '0.88rem', color: '#111827' }}>{f.label}</div>
+                          <div style={{ fontSize: '0.76rem', color: '#6B7280' }}>{f.note}</div>
                         </div>
+                      </button>
+                    );
+                  })}
+                </div>
 
-                        <div>
-                          <div style={{fontSize: '0.72rem', color: '#B45309', fontWeight: 600, background: '#FEF3C7', padding: '3px 8px', borderRadius: '4px', display: 'inline-block', marginBottom: '0.6rem'}}>
-                            Ideal for: {swatch.bestFor}
-                          </div>
-
-                          <div style={{
-                            paddingTop: '0.5rem', 
-                            borderTop: isSelected ? '1px solid #FDE68A' : '1px solid var(--border-color)',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            fontSize: '0.78rem'
-                          }}>
-                            {isSelected ? (
-                              <span style={{color: 'var(--primary-color)', fontWeight: 700}}>
-                                ✓ Active in Visualizer
-                              </span>
-                            ) : (
-                              <span style={{color: 'var(--text-muted)'}}>
-                                Click to preview texture →
-                              </span>
-                            )}
-                            <span style={{fontSize: '0.72rem', color: '#9CA3AF'}}>Included</span>
-                          </div>
-                        </div>
-                      </div>
-
+                <div style={{ fontSize: '0.86rem', fontWeight: 700, color: '#111827', marginBottom: '0.6rem' }}>
+                  Optional Add-ons
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.85rem' }}>
+                  <label
+                    htmlFor="studio-padding"
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.75rem',
+                      padding: '0.9rem',
+                      border: padding ? '1.5px solid #111111' : '1px solid #E5E7EB',
+                      borderRadius: '8px',
+                      cursor: 'pointer',
+                      background: padding ? '#FAF8F3' : '#FFFFFF'
+                    }}
+                  >
+                    <input
+                      id="studio-padding"
+                      name="padding"
+                      type="checkbox"
+                      checked={padding}
+                      onChange={(e) => setPadding(e.target.checked)}
+                      style={{ width: '18px', height: '18px' }}
+                    />
+                    <div>
+                      <strong style={{ fontSize: '0.88rem' }}>Padded Cups (+₹250)</strong>
+                      <div style={{ fontSize: '0.78rem', color: '#6B7280' }}>Soft built-in cups for neat fit</div>
                     </div>
-                  );
-                })}
+                  </label>
+
+                  <label
+                    htmlFor="studio-piping"
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.75rem',
+                      padding: '0.9rem',
+                      border: piping === 'Gold Zari Contrast Piping' ? '1.5px solid #111111' : '1px solid #E5E7EB',
+                      borderRadius: '8px',
+                      cursor: 'pointer',
+                      background: piping === 'Gold Zari Contrast Piping' ? '#FAF8F3' : '#FFFFFF'
+                    }}
+                  >
+                    <input
+                      id="studio-piping"
+                      name="piping"
+                      type="checkbox"
+                      checked={piping === 'Gold Zari Contrast Piping'}
+                      onChange={(e) => setPiping(e.target.checked ? 'Gold Zari Contrast Piping' : 'Self Fabric Piping')}
+                      style={{ width: '18px', height: '18px' }}
+                    />
+                    <div>
+                      <strong style={{ fontSize: '0.88rem' }}>Gold Border Piping (+₹150)</strong>
+                      <div style={{ fontSize: '0.78rem', color: '#6B7280' }}>Thin gold edge around neck &amp; sleeves</div>
+                    </div>
+                  </label>
+                </div>
               </div>
-            </div>
+            )}
 
-            <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem'}}>
-              <label htmlFor="studio-padding" style={{display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '1rem', border: '1px solid var(--border-color)', borderRadius: '8px', cursor: 'pointer', background: padding ? '#FDF4F6' : '#fff'}}>
-                <input id="studio-padding" name="padding" type="checkbox" checked={padding} onChange={e => setPadding(e.target.checked)} style={{width: '18px', height: '18px'}} />
-                <div>
-                  <strong style={{fontSize: '0.9rem'}}>Sewn-in Padded Cups</strong>
-                  <div style={{fontSize: '0.8rem', color: 'var(--text-muted)'}}>Smooth seamless shaping (+ ₹250)</div>
-                </div>
-              </label>
+            {/* Step Navigation Footer */}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '1.5rem', paddingTop: '1rem', borderTop: '1px solid #EFEFEF', gap: '0.75rem' }}>
+              <button
+                type="button"
+                disabled={activeStep === 1}
+                onClick={() => handleSelectStep(activeStep - 1)}
+                className="btn btn-outline"
+                style={{ padding: '0.55rem 1.15rem', fontSize: '0.84rem', opacity: activeStep === 1 ? 0.45 : 1 }}
+              >
+                ← Previous
+              </button>
 
-              <label htmlFor="studio-piping" style={{display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '1rem', border: '1px solid var(--border-color)', borderRadius: '8px', cursor: 'pointer', background: piping ? '#FDF4F6' : '#fff'}}>
-                <input id="studio-piping" name="piping" type="checkbox" checked={piping === 'Gold Zari Contrast Piping'} onChange={e => setPiping(e.target.checked ? 'Gold Zari Contrast Piping' : 'Self Fabric Piping')} style={{width: '18px', height: '18px'}} />
-                <div>
-                  <strong style={{fontSize: '0.9rem'}}>Gold Zari Contrast Piping</strong>
-                  <div style={{fontSize: '0.8rem', color: 'var(--text-muted)'}}>Highlights neck & edges (+ ₹150)</div>
-                </div>
-              </label>
+              {activeStep < 4 ? (
+                <button
+                  type="button"
+                  onClick={() => handleSelectStep(activeStep + 1)}
+                  className="btn btn-primary"
+                  style={{ padding: '0.6rem 1.35rem', fontSize: '0.86rem' }}
+                >
+                  Next: {STUDIO_STEPS[activeStep].title} →
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleProceedToOrder}
+                  className="btn btn-primary"
+                  style={{ padding: '0.6rem 1.35rem', fontSize: '0.86rem' }}
+                >
+                  Continue to Checkout →
+                </button>
+              )}
             </div>
+          </div>
+
+          {/* Quick Selection Strip */}
+          <div style={{ marginTop: '1rem', padding: '0.85rem 1rem', background: '#F9FAFB', border: '1px solid #E5E7EB', borderRadius: '8px', fontSize: '0.82rem', color: '#4B5563', display: 'flex', flexWrap: 'wrap', gap: '0.75rem', justifyContent: 'space-between' }}>
+            <span><strong>Front:</strong> {frontLabel}</span>
+            <span><strong>Back:</strong> {backLabel}</span>
+            <span><strong>Sleeves:</strong> {sleeveLabel}</span>
           </div>
         </div>
 
-        {/* Right: Live Interactive Visual Preview & Order Sticky Summary */}
-        <div style={{flex: '1', minWidth: '320px', position: 'sticky', top: '90px'}}>
-          
-          {/* Feature 4: Interactive 2D Blouse Visualizer */}
+        {/* Right Column: Live Drawing + Clear Price Summary */}
+        <div style={{ position: 'sticky', top: '90px' }}>
           <BlousePreview
             frontNeck={frontNeck}
             backDesign={backDesign}
@@ -654,64 +492,81 @@ function CustomStudio() {
             onColorChange={setPreviewColor}
           />
 
-          <div className="card" style={{padding: '2.5rem', background: '#fff', boxShadow: 'var(--shadow-md)', border: '1px solid var(--border-color)'}}>
-            <div style={{display: 'inline-block', background: 'var(--bg-surface-elevated)', color: 'var(--primary-color)', fontSize: '0.8rem', fontWeight: 700, padding: '0.2rem 0.6rem', borderRadius: '12px', marginBottom: '1rem'}}>
-              BESPOKE QUOTE SUMMARY
-            </div>
-
-            <h3 style={{fontFamily: 'var(--font-serif)', fontSize: '1.6rem', marginBottom: '1.5rem'}}>
-              Your Tailored Creation
+          <div className="card" style={{ padding: '1.5rem', background: '#FFFFFF', border: '1px solid #E5E7EB' }}>
+            <h3 style={{ fontSize: '1.15rem', fontWeight: 700, margin: '0 0 1rem 0', paddingBottom: '0.75rem', borderBottom: '1px solid #EFEFEF' }}>
+              Your Custom Blouse Summary
             </h3>
 
-            <div style={{display: 'flex', flexDirection: 'column', gap: '0.75rem', fontSize: '0.9rem', borderBottom: '1px solid var(--border-color)', paddingBottom: '1.5rem', marginBottom: '1.5rem'}}>
-              <div style={{display: 'flex', justifyContent: 'space-between'}}>
-                <span style={{color: 'var(--text-muted)'}}>Base Tailoring & French Seams:</span>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem', fontSize: '0.88rem', borderBottom: '1px solid #EFEFEF', paddingBottom: '1rem', marginBottom: '1rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span style={{ color: '#6B7280' }}>Base Stitching &amp; Cotton Lining</span>
                 <strong>₹{basePrice}</strong>
               </div>
-              <div style={{display: 'flex', justifyContent: 'space-between'}}>
-                <span style={{color: 'var(--text-muted)'}}>Front: {frontNeck}:</span>
-                <strong>+ ₹{frontPrice}</strong>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span style={{ color: '#6B7280' }}>Front ({frontLabel})</span>
+                <strong>{frontPrice > 0 ? `+₹${frontPrice}` : 'Included'}</strong>
               </div>
-              <div style={{display: 'flex', justifyContent: 'space-between'}}>
-                <span style={{color: 'var(--text-muted)'}}>Back: {backDesign}:</span>
-                <strong>+ ₹{backPrice}</strong>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span style={{ color: '#6B7280' }}>Back ({backLabel})</span>
+                <strong>{backPrice > 0 ? `+₹${backPrice}` : 'Included'}</strong>
               </div>
-              <div style={{display: 'flex', justifyContent: 'space-between'}}>
-                <span style={{color: 'var(--text-muted)'}}>Sleeves: {sleeveStyle}:</span>
-                <strong>+ ₹{sleevePrice}</strong>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span style={{ color: '#6B7280' }}>Sleeves ({sleeveLabel})</span>
+                <strong>{sleevePrice > 0 ? `+₹${sleevePrice}` : 'Included'}</strong>
               </div>
               {padding && (
-                <div style={{display: 'flex', justifyContent: 'space-between'}}>
-                  <span style={{color: 'var(--text-muted)'}}>Padded Cups:</span>
-                  <strong>+ ₹{paddingPrice}</strong>
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <span style={{ color: '#6B7280' }}>Padded Cups</span>
+                  <strong>+₹{paddingPrice}</strong>
                 </div>
               )}
               {piping === 'Gold Zari Contrast Piping' && (
-                <div style={{display: 'flex', justifyContent: 'space-between'}}>
-                  <span style={{color: 'var(--text-muted)'}}>Zari Contrast Piping:</span>
-                  <strong>+ ₹{pipingPrice}</strong>
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <span style={{ color: '#6B7280' }}>Gold Piping</span>
+                  <strong>+₹{pipingPrice}</strong>
                 </div>
               )}
             </div>
 
-            <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '1.5rem'}}>
-              <span style={{fontSize: '1.1rem', fontWeight: 600}}>Total Stitching Fee:</span>
-              <span style={{fontSize: '2rem', fontWeight: 800, color: 'var(--primary-color)'}}>₹{totalCalculated}</span>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '0.4rem' }}>
+              <span style={{ fontSize: '1rem', fontWeight: 700 }}>Total Stitching Price</span>
+              <span style={{ fontSize: '1.65rem', fontWeight: 800, color: '#111827' }}>₹{totalCalculated}</span>
             </div>
 
-            <div style={{background: 'var(--bg-surface-elevated)', padding: '1rem', borderRadius: '8px', fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '1.75rem'}}>
-              ✓ Includes home cloth pickup<br />
-              ✓ Perfect fit guarantee with 7 days free changes<br />
-              ✓ Pay 20% advance now and balance after stitching
+            <div style={{ fontSize: '0.82rem', color: '#065F46', background: '#ECFDF5', border: '1px solid #A7F3D0', padding: '0.55rem 0.75rem', borderRadius: '6px', marginBottom: '1rem', fontWeight: 600 }}>
+              Book today with 20% advance (₹{advance20}) • Pay rest after stitching
             </div>
 
-            <button 
+            <button
+              type="button"
               onClick={handleProceedToOrder}
-              className="btn btn-primary" 
-              style={{width: '100%', padding: '1rem', fontSize: '1.1rem', letterSpacing: '0.5px'}}
+              className="btn btn-primary"
+              style={{ width: '100%', padding: '0.9rem 1.25rem', fontSize: '0.95rem', marginBottom: '0.65rem' }}
             >
-              Order This Custom Blouse →
+              Order Custom Blouse (₹{totalCalculated}) →
             </button>
+
+            <a
+              href={whatsappHelpUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="btn btn-outline"
+              style={{
+                width: '100%',
+                padding: '0.65rem 1rem',
+                fontSize: '0.84rem',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '0.4rem',
+                textDecoration: 'none',
+                color: '#15803D',
+                borderColor: '#BBF7D0',
+                backgroundColor: '#F0FDF4'
+              }}
+            >
+              <WhatsAppIcon size={15} color="#15803D" /> Have Questions? Ask on WhatsApp
+            </a>
           </div>
         </div>
       </div>
