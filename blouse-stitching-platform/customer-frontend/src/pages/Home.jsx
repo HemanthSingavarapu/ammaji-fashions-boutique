@@ -186,20 +186,15 @@ _Sent via Ammaji Fashions Customer Portal_`;
     }
   };
 
-  const categoryCards = useMemo(() => {
+  const activeCategoryNames = useMemo(() => {
     return categories
-      .map(cat => {
-        const matchingDesigns = liveDesigns.filter(
+      .filter(cat =>
+        !designsLoaded ||
+        liveDesigns.some(
           d => d.categoryId === cat.id || (d.category?.name || '').toLowerCase() === (cat.name || '').toLowerCase()
-        );
-        const coverDesign = matchingDesigns.find(d => d.imageUrl) || null;
-        return {
-          ...cat,
-          count: matchingDesigns.length,
-          coverUrl: coverDesign ? resolveMediaUrl(coverDesign.imageUrl) : ''
-        };
-      })
-      .filter(cat => cat.count > 0 || !designsLoaded);
+        )
+      )
+      .map(cat => cat.name);
   }, [categories, liveDesigns, designsLoaded]);
 
   const hasBudgetDesigns = useMemo(
@@ -208,11 +203,11 @@ _Sent via Ammaji Fashions Customer Portal_`;
   );
 
   const homeFilterTabs = useMemo(() => {
-    const catTabs = categoryCards.slice(0, 4).map(c => c.name);
+    const catTabs = activeCategoryNames.slice(0, 4);
     const tabs = ['All', ...catTabs];
     if (hasBudgetDesigns) tabs.push('Under ₹1,500');
     return tabs;
-  }, [categoryCards, hasBudgetDesigns]);
+  }, [activeCategoryNames, hasBudgetDesigns]);
 
   const effectiveTab = homeFilterTabs.includes(activeHomeTab) ? activeHomeTab : 'All';
 
@@ -225,7 +220,7 @@ _Sent via Ammaji Fashions Customer Portal_`;
         d => (d.category?.name || '').toLowerCase() === effectiveTab.toLowerCase()
       );
     }
-    return list.slice(0, 8);
+    return list.slice(0, 5);
   }, [liveDesigns, effectiveTab]);
 
   const handleQuickTrack = (e) => {
@@ -427,54 +422,7 @@ _Sent via Ammaji Fashions Customer Portal_`;
         </div>
       </section>
 
-      {/* 3. SHOP BY CATEGORY SHOWCASE */}
-      {categoryCards.length > 0 && (
-        <section style={{padding: '3.5rem 0 2.75rem', backgroundColor: '#FFFFFF', borderBottom: '1px solid #EAEAEA'}}>
-          <div className="container">
-            <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.5rem'}}>
-              <div>
-                <div style={{fontSize: '0.74rem', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#8B6B11', marginBottom: '0.3rem'}}>
-                  Browse Collections
-                </div>
-                <h2 style={{fontSize: '1.65rem', fontWeight: 600, color: '#111111', margin: 0}}>
-                  Shop by Stitching Style
-                </h2>
-              </div>
-              <Link to="/catalogue" style={{fontSize: '0.84rem', fontWeight: 600, color: '#111111', borderBottom: '1px solid #111111', paddingBottom: '2px'}}>
-                All Categories →
-              </Link>
-            </div>
-
-            <div className="hm-cat-grid">
-              {categoryCards.map(cat => (
-                <Link
-                  key={cat.id}
-                  to={`/catalogue?category=${encodeURIComponent(cat.name)}`}
-                  className="hm-cat-card"
-                >
-                  <div className="hm-cat-thumb">
-                    {cat.coverUrl ? (
-                      <img src={cat.coverUrl} alt={cat.name} />
-                    ) : (
-                      <div style={{width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'linear-gradient(135deg, #EFEAE1 0%, #E3D8C5 100%)', color: '#6E5023', fontWeight: 700, fontSize: '0.9rem', letterSpacing: '0.06em', textTransform: 'uppercase', padding: '1rem', textAlign: 'center'}}>
-                        {cat.name}
-                      </div>
-                    )}
-                  </div>
-                  <div style={{padding: '0.85rem 1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem'}}>
-                    <span style={{fontSize: '0.92rem', fontWeight: 600, color: '#111111'}}>{cat.name}</span>
-                    <span style={{fontSize: '0.76rem', color: '#666666', whiteSpace: 'nowrap'}}>
-                      {cat.count} {cat.count === 1 ? 'Design' : 'Designs'}
-                    </span>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* 4. FEATURED BLOUSE DESIGNS WITH QUICK FILTER TABS */}
+      {/* 3. FEATURED BLOUSE DESIGNS WITH QUICK FILTER TABS (5 CARDS + VIEW ALL) */}
       <section style={{padding: '4rem 0', backgroundColor: '#FFFFFF', borderBottom: '1px solid #EAEAEA'}}>
         <div className="container">
           <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '1.25rem', marginBottom: '2rem'}}>
@@ -514,7 +462,7 @@ _Sent via Ammaji Fashions Customer Portal_`;
               No designs match this filter yet. Try another category or visit Custom Studio.
             </div>
           ) : (
-            <div className="lp-products-grid">
+            <div className="hm-products-five">
               {displayProducts.map(item => (
                 <DesignCard
                   key={item.id}
@@ -531,9 +479,9 @@ _Sent via Ammaji Fashions Customer Portal_`;
             <Link
               to={effectiveTab !== 'All' && effectiveTab !== 'Under ₹1,500' ? `/catalogue?category=${encodeURIComponent(effectiveTab)}` : '/catalogue'}
               className="btn btn-outline"
-              style={{padding: '0.75rem 1.75rem'}}
+              style={{padding: '0.75rem 2rem'}}
             >
-              Explore Full Catalogue →
+              View All →
             </Link>
           </div>
         </div>
