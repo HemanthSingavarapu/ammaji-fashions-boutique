@@ -1079,3 +1079,207 @@ html {
   transform: translateY(-5px);
   box-shadow: 0 12px 30px rgba(106, 27, 61, 0.12);
 }
+
+/* =========================================================================
+   HOMEPAGE UPGRADED SECTIONS (.hm-*)
+   ========================================================================= */
+.hm-trust-strip {
+  background-color: #FAF8F5;
+  border-bottom: 1px solid #EAEAEA;
+  padding: 1.5rem 0;
+}
+
+.hm-trust-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1.25rem;
+}
+
+.hm-trust-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+}
+
+.hm-trust-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background-color: #FFFFFF;
+  border: 1px solid #E5DCCB;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #8B6B11;
+  flex-shrink: 0;
+}
+
+.hm-cat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 1rem;
+}
+
+.hm-cat-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: #FFFFFF;
+  border: 1px solid #EAEAEA;
+  text-decoration: none;
+  color: inherit;
+  overflow: hidden;
+  transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.hm-cat-card:hover {
+  transform: translateY(-3px);
+  border-color: #C59B27;
+  box-shadow: 0 10px 24px rgba(17, 17, 17, 0.06);
+}
+
+.hm-cat-thumb {
+  aspect-ratio: 4 / 3;
+  background-color: #F4F2EE;
+  overflow: hidden;
+  position: relative;
+}
+
+.hm-cat-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.45s ease;
+}
+
+.hm-cat-card:hover .hm-cat-thumb img {
+  transform: scale(1.05);
+}
+
+.hm-filter-pills {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.hm-filter-pill {
+  padding: 0.45rem 0.95rem;
+  border: 1px solid #E2E2E2;
+  background-color: #FFFFFF;
+  color: #444444;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.hm-filter-pill:hover {
+  border-color: #111111;
+  color: #111111;
+}
+
+.hm-filter-pill.active {
+  background-color: #111111;
+  border-color: #111111;
+  color: #FFFFFF;
+}
+
+.hm-studio-band {
+  background: linear-gradient(135deg, #161616 0%, #231D16 100%);
+  color: #FFFFFF;
+  padding: 4.25rem 0;
+  border-bottom: 1px solid #2A2520;
+}
+
+.hm-studio-grid {
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  gap: 2.5rem;
+  align-items: center;
+}
+
+.hm-studio-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.hm-studio-tile {
+  display: block;
+  text-decoration: none;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(212, 175, 55, 0.25);
+  padding: 1.25rem;
+  color: #FFFFFF;
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.hm-studio-tile:hover {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: #D4AF37;
+  transform: translateY(-2px);
+}
+
+.hm-reviews-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.25rem;
+}
+
+.hm-review-card {
+  background: #FFFFFF;
+  border: 1px solid #EAEAEA;
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.hm-track-bar {
+  background-color: #FAF8F5;
+  border: 1px solid #E5DCCB;
+  padding: 1.75rem 2rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+}
+
+.hm-track-form {
+  display: flex;
+  gap: 0.65rem;
+  flex: 1 1 320px;
+  max-width: 460px;
+}
+
+@media screen and (max-width: 960px) {
+  .hm-trust-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .hm-studio-grid {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+  }
+  .hm-reviews-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media screen and (max-width: 600px) {
+  .hm-trust-grid {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+  .hm-studio-cards {
+    grid-template-columns: 1fr;
+  }
+  .hm-track-bar {
+    padding: 1.25rem;
+  }
+  .hm-track-form {
+    flex-direction: column;
+  }
+}
