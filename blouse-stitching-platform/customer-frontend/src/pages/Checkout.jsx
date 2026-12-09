@@ -606,7 +606,7 @@ function Checkout() {
                       RECOMMENDED
                     </span>
                   </div>
-                  <p style={{fontSize: '0.82rem', color: '#78350F', margin: '0.3rem 0 0 0', lineHeight: 1.4}}>
+                  <p style={{fontSize: '0.82rem', color: 'var(--text-muted)', margin: '0.3rem 0 0 0', lineHeight: 1.4}}>
                     Pack your best-fitting blouse with your saree fabric. Our master tailor will clone your exact fit!
                   </p>
                 </div>
@@ -616,13 +616,13 @@ function Checkout() {
             {/* When Sample Blouse is chosen: Show Assurance Card & Optional notes */}
             {measurementType === 'SAMPLE_BLOUSE' ? (
               <div style={{
-                background: '#FFFDF5',
-                border: '1.5px solid #FCD34D',
+                backgroundColor: 'var(--cream-surface)',
+                border: '1.5px solid #D4AF37',
                 borderRadius: '10px',
                 padding: '1.5rem',
                 marginBottom: '1.5rem'
               }}>
-                <div style={{display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.75rem', color: '#B45309'}}>
+                <div style={{display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.75rem', color: 'var(--gold-text)'}}>
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
                     <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
@@ -630,15 +630,15 @@ function Checkout() {
                   <strong style={{fontSize: '1rem'}}>Sample Blouse Fit Guarantee:</strong>
                 </div>
 
-                <ul style={{fontSize: '0.88rem', color: '#78350F', margin: '0 0 1.25rem 1.25rem', lineHeight: 1.6, padding: 0}}>
+                <ul style={{fontSize: '0.88rem', color: 'var(--text-muted)', margin: '0 0 1.25rem 1.25rem', lineHeight: 1.6, padding: 0}}>
                   <li>Pack one well-fitting old blouse together with your saree cloth.</li>
                   <li>Our tailor will match the exact chest, shoulder, sleeve, and waist fit.</li>
                   <li>We will also save your exact sizes to your account for next time!</li>
-                  <li><strong>Safe return:</strong> Your old sample blouse will be sent back safely in your delivery parcel.</li>
+                  <li><strong style={{color: 'var(--text-main)'}}>Safe return:</strong> Your old sample blouse will be sent back safely in your delivery parcel.</li>
                 </ul>
 
                 <div className="form-group" style={{marginBottom: '0'}}>
-                  <label htmlFor="checkout-sample-blouse-notes" className="form-label" style={{color: '#92400E', fontSize: '0.88rem'}}>
+                  <label htmlFor="checkout-sample-blouse-notes" className="form-label" style={{color: 'var(--gold-text)', fontSize: '0.88rem'}}>
                     Any tweaks or adjustments from your sample blouse? (Optional)
                   </label>
                   <input 
@@ -649,7 +649,7 @@ function Checkout() {
                     placeholder="e.g., Keep chest fit exact as sample, but make sleeves 1 inch longer"
                     value={sampleBlouseNotes}
                     onChange={e => setSampleBlouseNotes(e.target.value)}
-                    style={{borderColor: '#FCD34D', background: '#FFFFFF'}}
+                    style={{borderColor: '#D4AF37', backgroundColor: 'var(--bg-surface)', color: 'var(--text-main)'}}
                   />
                 </div>
               </div>
@@ -697,9 +697,9 @@ function Checkout() {
 
             {/* Home Pickup Time Slot Picker */}
             {courierOption === 'BOUTIQUE' && (
-              <div style={{padding: '1.25rem', background: '#F5F3FF', border: '1px solid #DDD6FE', borderRadius: '8px', marginBottom: '1.5rem'}}>
-                <h5 style={{color: '#6D28D9', margin: '0 0 0.75rem 0', fontSize: '0.95rem', display: 'flex', alignItems: 'center', gap: '0.4rem'}}>
-                  <TruckIcon size={18} color="#6D28D9" /> Choose Pickup Date &amp; Time
+              <div style={{padding: '1.25rem', backgroundColor: 'var(--bg-surface-elevated)', border: '1px solid var(--border-color)', borderRadius: '8px', marginBottom: '1.5rem'}}>
+                <h5 style={{color: 'var(--gold-text)', margin: '0 0 0.75rem 0', fontSize: '0.95rem', display: 'flex', alignItems: 'center', gap: '0.4rem'}}>
+                  <TruckIcon size={18} color="var(--gold-text)" /> Choose Pickup Date &amp; Time
                 </h5>
                 <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem'}}>
                   <div>

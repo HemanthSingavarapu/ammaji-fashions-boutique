@@ -48,7 +48,7 @@ function DesignCard({ design, isWished = false, onToggleWishlist, wishlistTitle 
       <div className="lp-product-meta">
         <Link to={`/design/${design.id}`} style={{ textDecoration: 'none', color: 'inherit', display: 'block' }}>
           {design.category?.name && (
-            <div style={{ fontSize: '0.75rem', color: '#6B7280', marginBottom: '0.2rem' }}>
+            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '0.2rem' }}>
               {design.category.name}
             </div>
           )}
@@ -57,7 +57,7 @@ function DesignCard({ design, isWished = false, onToggleWishlist, wishlistTitle 
           </h3>
         </Link>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginTop: '0.2rem' }}>
-          <Link to={`/design/${design.id}`} style={{ textDecoration: 'none', fontSize: '0.95rem', fontWeight: 700, color: '#111111' }}>
+          <Link to={`/design/${design.id}`} style={{ textDecoration: 'none', fontSize: '0.95rem', fontWeight: 700, color: 'var(--text-main)' }}>
             ₹{Number(design.price || 0).toLocaleString('en-IN')}
           </Link>
           <a

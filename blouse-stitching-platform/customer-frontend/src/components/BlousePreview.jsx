@@ -367,7 +367,7 @@ function BlousePreview({
         }
       `}</style>
       <div style={{
-        background: '#FAF5F0',
+        background: 'var(--cream-surface)',
         borderRadius: '12px',
         padding: '1rem',
         display: 'flex',
@@ -375,7 +375,7 @@ function BlousePreview({
         alignItems: 'center',
         position: 'relative',
         minHeight: '280px',
-        border: '1px solid #F3E8DF',
+        border: '1px solid var(--cream-border)',
         overflow: 'hidden'
       }}>
         {/* Subtle Watermark Atelier Seal */}
@@ -394,7 +394,7 @@ function BlousePreview({
         {/* Feature Pill Tags */}
         <div style={{position: 'absolute', top: '10px', left: '10px', display: 'flex', flexDirection: 'column', gap: '4px', zIndex: 12}}>
           {/* Active Fabric Texture Tag */}
-          <span style={{
+          <span data-blouse-preview-pill="true" style={{
             fontSize: '0.72rem',
             background: fabricType?.includes('Banarasi') ? 'linear-gradient(135deg, #FEF3C7, #FDE68A)' : 'rgba(255,255,255,0.95)',
             border: fabricType?.includes('Banarasi') ? '1px solid #F59E0B' : '1px solid #E5E7EB',
@@ -413,7 +413,7 @@ function BlousePreview({
             {fabricType?.includes('Cotton') && '🌿 '}
             {fabricType || 'Banarasi Silk'}
           </span>
-          <span style={{
+          <span data-blouse-preview-pill="true" style={{
             fontSize: '0.72rem',
             background: 'rgba(255,255,255,0.9)',
             border: '1px solid #E5E7EB',
@@ -424,7 +424,7 @@ function BlousePreview({
           }}>
             {currentView === 'front' ? frontNeck : backDesign}
           </span>
-          <span style={{
+          <span data-blouse-preview-pill="true" style={{
             fontSize: '0.7rem',
             background: 'rgba(255,255,255,0.9)',
             border: '1px solid #E5E7EB',

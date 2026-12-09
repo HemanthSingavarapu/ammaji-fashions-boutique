@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { useTheme } from '../context/ThemeContext';
 
 const NavIcon = ({ name }) => {
   const props = { width: 17, height: 17, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', style: { flexShrink: 0 } };
@@ -26,6 +27,7 @@ const NavIcon = ({ name }) => {
 function AdminLayout() {
   const location = useLocation();
   const navigate = useNavigate();
+  const { isDark, toggleTheme } = useTheme();
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   
   const navItems = [
@@ -107,6 +109,26 @@ function AdminLayout() {
           </div>
 
           <div style={{display: 'flex', alignItems: 'center', gap: '1.15rem'}}>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="btn btn-outline"
+              aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+              style={{display: 'inline-flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.82rem', padding: '0.4rem 0.8rem'}}
+            >
+              {isDark ? (
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#EAB308" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="12" cy="12" r="4" />
+                  <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+                </svg>
+              ) : (
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+                </svg>
+              )}
+              <span>{isDark ? 'Light' : 'Dark'}</span>
+            </button>
+
             <a 
               href={typeof window !== 'undefined' && (window.location.origin.includes('localhost') || window.location.origin.includes('127.0.0.1')) ? 'http://127.0.0.1:5180' : 'https://ammaji-fashions-boutique.vercel.app'} 
               target="_blank" 
@@ -161,10 +183,10 @@ function AdminLayout() {
             }}
             onClick={(e) => e.stopPropagation()}
           >
-            <h3 id="admin-logout-title" style={{ margin: '0 0 0.55rem 0', fontSize: '1.2rem', fontWeight: 700, color: '#111827' }}>
+            <h3 id="admin-logout-title" style={{ margin: '0 0 0.55rem 0', fontSize: '1.2rem', fontWeight: 700, color: 'var(--text-main)' }}>
               Are you sure you want to log out?
             </h3>
-            <p style={{ margin: '0 0 1.4rem 0', fontSize: '0.9rem', color: '#4B5563', lineHeight: 1.5 }}>
+            <p style={{ margin: '0 0 1.4rem 0', fontSize: '0.9rem', color: 'var(--text-muted)', lineHeight: 1.5 }}>
               You will be signed out of the Ammaji Fashions Admin Workspace.
             </p>
             <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center' }}>

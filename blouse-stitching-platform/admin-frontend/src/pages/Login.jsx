@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
+import { useTheme } from '../context/ThemeContext';
 
 function Login() {
   const [email, setEmail] = useState('admin@blouse.com');
@@ -9,6 +10,7 @@ function Login() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const { isDark, toggleTheme } = useTheme();
 
   const handleLogin = async (e) => {
     if (e) e.preventDefault();
@@ -72,15 +74,24 @@ function Login() {
   );
 
   return (
-    <div style={{minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#FAF9F6', padding: '1.5rem'}}>
+    <div style={{minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'var(--admin-bg)', padding: '1.5rem', position: 'relative'}}>
+      <button
+        type="button"
+        onClick={toggleTheme}
+        className="btn btn-outline"
+        aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+        style={{position: 'fixed', top: '1rem', right: '1rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.82rem'}}
+      >
+        {isDark ? '☀ Light' : '☾ Dark'}
+      </button>
       <div
         style={{
           width: '100%',
           maxWidth: '420px',
-          backgroundColor: '#FFFFFF',
-          border: '1px solid #EAEAEA',
+          backgroundColor: 'var(--card-bg)',
+          border: '1px solid var(--border)',
           padding: '2.75rem 2.25rem',
-          boxShadow: '0 8px 30px rgba(17, 17, 17, 0.04)'
+          boxShadow: 'var(--shadow)'
         }}
       >
         <div style={{textAlign: 'center', marginBottom: '2rem'}}>
@@ -92,10 +103,10 @@ function Login() {
           <div style={{fontSize: '0.66rem', letterSpacing: '0.2em', textTransform: 'uppercase', color: '#C59B27', fontWeight: 700, marginBottom: '0.3rem'}}>
             AMMAJI ATELIER • ADMIN
           </div>
-          <h2 style={{margin: 0, fontFamily: 'Georgia, serif', fontSize: '1.85rem', fontWeight: 600, color: '#111111'}}>
+          <h2 style={{margin: 0, fontFamily: 'Georgia, serif', fontSize: '1.85rem', fontWeight: 600, color: 'var(--text-main)'}}>
             Admin Sign In
           </h2>
-          <p style={{color: '#666666', fontSize: '0.84rem', margin: '0.35rem 0 0 0'}}>
+          <p style={{color: 'var(--text-muted)', fontSize: '0.84rem', margin: '0.35rem 0 0 0'}}>
             Workshop, Carousel &amp; Order Management
           </p>
         </div>

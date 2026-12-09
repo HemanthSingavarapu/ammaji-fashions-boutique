@@ -219,17 +219,17 @@ function Profile() {
         </div>
 
         <div style={{display: 'flex', gap: '0.85rem', flexWrap: 'wrap'}}>
-          <div style={{background: '#FAF9F6', padding: '0.7rem 1.2rem', border: '1px solid #EAEAEA', textAlign: 'center', minWidth: '96px'}}>
-            <span style={{fontSize: '0.66rem', color: '#777777', textTransform: 'uppercase', letterSpacing: '0.08em'}}>Orders</span>
-            <strong style={{display: 'block', fontSize: '1.25rem', color: '#111111', marginTop: '0.1rem'}}>{orders.length}</strong>
+          <div style={{background: 'var(--bg-surface-elevated)', padding: '0.7rem 1.2rem', border: '1px solid var(--border-color)', textAlign: 'center', minWidth: '96px'}}>
+            <span style={{fontSize: '0.66rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em'}}>Orders</span>
+            <strong style={{display: 'block', fontSize: '1.25rem', color: 'var(--text-main)', marginTop: '0.1rem'}}>{orders.length}</strong>
           </div>
-          <div style={{background: '#FAF9F6', padding: '0.7rem 1.2rem', border: '1px solid #EAEAEA', textAlign: 'center', minWidth: '96px'}}>
-            <span style={{fontSize: '0.66rem', color: '#777777', textTransform: 'uppercase', letterSpacing: '0.08em'}}>Active</span>
-            <strong style={{display: 'block', fontSize: '1.25rem', color: '#1E40AF', marginTop: '0.1rem'}}>{activeOrdersCount}</strong>
+          <div style={{background: 'var(--bg-surface-elevated)', padding: '0.7rem 1.2rem', border: '1px solid var(--border-color)', textAlign: 'center', minWidth: '96px'}}>
+            <span style={{fontSize: '0.66rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em'}}>Active</span>
+            <strong style={{display: 'block', fontSize: '1.25rem', color: 'var(--gold-text)', marginTop: '0.1rem'}}>{activeOrdersCount}</strong>
           </div>
-          <div style={{background: '#FAF9F6', padding: '0.7rem 1.2rem', border: '1px solid #EAEAEA', textAlign: 'center', minWidth: '116px'}}>
-            <span style={{fontSize: '0.66rem', color: '#777777', textTransform: 'uppercase', letterSpacing: '0.08em'}}>Total Spend</span>
-            <strong style={{display: 'block', fontSize: '1.25rem', color: '#166534', marginTop: '0.1rem'}}>₹{totalSpent.toLocaleString('en-IN')}</strong>
+          <div style={{background: 'var(--bg-surface-elevated)', padding: '0.7rem 1.2rem', border: '1px solid var(--border-color)', textAlign: 'center', minWidth: '116px'}}>
+            <span style={{fontSize: '0.66rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em'}}>Total Spend</span>
+            <strong style={{display: 'block', fontSize: '1.25rem', color: 'var(--success-color)', marginTop: '0.1rem'}}>₹{totalSpent.toLocaleString('en-IN')}</strong>
           </div>
         </div>
       </div>

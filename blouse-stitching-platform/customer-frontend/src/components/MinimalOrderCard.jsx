@@ -78,8 +78,8 @@ function MinimalOrderCard({ order, onCancelClick, onError, onRefresh, compact = 
     <div
       style={{
         padding: compact ? '1.15rem 1.25rem' : '1.35rem 1.5rem',
-        backgroundColor: '#FFFFFF',
-        border: '1px solid #EAEAEA'
+        backgroundColor: 'var(--bg-surface)',
+        border: '1px solid var(--border-color)'
       }}
     >
       {/* Row 1: Order # + Status + IST Date */}
@@ -92,11 +92,11 @@ function MinimalOrderCard({ order, onCancelClick, onError, onRefresh, compact = 
           gap: '0.5rem',
           paddingBottom: '0.75rem',
           marginBottom: '0.85rem',
-          borderBottom: '1px solid #F3F4F6'
+          borderBottom: '1px solid var(--border-color)'
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
-          <strong style={{ fontSize: '1rem', color: '#111111', letterSpacing: '0.02em' }}>
+          <strong style={{ fontSize: '1rem', color: 'var(--text-main)', letterSpacing: '0.02em' }}>
             #{order.orderNumber}
           </strong>
           <span
@@ -113,7 +113,7 @@ function MinimalOrderCard({ order, onCancelClick, onError, onRefresh, compact = 
           </span>
         </div>
 
-        <span style={{ fontSize: '0.78rem', color: '#6B7280' }}>
+        <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
           {formatISTDateTime(order.createdAt)}
         </span>
       </div>

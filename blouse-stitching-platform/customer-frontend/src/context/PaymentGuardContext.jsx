@@ -203,10 +203,11 @@ export function PaymentGuardProvider({ children }) {
             style={{
               width: '440px',
               maxWidth: '100%',
-              backgroundColor: '#FFFFFF',
+              backgroundColor: 'var(--bg-surface)',
+              color: 'var(--text-main)',
               padding: '2rem',
-              border: '1px solid #E5E7EB',
-              boxShadow: '0 24px 48px rgba(0, 0, 0, 0.25)',
+              border: '1px solid var(--border-color)',
+              boxShadow: '0 24px 48px rgba(0, 0, 0, 0.3)',
               textAlign: 'center'
             }}
             onClick={(e) => e.stopPropagation()}
@@ -232,7 +233,7 @@ export function PaymentGuardProvider({ children }) {
               style={{
                 fontSize: '1.25rem',
                 fontWeight: 700,
-                color: '#111827',
+                color: 'var(--text-main)',
                 margin: '0 0 0.65rem 0'
               }}
             >
@@ -242,7 +243,7 @@ export function PaymentGuardProvider({ children }) {
             <p
               style={{
                 fontSize: '0.94rem',
-                color: '#4B5563',
+                color: 'var(--text-muted)',
                 lineHeight: 1.55,
                 margin: '0 0 1.5rem 0'
               }}

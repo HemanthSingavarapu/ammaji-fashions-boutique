@@ -227,7 +227,7 @@ _Sent via Ammaji Fashions Customer Portal_`;
   ];
 
   return (
-    <div style={{backgroundColor: '#FFFFFF'}}>
+    <div style={{backgroundColor: 'var(--bg-color)', color: 'var(--text-main)'}}>
       {/* 1. HERO SECTION (BACKEND-DRIVEN CAMPAIGN CAROUSEL) */}
       <section className="lp-hero">
         {carouselSlides.length > 0 ? (
@@ -353,8 +353,8 @@ _Sent via Ammaji Fashions Customer Portal_`;
                 <TruckIcon size={18} />
               </div>
               <div>
-                <div style={{fontSize: '0.88rem', fontWeight: 700, color: '#111111'}}>Doorstep Cloth Pickup</div>
-                <div style={{fontSize: '0.78rem', color: '#666666', lineHeight: 1.45, marginTop: '0.15rem'}}>
+                <div style={{fontSize: '0.88rem', fontWeight: 700, color: 'var(--text-main)'}}>Doorstep Cloth Pickup</div>
+                <div style={{fontSize: '0.78rem', color: 'var(--text-muted)', lineHeight: 1.45, marginTop: '0.15rem'}}>
                   Safe pickup &amp; home delivery across Visakhapatnam
                 </div>
               </div>
@@ -365,8 +365,8 @@ _Sent via Ammaji Fashions Customer Portal_`;
                 <DressIcon size={18} />
               </div>
               <div>
-                <div style={{fontSize: '0.88rem', fontWeight: 700, color: '#111111'}}>Sample Blouse Fit</div>
-                <div style={{fontSize: '0.78rem', color: '#666666', lineHeight: 1.45, marginTop: '0.15rem'}}>
+                <div style={{fontSize: '0.88rem', fontWeight: 700, color: 'var(--text-main)'}}>Sample Blouse Fit</div>
+                <div style={{fontSize: '0.78rem', color: 'var(--text-muted)', lineHeight: 1.45, marginTop: '0.15rem'}}>
                   Send an old fitting blouse instead of measuring yourself
                 </div>
               </div>
@@ -377,8 +377,8 @@ _Sent via Ammaji Fashions Customer Portal_`;
                 <ShieldCheckIcon size={18} />
               </div>
               <div>
-                <div style={{fontSize: '0.88rem', fontWeight: 700, color: '#111111'}}>2-Inch Side Margin</div>
-                <div style={{fontSize: '0.78rem', color: '#666666', lineHeight: 1.45, marginTop: '0.15rem'}}>
+                <div style={{fontSize: '0.88rem', fontWeight: 700, color: 'var(--text-main)'}}>2-Inch Side Margin</div>
+                <div style={{fontSize: '0.78rem', color: 'var(--text-muted)', lineHeight: 1.45, marginTop: '0.15rem'}}>
                   Pure cotton lining &amp; 7 days of free fitting adjustments
                 </div>
               </div>
@@ -389,8 +389,8 @@ _Sent via Ammaji Fashions Customer Portal_`;
                 <ClockIcon size={18} />
               </div>
               <div>
-                <div style={{fontSize: '0.88rem', fontWeight: 700, color: '#111111'}}>4–6 Days Turnaround</div>
-                <div style={{fontSize: '0.78rem', color: '#666666', lineHeight: 1.45, marginTop: '0.15rem'}}>
+                <div style={{fontSize: '0.88rem', fontWeight: 700, color: 'var(--text-main)'}}>4–6 Days Turnaround</div>
+                <div style={{fontSize: '0.78rem', color: 'var(--text-muted)', lineHeight: 1.45, marginTop: '0.15rem'}}>
                   Live online tracking from cutting to final pressing
                 </div>
               </div>
@@ -400,14 +400,14 @@ _Sent via Ammaji Fashions Customer Portal_`;
       </section>
 
       {/* 3. FEATURED BLOUSE DESIGNS WITH QUICK FILTER TABS (5 CARDS + VIEW ALL) */}
-      <section style={{padding: '4rem 0', backgroundColor: '#FFFFFF', borderBottom: '1px solid #EAEAEA'}}>
+      <section style={{padding: '4rem 0', backgroundColor: 'var(--bg-color)', borderBottom: '1px solid var(--border-color)'}}>
         <div className="container">
           <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '1.25rem', marginBottom: '2rem'}}>
             <div>
-              <h2 style={{fontSize: '1.75rem', fontWeight: 600, color: '#111111', margin: 0}}>
+              <h2 style={{fontSize: '1.75rem', fontWeight: 600, color: 'var(--text-main)', margin: 0}}>
                 Blouse Designs
               </h2>
-              <p style={{color: '#666666', fontSize: '0.9rem', margin: '0.3rem 0 0 0'}}>
+              <p style={{color: 'var(--text-muted)', fontSize: '0.9rem', margin: '0.3rem 0 0 0'}}>
                 Pick any design and share your measurements or a sample blouse at checkout.
               </p>
             </div>
@@ -431,11 +431,11 @@ _Sent via Ammaji Fashions Customer Portal_`;
           </div>
 
           {!designsLoaded ? (
-            <div style={{textAlign: 'center', padding: '3rem 0', color: '#666666', fontSize: '0.9rem'}}>
+            <div style={{textAlign: 'center', padding: '3rem 0', color: 'var(--text-muted)', fontSize: '0.9rem'}}>
               Loading designs...
             </div>
           ) : displayProducts.length === 0 ? (
-            <div style={{textAlign: 'center', padding: '3rem 1.5rem', backgroundColor: '#F7F7F7', border: '1px solid #EAEAEA', color: '#555555'}}>
+            <div style={{textAlign: 'center', padding: '3rem 1.5rem', backgroundColor: 'var(--bg-surface-elevated)', border: '1px solid var(--border-color)', color: 'var(--text-muted)'}}>
               No designs match this filter yet. Try another category or visit Custom Studio.
             </div>
           ) : (
@@ -513,33 +513,33 @@ _Sent via Ammaji Fashions Customer Portal_`;
       </section>
 
       {/* 6. HOW IT WORKS (SIMPLE 3-STEP STRIP) */}
-      <section style={{padding: '3.75rem 0', backgroundColor: '#F9FAFB', borderBottom: '1px solid #EAEAEA'}}>
+      <section style={{padding: '3.75rem 0', backgroundColor: 'var(--soft-surface)', borderBottom: '1px solid var(--border-color)'}}>
         <div className="container">
-          <h2 style={{fontSize: '1.5rem', fontWeight: 600, color: '#111111', marginBottom: '1.75rem', textAlign: 'center'}}>
+          <h2 style={{fontSize: '1.5rem', fontWeight: 600, color: 'var(--text-main)', marginBottom: '1.75rem', textAlign: 'center'}}>
             How Custom Stitching Works
           </h2>
 
           <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1.5rem'}}>
-            <div style={{backgroundColor: '#FFFFFF', border: '1px solid #EAEAEA', padding: '1.5rem'}}>
-              <div style={{fontSize: '0.82rem', fontWeight: 700, color: '#8B6B11', marginBottom: '0.4rem'}}>Step 1</div>
-              <h3 style={{fontSize: '1.08rem', fontWeight: 600, marginBottom: '0.4rem'}}>Choose Design or Custom Style</h3>
-              <p style={{fontSize: '0.88rem', color: '#555555', lineHeight: 1.6, margin: 0}}>
+            <div style={{backgroundColor: 'var(--bg-surface)', border: '1px solid var(--border-color)', padding: '1.5rem'}}>
+              <div style={{fontSize: '0.82rem', fontWeight: 700, color: 'var(--gold-text)', marginBottom: '0.4rem'}}>Step 1</div>
+              <h3 style={{fontSize: '1.08rem', fontWeight: 600, color: 'var(--text-main)', marginBottom: '0.4rem'}}>Choose Design or Custom Style</h3>
+              <p style={{fontSize: '0.88rem', color: 'var(--text-muted)', lineHeight: 1.6, margin: 0}}>
                 Pick a bridal Maggam or silk blouse from our catalogue, or set your own neck and sleeve style in Custom Studio.
               </p>
             </div>
 
-            <div style={{backgroundColor: '#FFFFFF', border: '1px solid #EAEAEA', padding: '1.5rem'}}>
-              <div style={{fontSize: '0.82rem', fontWeight: 700, color: '#8B6B11', marginBottom: '0.4rem'}}>Step 2</div>
-              <h3 style={{fontSize: '1.08rem', fontWeight: 600, marginBottom: '0.4rem'}}>Share Measurements or Sample Blouse</h3>
-              <p style={{fontSize: '0.88rem', color: '#555555', lineHeight: 1.6, margin: 0}}>
+            <div style={{backgroundColor: 'var(--bg-surface)', border: '1px solid var(--border-color)', padding: '1.5rem'}}>
+              <div style={{fontSize: '0.82rem', fontWeight: 700, color: 'var(--gold-text)', marginBottom: '0.4rem'}}>Step 2</div>
+              <h3 style={{fontSize: '1.08rem', fontWeight: 600, color: 'var(--text-main)', marginBottom: '0.4rem'}}>Share Measurements or Sample Blouse</h3>
+              <p style={{fontSize: '0.88rem', color: 'var(--text-muted)', lineHeight: 1.6, margin: 0}}>
                 Enter your blouse size online or send a fitting sample blouse along with your unstitched cloth via doorstep pickup.
               </p>
             </div>
 
-            <div style={{backgroundColor: '#FFFFFF', border: '1px solid #EAEAEA', padding: '1.5rem'}}>
-              <div style={{fontSize: '0.82rem', fontWeight: 700, color: '#8B6B11', marginBottom: '0.4rem'}}>Step 3</div>
-              <h3 style={{fontSize: '1.08rem', fontWeight: 600, marginBottom: '0.4rem'}}>Stitched &amp; Delivered in 4–6 Days</h3>
-              <p style={{fontSize: '0.88rem', color: '#555555', lineHeight: 1.6, margin: 0}}>
+            <div style={{backgroundColor: 'var(--bg-surface)', border: '1px solid var(--border-color)', padding: '1.5rem'}}>
+              <div style={{fontSize: '0.82rem', fontWeight: 700, color: 'var(--gold-text)', marginBottom: '0.4rem'}}>Step 3</div>
+              <h3 style={{fontSize: '1.08rem', fontWeight: 600, color: 'var(--text-main)', marginBottom: '0.4rem'}}>Stitched &amp; Delivered in 4–6 Days</h3>
+              <p style={{fontSize: '0.88rem', color: 'var(--text-muted)', lineHeight: 1.6, margin: 0}}>
                 Track every tailoring step online with cotton lining, 2-inch side margin, and free fitting changes within 7 days.
               </p>
             </div>
@@ -548,14 +548,14 @@ _Sent via Ammaji Fashions Customer Portal_`;
       </section>
 
       {/* 7. QUICK ORDER TRACKER */}
-      <section style={{padding: '3rem 0', backgroundColor: '#FFFFFF', borderBottom: '1px solid #EAEAEA'}}>
+      <section style={{padding: '3rem 0', backgroundColor: 'var(--bg-color)', borderBottom: '1px solid var(--border-color)'}}>
         <div className="container">
           <div className="hm-track-bar">
             <div style={{flex: '1 1 260px'}}>
-              <div style={{display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.96rem', fontWeight: 700, color: '#111111', marginBottom: '0.25rem'}}>
-                <PackageIcon size={18} color="#8B6B11" /> Already Placed an Order?
+              <div style={{display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.96rem', fontWeight: 700, color: 'var(--text-main)', marginBottom: '0.25rem'}}>
+                <PackageIcon size={18} color="var(--gold-text)" /> Already Placed an Order?
               </div>
-              <div style={{fontSize: '0.82rem', color: '#555555'}}>
+              <div style={{fontSize: '0.82rem', color: 'var(--text-muted)'}}>
                 Enter your Order ID to see live cutting, embroidery, stitching &amp; delivery status. (Akkayyapalem boutique • Mon–Sat, 10:30 AM – 7:30 PM)
               </div>
             </div>
@@ -568,7 +568,6 @@ _Sent via Ammaji Fashions Customer Portal_`;
                 value={trackInput}
                 onChange={e => setTrackInput(e.target.value)}
                 aria-label="Enter Order ID to track"
-                style={{backgroundColor: '#FFFFFF'}}
               />
               <button type="submit" className="btn btn-primary" style={{whiteSpace: 'nowrap'}}>
                 Track Order →
@@ -579,31 +578,31 @@ _Sent via Ammaji Fashions Customer Portal_`;
       </section>
 
       {/* 8. COMMON QUESTIONS */}
-      <section style={{padding: '4rem 0', backgroundColor: '#FFFFFF'}}>
+      <section style={{padding: '4rem 0', backgroundColor: 'var(--bg-color)'}}>
         <div className="container" style={{maxWidth: '840px'}}>
-          <h2 style={{fontSize: '1.65rem', fontWeight: 600, color: '#111111', marginBottom: '1.75rem', textAlign: 'center'}}>
+          <h2 style={{fontSize: '1.65rem', fontWeight: 600, color: 'var(--text-main)', marginBottom: '1.75rem', textAlign: 'center'}}>
             Common Questions
           </h2>
 
-          <div style={{borderTop: '1px solid #E5E5E5', marginBottom: '2rem'}}>
+          <div style={{borderTop: '1px solid var(--border-color)', marginBottom: '2rem'}}>
             {faqs.map((faq, index) => {
               const isOpen = openFaq === index;
               return (
                 <div 
                   key={index} 
-                  style={{borderBottom: '1px solid #E5E5E5', padding: '1.15rem 0', cursor: 'pointer'}}
+                  style={{borderBottom: '1px solid var(--border-color)', padding: '1.15rem 0', cursor: 'pointer'}}
                   onClick={() => toggleFaq(index)}
                 >
                   <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem'}}>
-                    <h4 style={{margin: 0, fontSize: '1.05rem', color: '#111111', fontWeight: 600}}>
+                    <h4 style={{margin: 0, fontSize: '1.05rem', color: 'var(--text-main)', fontWeight: 600}}>
                       {faq.q}
                     </h4>
-                    <span style={{fontSize: '1.2rem', color: '#555555', fontWeight: 500, flexShrink: 0}}>
+                    <span style={{fontSize: '1.2rem', color: 'var(--text-muted)', fontWeight: 500, flexShrink: 0}}>
                       {isOpen ? '−' : '+'}
                     </span>
                   </div>
                   {isOpen && (
-                    <p style={{marginTop: '0.65rem', color: '#555555', fontSize: '0.9rem', lineHeight: 1.65, marginBottom: 0}}>
+                    <p style={{marginTop: '0.65rem', color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: 1.65, marginBottom: 0}}>
                       {faq.a}
                     </p>
                   )}
@@ -619,7 +618,7 @@ _Sent via Ammaji Fashions Customer Portal_`;
               className="btn btn-primary"
               style={{gap: '0.5rem'}}
             >
-              <PhoneIcon size={15} color="#FFFFFF" />
+              <PhoneIcon size={15} color="currentColor" />
               <span>Talk to Our Tailor</span>
             </button>
             <Link to="/guide" className="btn btn-outline">
@@ -634,8 +633,8 @@ _Sent via Ammaji Fashions Customer Portal_`;
         <div style={{position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2000, padding: '1rem', overflowY: 'auto'}}>
           <div className="card" style={{width: '560px', maxWidth: '100%', margin: 'auto', padding: '2rem 2.25rem', maxHeight: '90vh', overflowY: 'auto'}}>
             <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.75rem'}}>
-              <h3 style={{margin: 0, fontFamily: 'var(--font-serif)', fontSize: '1.45rem', display: 'flex', alignItems: 'center', gap: '0.5rem'}}>
-                <PhoneIcon size={20} color="#111111" />
+              <h3 style={{margin: 0, fontFamily: 'var(--font-serif)', fontSize: '1.45rem', display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-main)'}}>
+                <PhoneIcon size={20} color="currentColor" />
                 <span>Book Free Voice Call</span>
               </h3>
               <button onClick={() => setShowConsultModal(false)} style={{background: 'none', border: 'none', fontSize: '1.2rem', cursor: 'pointer', color: 'var(--text-muted)'}}>✕</button>

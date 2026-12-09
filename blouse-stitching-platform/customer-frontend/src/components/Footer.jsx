@@ -3,7 +3,7 @@ import { WhatsAppIcon, PhoneIcon } from './Icons';
 
 function Footer() {
   return (
-    <footer style={{ borderTop: '1px solid #EAEAEA', backgroundColor: '#1E1E1E', color: '#E5E5E5' }}>
+    <footer style={{ borderTop: '1px solid var(--border-color)', backgroundColor: '#16161A', color: '#E5E5E5' }}>
       <div style={{ padding: '3.25rem 0 2.25rem' }}>
         <div className="container">
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '2.5rem' }}>

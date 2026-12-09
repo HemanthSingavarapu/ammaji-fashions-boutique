@@ -198,21 +198,21 @@ function CustomStudio() {
 
       {/* Simple, Clear Heading & Plain Explanation */}
       <div style={{ marginBottom: '2rem', paddingBottom: '1.5rem', borderBottom: '1px solid var(--border-color)' }}>
-        <h1 style={{ fontSize: 'clamp(1.75rem, 3vw, 2.35rem)', fontWeight: 700, color: '#111827', margin: '0 0 0.5rem 0' }}>
+        <h1 style={{ fontSize: 'clamp(1.75rem, 3vw, 2.35rem)', fontWeight: 700, color: 'var(--text-main)', margin: '0 0 0.5rem 0' }}>
           Design Your Custom Blouse
         </h1>
-        <p style={{ color: '#4B5563', maxWidth: '720px', margin: '0 0 1.15rem 0', fontSize: '0.98rem', lineHeight: 1.55 }}>
+        <p style={{ color: 'var(--text-muted)', maxWidth: '720px', margin: '0 0 1.15rem 0', fontSize: '0.98rem', lineHeight: 1.55 }}>
           Have unstitched blouse cloth from your saree? Use this tool to pick your <strong>Front Neck</strong>, <strong>Back Design</strong>, <strong>Sleeves</strong>, and <strong>Cloth Type</strong> — see the live blouse drawing and exact stitching price right away.
         </p>
 
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem', fontSize: '0.82rem', color: '#374151' }}>
-          <span style={{ background: '#F9FAFB', border: '1px solid #E5E7EB', padding: '0.38rem 0.75rem', borderRadius: '6px' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem', fontSize: '0.82rem', color: 'var(--text-main)' }}>
+          <span style={{ background: 'var(--bg-surface-elevated)', border: '1px solid var(--border-color)', padding: '0.38rem 0.75rem', borderRadius: '6px' }}>
             <strong>1.</strong> Pick your cuts &amp; cloth
           </span>
-          <span style={{ background: '#F9FAFB', border: '1px solid #E5E7EB', padding: '0.38rem 0.75rem', borderRadius: '6px' }}>
+          <span style={{ background: 'var(--bg-surface-elevated)', border: '1px solid var(--border-color)', padding: '0.38rem 0.75rem', borderRadius: '6px' }}>
             <strong>2.</strong> Check live preview &amp; price
           </span>
-          <span style={{ background: '#F9FAFB', border: '1px solid #E5E7EB', padding: '0.38rem 0.75rem', borderRadius: '6px' }}>
+          <span style={{ background: 'var(--bg-surface-elevated)', border: '1px solid var(--border-color)', padding: '0.38rem 0.75rem', borderRadius: '6px' }}>
             <strong>3.</strong> Enter size &amp; pay 20% advance to book
           </span>
         </div>

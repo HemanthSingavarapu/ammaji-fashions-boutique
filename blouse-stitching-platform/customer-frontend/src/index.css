@@ -23,6 +23,14 @@
   --border-color: #E5E5E5;
   --error-color: #C62828;
   --success-color: #1B4D3E;
+
+  --gold-text: #8B6B11;
+  --cream-surface: #FAF8F5;
+  --soft-surface: #F9FAFB;
+  --cream-border: #E5DCCB;
+  --btn-bg: #111111;
+  --btn-bg-hover: #333333;
+  --btn-text: #FFFFFF;
   
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-serif: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -98,37 +106,38 @@ ul {
 }
 
 .btn-primary {
-  background-color: #111111;
-  border-color: #111111;
-  color: #FFFFFF;
+  background-color: var(--btn-bg);
+  border-color: var(--btn-bg);
+  color: var(--btn-text);
 }
 
 .btn-primary:hover {
-  background-color: #333333;
-  border-color: #333333;
+  background-color: var(--btn-bg-hover);
+  border-color: var(--btn-bg-hover);
 }
 
 .btn-secondary {
-  background-color: #FFFFFF;
-  border-color: #FFFFFF;
-  color: #111111;
+  background-color: var(--bg-surface);
+  border-color: var(--bg-surface);
+  color: var(--text-main);
   font-weight: 600;
 }
 
 .btn-secondary:hover {
-  background-color: #F2F2F2;
-  border-color: #F2F2F2;
+  background-color: var(--bg-surface-elevated);
+  border-color: var(--bg-surface-elevated);
 }
 
 .btn-outline {
   background-color: transparent;
-  border: 1px solid #111111;
-  color: #111111;
+  border: 1px solid var(--text-main);
+  color: var(--text-main);
 }
 
 .btn-outline:hover {
-  background-color: #111111;
-  color: #FFFFFF;
+  background-color: var(--btn-bg);
+  border-color: var(--btn-bg);
+  color: var(--btn-text);
 }
 
 .btn-block {
@@ -165,9 +174,9 @@ ul {
 
 .form-control:focus {
   outline: none;
-  background-color: #FFFFFF;
-  border-color: var(--primary-color);
-  box-shadow: 0 0 0 3px rgba(92, 22, 46, 0.08);
+  background-color: var(--bg-surface);
+  border-color: var(--secondary-color);
+  box-shadow: 0 0 0 3px rgba(197, 155, 39, 0.14);
 }
 
 /* Editorial Atelier Card */
@@ -604,7 +613,7 @@ ul {
 }
 
 .lp-product-card {
-  background: #FFFFFF;
+  background: var(--bg-surface);
   display: flex;
   flex-direction: column;
   text-decoration: none;
@@ -616,7 +625,7 @@ ul {
   position: relative;
   aspect-ratio: 2 / 3;
   overflow: hidden;
-  background-color: #F4F4F4;
+  background-color: var(--bg-surface-elevated);
 }
 
 .lp-product-img-wrap img {
@@ -677,7 +686,7 @@ ul {
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: #777777;
+  color: var(--text-muted);
   margin-bottom: 0.25rem;
 }
 
@@ -685,7 +694,7 @@ ul {
   font-family: var(--font-serif);
   font-size: 1.08rem;
   font-weight: 600;
-  color: #1A1A1A;
+  color: var(--text-main);
   margin: 0 0 0.35rem 0;
   white-space: nowrap;
   overflow: hidden;
@@ -701,12 +710,12 @@ ul {
 }
 
 .lp-price-mrp {
-  color: #999999;
+  color: var(--text-muted);
   text-decoration: line-through;
 }
 
 .lp-price-sale {
-  color: #111111;
+  color: var(--text-main);
   font-weight: 700;
 }
 
@@ -903,6 +912,10 @@ ul {
 }
 
 @media print {
+  html, body {
+    background: #FFFFFF !important;
+    color: #111111 !important;
+  }
   body * {
     visibility: hidden;
   }
@@ -1084,8 +1097,8 @@ html {
    HOMEPAGE UPGRADED SECTIONS (.hm-*)
    ========================================================================= */
 .hm-trust-strip {
-  background-color: #FAF8F5;
-  border-bottom: 1px solid #EAEAEA;
+  background-color: var(--cream-surface);
+  border-bottom: 1px solid var(--border-color);
   padding: 1.5rem 0;
 }
 
@@ -1105,12 +1118,12 @@ html {
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  background-color: #FFFFFF;
-  border: 1px solid #E5DCCB;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--cream-border);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #8B6B11;
+  color: var(--gold-text);
   flex-shrink: 0;
 }
 
@@ -1184,9 +1197,9 @@ html {
 
 .hm-filter-pill {
   padding: 0.45rem 0.95rem;
-  border: 1px solid #E2E2E2;
-  background-color: #FFFFFF;
-  color: #444444;
+  border: 1px solid var(--border-color);
+  background-color: var(--bg-surface);
+  color: var(--text-muted);
   font-size: 0.78rem;
   font-weight: 600;
   cursor: pointer;
@@ -1194,14 +1207,14 @@ html {
 }
 
 .hm-filter-pill:hover {
-  border-color: #111111;
-  color: #111111;
+  border-color: var(--text-main);
+  color: var(--text-main);
 }
 
 .hm-filter-pill.active {
-  background-color: #111111;
-  border-color: #111111;
-  color: #FFFFFF;
+  background-color: var(--btn-bg);
+  border-color: var(--btn-bg);
+  color: var(--btn-text);
 }
 
 .hm-studio-band {
@@ -1257,8 +1270,8 @@ html {
 }
 
 .hm-track-bar {
-  background-color: #FAF8F5;
-  border: 1px solid #E5DCCB;
+  background-color: var(--cream-surface);
+  border: 1px solid var(--cream-border);
   padding: 1.75rem 2rem;
   display: flex;
   justify-content: space-between;
@@ -1301,4 +1314,149 @@ html {
   .hm-track-form {
     flex-direction: column;
   }
+}
+
+/* =========================================================================
+   LIGHT & DARK MODE THEME SYSTEM
+   ========================================================================= */
+[data-theme="dark"] {
+  --primary-color: #F5F2EB;
+  --primary-light: #E2DDD2;
+  --primary-dark: #FFFFFF;
+  --secondary-color: #D4AF37;
+  --secondary-light: #E7C75A;
+
+  --bg-color: #0D0D10;
+  --bg-surface: #16161B;
+  --bg-surface-elevated: #1E1E25;
+
+  --text-main: #F3F4F6;
+  --text-muted: #A1A1AA;
+  --border-color: #2A2A34;
+  --error-color: #EF4444;
+  --success-color: #22C55E;
+
+  --gold-text: #E5C158;
+  --cream-surface: #181715;
+  --soft-surface: #121217;
+  --cream-border: #332D22;
+  --btn-bg: #F5F2EB;
+  --btn-bg-hover: #E5C158;
+  --btn-text: #111111;
+
+  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 18px 44px rgba(0, 0, 0, 0.55);
+}
+
+body,
+.card,
+.navbar,
+.form-control,
+.hm-trust-strip,
+.hm-track-bar,
+.hm-filter-pill {
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+[data-theme="dark"] input,
+[data-theme="dark"] select,
+[data-theme="dark"] textarea {
+  background-color: var(--bg-surface-elevated);
+  color: var(--text-main);
+  border-color: var(--border-color);
+}
+
+[data-theme="dark"] select option {
+  background-color: var(--bg-surface);
+  color: var(--text-main);
+}
+
+[data-theme="dark"] .card:hover {
+  border-color: rgba(212, 175, 55, 0.45);
+}
+
+[data-theme="dark"] .lp-tier-2 {
+  background-color: #08080A;
+  border-bottom-color: #1F1F26;
+}
+
+[data-theme="dark"] .navbar {
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.38);
+}
+
+[data-theme="dark"] .lp-express-pill {
+  background-color: #26262F;
+  border: 1px solid #3A3A46;
+}
+
+[data-theme="dark"] .lp-express-pill:hover {
+  background-color: #D4AF37;
+  color: #111111;
+}
+
+/* Theme-safe overrides for legacy inline light colors (never alter dark showcases, blouse preview pills, or print invoice) */
+[data-theme="dark"] main *:not(.lp-hero):not(.lp-hero *):not(.hm-studio-band):not(.hm-studio-band *):not(#printable-invoice):not(#printable-invoice *):not(.lp-product-wishlist-btn):not(.lp-product-wishlist-btn *):not(.lp-swatch-dot):not([data-blouse-preview-pill="true"])[style*="background-color: rgb(255, 255, 255)"],
+[data-theme="dark"] main *:not(.lp-hero):not(.lp-hero *):not(.hm-studio-band):not(.hm-studio-band *):not(#printable-invoice):not(#printable-invoice *):not(.lp-product-wishlist-btn):not(.lp-product-wishlist-btn *):not(.lp-swatch-dot):not([data-blouse-preview-pill="true"])[style*="background: rgb(255, 255, 255)"] {
+  background-color: var(--bg-surface) !important;
+  background: var(--bg-surface) !important;
+}
+
+[data-theme="dark"] main *:not(.lp-hero):not(.lp-hero *):not(.hm-studio-band):not(.hm-studio-band *):not(#printable-invoice):not(#printable-invoice *)[style*="background-color: rgb(249, 250, 251)"],
+[data-theme="dark"] main *:not(.lp-hero):not(.lp-hero *):not(.hm-studio-band):not(.hm-studio-band *):not(#printable-invoice):not(#printable-invoice *)[style*="background: rgb(249, 250, 251)"],
+[data-theme="dark"] main *:not(.lp-hero):not(.lp-hero *):not(.hm-studio-band):not(.hm-studio-band *):not(#printable-invoice):not(#printable-invoice *)[style*="background-color: rgb(247, 247, 247)"],
+[data-theme="dark"] main *:not(.lp-hero):not(.lp-hero *):not(.hm-studio-band):not(.hm-studio-band *):not(#printable-invoice):not(#printable-invoice *)[style*="background: rgb(247, 247, 247)"],
+[data-theme="dark"] main *:not(.lp-hero):not(.lp-hero *):not(.hm-studio-band):not(.hm-studio-band *):not(#printable-invoice):not(#printable-invoice *)[style*="background-color: rgb(243, 244, 246)"],
+[data-theme="dark"] main *:not(.lp-hero):not(.lp-hero *):not(.hm-studio-band):not(.hm-studio-band *):not(#printable-invoice):not(#printable-invoice *)[style*="background: rgb(243, 244, 246)"],
+[data-theme="dark"] main *:not(.lp-hero):not(.lp-hero *):not(.hm-studio-band):not(.hm-studio-band *):not(#printable-invoice):not(#printable-invoice *)[style*="background-color: rgb(248, 250, 252)"],
+[data-theme="dark"] main *:not(.lp-hero):not(.lp-hero *):not(.hm-studio-band):not(.hm-studio-band *):not(#printable-invoice):not(#printable-invoice *)[style*="background: rgb(248, 250, 252)"],
+[data-theme="dark"] main *:not(.lp-hero):not(.lp-hero *):not(.hm-studio-band):not(.hm-studio-band *):not(#printable-invoice):not(#printable-invoice *)[style*="background-color: rgb(250, 249, 246)"],
+[data-theme="dark"] main *:not(.lp-hero):not(.lp-hero *):not(.hm-studio-band):not(.hm-studio-band *):not(#printable-invoice):not(#printable-invoice *)[style*="background: rgb(250, 249, 246)"],
+[data-theme="dark"] main *:not(.lp-hero):not(.lp-hero *):not(.hm-studio-band):not(.hm-studio-band *):not(#printable-invoice):not(#printable-invoice *)[style*="background-color: rgb(250, 248, 245)"],
+[data-theme="dark"] main *:not(.lp-hero):not(.lp-hero *):not(.hm-studio-band):not(.hm-studio-band *):not(#printable-invoice):not(#printable-invoice *)[style*="background: rgb(250, 248, 245)"],
+[data-theme="dark"] main *:not(.lp-hero):not(.lp-hero *):not(.hm-studio-band):not(.hm-studio-band *):not(#printable-invoice):not(#printable-invoice *)[style*="background-color: rgb(250, 246, 237)"],
+[data-theme="dark"] main *:not(.lp-hero):not(.lp-hero *):not(.hm-studio-band):not(.hm-studio-band *):not(#printable-invoice):not(#printable-invoice *)[style*="background: rgb(250, 246, 237)"],
+[data-theme="dark"] main *:not(.lp-hero):not(.lp-hero *):not(.hm-studio-band):not(.hm-studio-band *):not(#printable-invoice):not(#printable-invoice *)[style*="background-color: rgb(243, 242, 238)"],
+[data-theme="dark"] main *:not(.lp-hero):not(.lp-hero *):not(.hm-studio-band):not(.hm-studio-band *):not(#printable-invoice):not(#printable-invoice *)[style*="background-color: rgb(239, 236, 230)"],
+[data-theme="dark"] main *:not(.lp-hero):not(.lp-hero *):not(.hm-studio-band):not(.hm-studio-band *):not(#printable-invoice):not(#printable-invoice *)[style*="background-color: rgb(234, 230, 223)"],
+[data-theme="dark"] main *:not(.lp-hero):not(.lp-hero *):not(.hm-studio-band):not(.hm-studio-band *):not(#printable-invoice):not(#printable-invoice *)[style*="background-color: rgb(245, 243, 238)"] {
+  background-color: var(--bg-surface-elevated) !important;
+  background: var(--bg-surface-elevated) !important;
+}
+
+[data-theme="dark"] main *:not(.lp-hero):not(.lp-hero *):not(.hm-studio-band):not(.hm-studio-band *):not(#printable-invoice):not(#printable-invoice *):not(.btn):not(.lp-product-wishlist-btn):not(.lp-product-wishlist-btn *):not([data-blouse-preview-pill="true"])[style*="color: rgb(17, 17, 17)"],
+[data-theme="dark"] main *:not(.lp-hero):not(.lp-hero *):not(.hm-studio-band):not(.hm-studio-band *):not(#printable-invoice):not(#printable-invoice *):not(.btn):not([data-blouse-preview-pill="true"])[style*="color: rgb(26, 26, 26)"],
+[data-theme="dark"] main *:not(.lp-hero):not(.lp-hero *):not(.hm-studio-band):not(.hm-studio-band *):not(#printable-invoice):not(#printable-invoice *):not(.btn):not([data-blouse-preview-pill="true"])[style*="color: rgb(17, 24, 39)"],
+[data-theme="dark"] main *:not(.lp-hero):not(.lp-hero *):not(.hm-studio-band):not(.hm-studio-band *):not(#printable-invoice):not(#printable-invoice *):not(.btn):not([data-blouse-preview-pill="true"])[style*="color: rgb(31, 41, 55)"],
+[data-theme="dark"] main *:not(.lp-hero):not(.lp-hero *):not(.hm-studio-band):not(.hm-studio-band *):not(#printable-invoice):not(#printable-invoice *):not(.btn):not([data-blouse-preview-pill="true"])[style*="color: rgb(51, 51, 51)"],
+[data-theme="dark"] main *:not(.lp-hero):not(.lp-hero *):not(.hm-studio-band):not(.hm-studio-band *):not(#printable-invoice):not(#printable-invoice *):not(.btn):not([data-blouse-preview-pill="true"])[style*="color: rgb(55, 65, 81)"] {
+  color: var(--text-main) !important;
+}
+
+[data-theme="dark"] main *:not(.lp-hero):not(.lp-hero *):not(.hm-studio-band):not(.hm-studio-band *):not(#printable-invoice):not(#printable-invoice *)[style*="color: rgb(102, 102, 102)"],
+[data-theme="dark"] main *:not(.lp-hero):not(.lp-hero *):not(.hm-studio-band):not(.hm-studio-band *):not(#printable-invoice):not(#printable-invoice *)[style*="color: rgb(85, 85, 85)"],
+[data-theme="dark"] main *:not(.lp-hero):not(.lp-hero *):not(.hm-studio-band):not(.hm-studio-band *):not(#printable-invoice):not(#printable-invoice *)[style*="color: rgb(75, 85, 99)"],
+[data-theme="dark"] main *:not(.lp-hero):not(.lp-hero *):not(.hm-studio-band):not(.hm-studio-band *):not(#printable-invoice):not(#printable-invoice *)[style*="color: rgb(107, 114, 128)"],
+[data-theme="dark"] main *:not(.lp-hero):not(.lp-hero *):not(.hm-studio-band):not(.hm-studio-band *):not(#printable-invoice):not(#printable-invoice *)[style*="color: rgb(119, 119, 119)"],
+[data-theme="dark"] main *:not(.lp-hero):not(.lp-hero *):not(.hm-studio-band):not(.hm-studio-band *):not(#printable-invoice):not(#printable-invoice *)[style*="color: rgb(136, 136, 136)"] {
+  color: var(--text-muted) !important;
+}
+
+[data-theme="dark"] main *:not(.lp-hero):not(.hm-studio-band):not(#printable-invoice)[style*="border-color: rgb(234, 234, 234)"],
+[data-theme="dark"] main *:not(.lp-hero):not(.hm-studio-band):not(#printable-invoice)[style*="border-color: rgb(229, 229, 229)"],
+[data-theme="dark"] main *:not(.lp-hero):not(.hm-studio-band):not(#printable-invoice)[style*="border-color: rgb(229, 231, 235)"] {
+  border-color: var(--border-color) !important;
+}
+
+[data-theme="dark"] main *[style*="color: rgb(139, 107, 17)"] {
+  color: var(--gold-text) !important;
+}
+
+[data-theme="dark"] #printable-invoice {
+  background-color: #FFFFFF !important;
+  color: #111111 !important;
+}
+
+[data-theme="dark"] #printable-invoice * {
+  color: inherit;
 }

@@ -2,7 +2,8 @@ import { NavLink, Link, useNavigate } from 'react-router-dom';
 import { useContext, useState, useEffect } from 'react';
 import { AuthContext } from '../context/AuthContext';
 import { usePaymentGuard } from '../context/PaymentGuardContext';
-import { UserIcon, HeartIcon, SearchIcon, MapPinIcon, PhoneIcon, AlertCircleIcon } from './Icons';
+import { useTheme } from '../context/ThemeContext';
+import { UserIcon, HeartIcon, SearchIcon, MapPinIcon, PhoneIcon, AlertCircleIcon, SunIcon, MoonIcon } from './Icons';
 import './Navbar.css';
 
 const SEARCH_PLACEHOLDERS = [
@@ -16,6 +17,7 @@ const SEARCH_PLACEHOLDERS = [
 function Navbar() {
   const { user, logout } = useContext(AuthContext);
   const { confirmBeforeLeaving } = usePaymentGuard();
+  const { isDark, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [showWishlistAuthModal, setShowWishlistAuthModal] = useState(false);
@@ -160,6 +162,17 @@ function Navbar() {
               </>
             )}
             <span className="lp-util-divider" />
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="lp-util-item lp-theme-toggle"
+              aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+              title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            >
+              {isDark ? <SunIcon size={13} color="#D4AF37" /> : <MoonIcon size={13} />}
+              <span>{isDark ? 'Light' : 'Dark'}</span>
+            </button>
+            <span className="lp-util-divider" />
             <Link to="/wishlist" onClick={handleWishlistClick} className="lp-util-item" aria-label="Wishlist">
               <HeartIcon size={15} />
             </Link>
@@ -216,6 +229,15 @@ function Navbar() {
 
               {/* Mobile Drawer Footer */}
               <div className="mobile-drawer-footer">
+                <button
+                  type="button"
+                  onClick={toggleTheme}
+                  className="btn btn-outline"
+                  style={{width: '100%', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem'}}
+                >
+                  {isDark ? <SunIcon size={16} color="#D4AF37" /> : <MoonIcon size={16} />}
+                  <span>{isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}</span>
+                </button>
                 {user && (
                   <Link
                     to="/orders"
@@ -260,7 +282,7 @@ function Navbar() {
           {/* Right Utilities: Bottom-Border Search + Valet Pill + Crest Stamp */}
           <div className="nav-right-cluster">
             <form onSubmit={handleNavSearch} className="lp-search-form">
-              <SearchIcon size={15} color="#111111" />
+              <SearchIcon size={15} color="currentColor" />
               <input
                 id="nav-search-input"
                 name="q"
@@ -283,16 +305,27 @@ function Navbar() {
             </button>
           </div>
 
-          {/* Mobile Menu Toggle */}
-          <button
-            type="button"
-            className="mobile-menu-icon"
-            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            aria-label={isMobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            aria-expanded={isMobileMenuOpen}
-          >
-            {isMobileMenuOpen ? <span>✕</span> : <span>☰</span>}
-          </button>
+          {/* Mobile Controls (Theme Toggle + Menu Button) */}
+          <div className="mobile-header-actions">
+            <button
+              type="button"
+              className="mobile-theme-btn"
+              onClick={toggleTheme}
+              aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+              title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            >
+              {isDark ? <SunIcon size={18} color="#D4AF37" /> : <MoonIcon size={18} />}
+            </button>
+            <button
+              type="button"
+              className="mobile-menu-icon"
+              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+              aria-label={isMobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-expanded={isMobileMenuOpen}
+            >
+              {isMobileMenuOpen ? <span>✕</span> : <span>☰</span>}
+            </button>
+          </div>
         </div>
       </header>
       </div>
@@ -316,10 +349,11 @@ function Navbar() {
             style={{
               width: '440px',
               maxWidth: '100%',
-              backgroundColor: '#FFFFFF',
+              backgroundColor: 'var(--bg-surface)',
+              color: 'var(--text-main)',
               padding: '2rem',
-              border: '1px solid #EAEAEA',
-              boxShadow: '0 20px 40px rgba(0,0,0,0.2)',
+              border: '1px solid var(--border-color)',
+              boxShadow: '0 20px 40px rgba(0,0,0,0.3)',
               position: 'relative'
             }}
             onClick={e => e.stopPropagation()}
@@ -327,7 +361,7 @@ function Navbar() {
             <button
               type="button"
               onClick={() => setShowPincodeModal(false)}
-              style={{position: 'absolute', top: '14px', right: '16px', background: 'none', border: 'none', fontSize: '1.15rem', cursor: 'pointer', color: '#666'}}
+              style={{position: 'absolute', top: '14px', right: '16px', background: 'none', border: 'none', fontSize: '1.15rem', cursor: 'pointer', color: 'var(--text-muted)'}}
               aria-label="Close pincode modal"
             >
               ✕
@@ -335,10 +369,10 @@ function Navbar() {
             <div style={{fontSize: '0.7rem', letterSpacing: '0.16em', textTransform: 'uppercase', color: '#C59B27', fontWeight: 700, marginBottom: '0.35rem'}}>
               HOME FABRIC PICKUP
             </div>
-            <h3 style={{fontFamily: 'var(--font-serif)', fontSize: '1.6rem', marginBottom: '0.5rem'}}>
+            <h3 style={{fontFamily: 'var(--font-serif)', fontSize: '1.6rem', marginBottom: '0.5rem', color: 'var(--text-main)'}}>
               Check Pickup &amp; Delivery in Your Area
             </h3>
-            <p style={{fontSize: '0.88rem', color: '#666666', marginBottom: '1.25rem'}}>
+            <p style={{fontSize: '0.88rem', color: 'var(--text-muted)', marginBottom: '1.25rem'}}>
               Enter your 6-digit PIN code to check home cloth pickup and delivery time.
             </p>
             <form onSubmit={handleCheckNavPincode} style={{display: 'flex', gap: '0.5rem'}}>
@@ -403,7 +437,8 @@ function Navbar() {
               borderRadius: '16px',
               boxShadow: '0 20px 40px rgba(0,0,0,0.25)',
               position: 'relative',
-              backgroundColor: '#FFFFFF'
+              backgroundColor: 'var(--bg-surface)',
+              color: 'var(--text-main)'
             }}
             onClick={e => e.stopPropagation()}
           >
@@ -439,11 +474,11 @@ function Navbar() {
               ♡
             </div>
 
-            <h3 style={{fontFamily: 'var(--font-serif)', fontSize: '1.65rem', marginBottom: '0.65rem', color: '#1F2937'}}>
+            <h3 style={{fontFamily: 'var(--font-serif)', fontSize: '1.65rem', marginBottom: '0.65rem', color: 'var(--text-main)'}}>
               Sign In to View Wishlist
             </h3>
 
-            <p style={{color: '#4B5563', fontSize: '0.95rem', lineHeight: 1.6, marginBottom: '2rem'}}>
+            <p style={{color: 'var(--text-muted)', fontSize: '0.95rem', lineHeight: 1.6, marginBottom: '2rem'}}>
               You haven't logged in or registered yet! Please login or create a free account to access your saved blouse designs and personal wishlist.
             </p>
 
@@ -504,10 +539,11 @@ function Navbar() {
             style={{
               width: '410px',
               maxWidth: '100%',
-              backgroundColor: '#FFFFFF',
+              backgroundColor: 'var(--bg-surface)',
+              color: 'var(--text-main)',
               padding: '2rem',
-              border: '1px solid #E5E7EB',
-              boxShadow: '0 24px 48px rgba(0, 0, 0, 0.22)',
+              border: '1px solid var(--border-color)',
+              boxShadow: '0 24px 48px rgba(0, 0, 0, 0.28)',
               textAlign: 'center',
               position: 'relative'
             }}
@@ -534,7 +570,7 @@ function Navbar() {
               style={{
                 fontSize: '1.25rem',
                 fontWeight: 700,
-                color: '#111827',
+                color: 'var(--text-main)',
                 margin: '0 0 0.55rem 0'
               }}
             >
@@ -544,7 +580,7 @@ function Navbar() {
             <p
               style={{
                 fontSize: '0.92rem',
-                color: '#4B5563',
+                color: 'var(--text-muted)',
                 lineHeight: 1.5,
                 margin: '0 0 1.5rem 0'
               }}

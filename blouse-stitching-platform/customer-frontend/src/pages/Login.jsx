@@ -105,15 +105,15 @@ function Login() {
   );
 
   return (
-    <div style={{backgroundColor: '#FAF9F6', minHeight: '78vh', padding: '3.5rem 1rem', display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
+    <div style={{backgroundColor: 'var(--bg-color)', minHeight: '78vh', padding: '3.5rem 1rem', display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
       <div
         style={{
           width: '100%',
           maxWidth: '440px',
-          backgroundColor: '#FFFFFF',
-          border: '1px solid #EAEAEA',
+          backgroundColor: 'var(--bg-surface)',
+          border: '1px solid var(--border-color)',
           padding: '2.75rem 2.25rem',
-          boxShadow: '0 8px 30px rgba(17, 17, 17, 0.04)'
+          boxShadow: 'var(--shadow-sm)'
         }}
       >
         <div style={{textAlign: 'center', marginBottom: '2rem'}}>
@@ -125,7 +125,7 @@ function Login() {
           <div style={{fontSize: '0.66rem', letterSpacing: '0.2em', textTransform: 'uppercase', color: '#C59B27', fontWeight: 700, marginBottom: '0.3rem'}}>
             AMMAJI FASHIONS
           </div>
-          <h2 style={{fontFamily: 'var(--font-serif)', fontSize: '2rem', fontWeight: 600, color: '#111111', margin: 0}}>
+          <h2 style={{fontFamily: 'var(--font-serif)', fontSize: '2rem', fontWeight: 600, color: 'var(--text-main)', margin: 0}}>
             Sign In
           </h2>
           <p style={{fontSize: '0.86rem', color: '#666666', margin: '0.35rem 0 0 0'}}>
