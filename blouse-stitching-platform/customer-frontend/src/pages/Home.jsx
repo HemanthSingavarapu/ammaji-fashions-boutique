@@ -13,9 +13,7 @@ import {
   ShieldCheckIcon,
   ClockIcon,
   SparklesIcon,
-  StarIcon,
   RulerIcon,
-  MapPinIcon,
   PackageIcon
 } from '../components/Icons';
 
@@ -35,27 +33,6 @@ const STUDIO_HIGHLIGHTS = [
   {
     title: 'Your Fit, Your Way',
     desc: 'Save body measurements once or choose home pickup for an existing fitting blouse.'
-  }
-];
-
-const CUSTOMER_STORIES = [
-  {
-    name: 'Lakshmi Prasanna',
-    area: 'MVP Colony, Visakhapatnam',
-    tag: 'Bridal Maggam Work',
-    quote: 'Gave my muhurtham silk saree cloth and old fitting blouse at doorstep pickup. Got the blouse back in 5 days with zero neck slipping and neat finishing.'
-  },
-  {
-    name: 'Sravani Reddy',
-    area: 'Seethammadhara, Visakhapatnam',
-    tag: 'Custom Studio Neckline',
-    quote: 'Loved picking the elbow sleeve and temple back cut in Custom Studio before ordering. The 2-inch inner margin makes future alterations effortless.'
-  },
-  {
-    name: 'Divya Bharathi',
-    area: 'Madhurawada, Visakhapatnam',
-    tag: 'Pattu Saree Blouses',
-    quote: 'Stitched three wedding guest blouses in one week. Every tailoring stage updated on the Track Order page so I never had to keep calling.'
   }
 ];
 
@@ -570,46 +547,9 @@ _Sent via Ammaji Fashions Customer Portal_`;
         </div>
       </section>
 
-      {/* 7. VISAKHAPATNAM CUSTOMER STORIES & QUICK ORDER TRACKER */}
-      <section style={{padding: '4rem 0', backgroundColor: '#FFFFFF', borderBottom: '1px solid #EAEAEA'}}>
+      {/* 7. QUICK ORDER TRACKER */}
+      <section style={{padding: '3rem 0', backgroundColor: '#FFFFFF', borderBottom: '1px solid #EAEAEA'}}>
         <div className="container">
-          <div style={{textAlign: 'center', marginBottom: '2rem'}}>
-            <div style={{fontSize: '0.74rem', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#8B6B11', marginBottom: '0.35rem'}}>
-              Trusted Local Craftsmanship
-            </div>
-            <h2 style={{fontSize: '1.65rem', fontWeight: 600, color: '#111111', margin: 0}}>
-              Stitched for Visakhapatnam Brides &amp; Families
-            </h2>
-          </div>
-
-          <div className="hm-reviews-grid" style={{marginBottom: '2.5rem'}}>
-            {CUSTOMER_STORIES.map((story) => (
-              <div key={story.name} className="hm-review-card">
-                <div>
-                  <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem'}}>
-                    <div style={{display: 'flex', gap: '2px'}}>
-                      {[0, 1, 2, 3, 4].map(starIdx => (
-                        <StarIcon key={starIdx} size={14} fill="#D4AF37" color="#D4AF37" />
-                      ))}
-                    </div>
-                    <span style={{fontSize: '0.72rem', fontWeight: 600, color: '#8B6B11', backgroundColor: '#FAF5E8', padding: '0.2rem 0.55rem'}}>
-                      {story.tag}
-                    </span>
-                  </div>
-                  <p style={{fontSize: '0.88rem', color: '#333333', lineHeight: 1.65, margin: 0}}>
-                    “{story.quote}”
-                  </p>
-                </div>
-                <div style={{borderTop: '1px solid #F0F0F0', paddingTop: '0.75rem'}}>
-                  <div style={{fontSize: '0.86rem', fontWeight: 700, color: '#111111'}}>{story.name}</div>
-                  <div style={{fontSize: '0.76rem', color: '#666666', display: 'flex', alignItems: 'center', gap: '0.3rem', marginTop: '0.15rem'}}>
-                    <MapPinIcon size={12} color="#8B6B11" /> {story.area}
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-
           <div className="hm-track-bar">
             <div style={{flex: '1 1 260px'}}>
               <div style={{display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.96rem', fontWeight: 700, color: '#111111', marginBottom: '0.25rem'}}>
