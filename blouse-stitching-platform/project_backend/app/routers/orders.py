@@ -105,6 +105,29 @@ def create_order(
         )
         db.add(measurement)
 
+        # Also sync provided custom measurements back to the customer's saved profile measurements
+        if m_type == "CUSTOM":
+            user_meas = db.query(models.UserMeasurement).filter(
+                models.UserMeasurement.userId == current_user.id
+            ).first()
+            if not user_meas:
+                user_meas = models.UserMeasurement(userId=current_user.id)
+                db.add(user_meas)
+            for field in (
+                "bust",
+                "waist",
+                "shoulder",
+                "blouseLength",
+                "sleeveLength",
+                "armhole",
+                "frontNeck",
+                "backNeck",
+                "otherMeasurements",
+            ):
+                val = getattr(request.measurement, field, None)
+                if val is not None:
+                    setattr(user_meas, field, val)
+
     # Add initial history
     history = models.OrderStatusHistory(
         orderId=new_order.id,
