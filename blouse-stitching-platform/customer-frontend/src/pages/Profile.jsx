@@ -65,9 +65,10 @@ function Profile() {
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileSavedMsg, setProfileSavedMsg] = useState('');
   const [profileError, setProfileError] = useState('');
-  const [showMeasurements, setShowMeasurements] = useState(true);
+  const [showMeasurements, setShowMeasurements] = useState(false);
   const [addresses, setAddresses] = useState(() => readSavedAddressesCache(user?.id));
-  const [showAddresses, setShowAddresses] = useState(true);
+  const [showAddresses, setShowAddresses] = useState(false);
+  const [showOrdersSection, setShowOrdersSection] = useState(false);
   const [addressFormMode, setAddressFormMode] = useState(null); // null | 'add' | addressObject
   const [addressSaving, setAddressSaving] = useState(false);
   const [confirmDeleteAddressId, setConfirmDeleteAddressId] = useState(null);
@@ -1034,39 +1035,70 @@ function Profile() {
         
         {/* Right Column: Order History */}
         <div style={{flex: '2 1 420px', width: '100%'}}>
-          <div className="card" style={{padding: '1.75rem 2rem', border: '1px solid var(--border-color)', backgroundColor: 'var(--bg-surface)'}}>
-            <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.85rem', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '0.75rem'}}>
-              <h3 style={{fontFamily: 'var(--font-serif)', margin: 0, fontSize: '1.35rem', color: 'var(--text-main)'}}>
-                My Stitching Orders
-              </h3>
-              <Link to="/orders" className="btn btn-outline" style={{padding: '0.45rem 0.95rem', fontSize: '0.8rem', textDecoration: 'none'}}>
-                Open Full Order History →
-              </Link>
-            </div>
-            
-            {orders.length === 0 ? (
-              <div style={{textAlign: 'center', padding: '3rem 1rem'}}>
-                <div style={{display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '64px', height: '64px', borderRadius: '50%', background: 'var(--cream-surface)', color: 'var(--gold-text)', border: '1px solid var(--cream-border)', marginBottom: '1rem'}}>
-                  <ShoppingBagIcon size={30} />
-                </div>
-                <h4 style={{fontFamily: 'var(--font-serif)', fontSize: '1.35rem', marginBottom: '0.45rem', color: 'var(--text-main)'}}>No orders placed yet</h4>
-                <p style={{color: 'var(--text-muted)', marginBottom: '1.5rem', fontSize: '0.92rem'}}>Choose a design from our collection or build a custom blouse in our studio.</p>
-                <div style={{display: 'flex', gap: '0.75rem', justifyContent: 'center', flexWrap: 'wrap'}}>
-                  <Link to="/catalogue" className="btn btn-primary" style={{textDecoration: 'none'}}>Browse Catalogue</Link>
-                  <Link to="/studio" className="btn btn-outline" style={{textDecoration: 'none'}}>Custom Studio</Link>
-                </div>
+          <div className="card" style={{padding: '1.25rem 1.75rem', border: '1px solid var(--border-color)', backgroundColor: 'var(--bg-surface)'}}>
+            <button
+              type="button"
+              onClick={() => setShowOrdersSection(prev => !prev)}
+              aria-expanded={showOrdersSection}
+              style={{
+                width: '100%',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: '0.75rem',
+                background: 'none',
+                border: 'none',
+                padding: '0.25rem 0',
+                cursor: 'pointer',
+                textAlign: 'left',
+                color: 'var(--text-main)'
+              }}
+            >
+              <div>
+                <h3 style={{fontFamily: 'var(--font-serif)', margin: 0, fontSize: '1.25rem', color: 'var(--text-main)'}}>
+                  My Stitching Orders ({orders.length})
+                </h3>
+                <span style={{fontSize: '0.78rem', color: 'var(--text-muted)'}}>
+                  {orders.length > 0 ? `${activeCount} active • Click to view details` : 'No orders placed yet'}
+                </span>
               </div>
-            ) : (
-              <div style={{display: 'flex', flexDirection: 'column', gap: '1rem'}}>
-                {orders.map(order => (
-                  <MinimalOrderCard
-                    key={order.id}
-                    order={order}
-                    compact
-                    onCancelClick={setConfirmCancelOrder}
-                    onError={setError}
-                  />
-                ))}
+              <ChevronIcon open={showOrdersSection} />
+            </button>
+
+            {showOrdersSection && (
+              <div style={{marginTop: '1.15rem', paddingTop: '1.15rem', borderTop: '1px solid var(--border-color)'}}>
+                <div style={{display: 'flex', justifyContent: 'flex-end', marginBottom: '1.15rem'}}>
+                  <Link to="/orders" className="btn btn-outline" style={{padding: '0.45rem 0.95rem', fontSize: '0.8rem', textDecoration: 'none'}}>
+                    Open Full Order History →
+                  </Link>
+                </div>
+
+                {orders.length === 0 ? (
+                  <div style={{textAlign: 'center', padding: '2.5rem 1rem'}}>
+                    <div style={{display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '64px', height: '64px', borderRadius: '50%', background: 'var(--cream-surface)', color: 'var(--gold-text)', border: '1px solid var(--cream-border)', marginBottom: '1rem'}}>
+                      <ShoppingBagIcon size={30} />
+                    </div>
+                    <h4 style={{fontFamily: 'var(--font-serif)', fontSize: '1.35rem', marginBottom: '0.45rem', color: 'var(--text-main)'}}>No orders placed yet</h4>
+                    <p style={{color: 'var(--text-muted)', marginBottom: '1.5rem', fontSize: '0.92rem'}}>Choose a design from our collection or build a custom blouse in our studio.</p>
+                    <div style={{display: 'flex', gap: '0.75rem', justifyContent: 'center', flexWrap: 'wrap'}}>
+                      <Link to="/catalogue" className="btn btn-primary" style={{textDecoration: 'none'}}>Browse Catalogue</Link>
+                      <Link to="/studio" className="btn btn-outline" style={{textDecoration: 'none'}}>Custom Studio</Link>
+                    </div>
+                  </div>
+                ) : (
+                  <div style={{display: 'flex', flexDirection: 'column', gap: '1rem'}}>
+                    {orders.map(order => (
+                      <MinimalOrderCard
+                        key={order.id}
+                        order={order}
+                        compact
+                        onCancelClick={setConfirmCancelOrder}
+                        onError={setError}
+                        onRefresh={fetchOrders}
+                      />
+                    ))}
+                  </div>
+                )}
               </div>
             )}
           </div>
