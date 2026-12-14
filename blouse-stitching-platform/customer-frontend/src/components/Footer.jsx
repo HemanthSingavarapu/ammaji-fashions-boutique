@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { WhatsAppIcon, PhoneIcon } from './Icons';
+import { WhatsAppIcon } from './Icons';
 
 function Footer() {
   return (
@@ -70,14 +70,6 @@ function Footer() {
                     style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
                   >
                     <WhatsAppIcon size={14} /> WhatsApp Us
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="tel:+918341085629"
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
-                  >
-                    <PhoneIcon size={14} /> +91 83410 85629
                   </a>
                 </li>
               </ul>
