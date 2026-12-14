@@ -143,6 +143,11 @@ def update_order_status(
             status_code=400,
             detail="Order was cancelled by the customer and its status cannot be modified."
         )
+    if order.orderStatus == "DELIVERED":
+        raise HTTPException(
+            status_code=400,
+            detail="Order has already been delivered and its status is locked."
+        )
 
     order.orderStatus = status
     db.commit()
@@ -182,6 +187,8 @@ def verify_payment(
         raise HTTPException(status_code=404, detail="Order not found")
     if order.orderStatus == "CANCELLED":
         raise HTTPException(status_code=400, detail="Cannot verify payment for a cancelled order")
+    if order.orderStatus == "DELIVERED":
+        raise HTTPException(status_code=400, detail="Cannot modify payment status for a delivered order")
 
     order.paymentStatus = "SUCCESS"
     order.orderStatus = "PAYMENT_CONFIRMED"
@@ -228,6 +235,8 @@ def reject_payment(
         raise HTTPException(status_code=404, detail="Order not found")
     if order.orderStatus == "CANCELLED":
         raise HTTPException(status_code=400, detail="Cannot reject payment for a cancelled order")
+    if order.orderStatus == "DELIVERED":
+        raise HTTPException(status_code=400, detail="Cannot modify payment status for a delivered order")
 
     order.paymentStatus = "REJECTED"
     if order.orderStatus == "PAYMENT_UNDER_REVIEW":

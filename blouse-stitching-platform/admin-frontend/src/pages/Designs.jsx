@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import api from '../services/api';
-import { compressImageToDataUrl, resolveBackendAssetUrl } from '../utils/imageUpload';
+import { readFileAsDataUrl, resolveBackendAssetUrl } from '../utils/imageUpload';
+import ImageCropModal from '../components/ImageCropModal';
 
 const SUGGESTED_DESIGN_KEYWORDS = [
   'Kanchi Silk Saree Blouses',
@@ -23,6 +24,7 @@ function Designs() {
   const [loading, setLoading] = useState(true);
   const [editingId, setEditingId] = useState(null);
   const [dragActive, setDragActive] = useState(false);
+  const [cropSource, setCropSource] = useState('');
   const fileInputRef = useRef(null);
 
   // Pixabay Stock Photo Search State
@@ -101,13 +103,13 @@ function Designs() {
 
   const handleUseStockPhoto = async (photo) => {
     setImportingId(photo.id);
-    let finalImageUrl = photo.url;
+    let fetchedDataUrl = '';
     try {
       const resp = await fetch(photo.url);
       if (resp.ok) {
         const blob = await resp.blob();
         const file = new File([blob], `pixabay-${photo.id}.jpg`, { type: blob.type || 'image/jpeg' });
-        finalImageUrl = await compressImageToDataUrl(file, 960, 0.86);
+        fetchedDataUrl = await readFileAsDataUrl(file);
       }
     } catch {
       // Fall back to direct URL if browser CORS blocks fetch
@@ -117,20 +119,32 @@ function Designs() {
 
     setFormData((prev) => ({
       ...prev,
-      imageUrl: finalImageUrl,
+      imageUrl: fetchedDataUrl ? prev.imageUrl : photo.url,
       name: prev.name || stockQuery,
       description: prev.description || (photo.alt ? `${photo.alt} (via Pixabay)` : `Inspired by ${stockQuery}`)
     }));
-    setStockNotice('Selected photo added to the Add New Design form on the left. Choose Category & Price, then click Add Design.');
+
+    if (fetchedDataUrl) {
+      setCropSource(fetchedDataUrl);
+      setStockNotice('Crop the selected part of the Pixabay photo or click "Use Full Image" to add it to the form.');
+    } else {
+      setStockNotice('Selected photo added to the Add New Design form on the left. Choose Category & Price, then click Add Design.');
+    }
   };
 
   const handleImageFile = async (file) => {
     try {
-      const dataUrl = await compressImageToDataUrl(file, 960, 0.86);
-      setFormData(prev => ({...prev, imageUrl: dataUrl}));
+      const rawDataUrl = await readFileAsDataUrl(file);
+      setCropSource(rawDataUrl);
+      if (fileInputRef.current) fileInputRef.current.value = '';
     } catch (err) {
       alert(err.message || "Please upload a valid image file.");
     }
+  };
+
+  const applyCroppedDesignImage = (finalDataUrl) => {
+    setFormData((prev) => ({ ...prev, imageUrl: finalDataUrl }));
+    setCropSource('');
   };
 
   const handleDrag = (e) => {
@@ -366,8 +380,19 @@ function Designs() {
                 
                 {formData.imageUrl ? (
                   <div>
-                    <img src={resolveBackendAssetUrl(formData.imageUrl)} alt="Preview" style={{maxHeight: '120px', borderRadius: '4px', marginBottom: '0.5rem'}} />
-                    <div style={{fontSize: '0.85rem', color: 'var(--primary)', fontWeight: 'bold'}}>Image Selected! Click to change.</div>
+                    <img src={resolveBackendAssetUrl(formData.imageUrl)} alt="Preview" style={{maxHeight: '140px', borderRadius: '4px', marginBottom: '0.5rem'}} />
+                    <div style={{fontSize: '0.85rem', color: 'var(--primary)', fontWeight: 'bold'}}>Image Selected! Click box to replace.</div>
+                    <button
+                      type="button"
+                      className="btn btn-outline"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setCropSource(resolveBackendAssetUrl(formData.imageUrl));
+                      }}
+                      style={{ marginTop: '0.5rem', padding: '0.35rem 0.8rem', fontSize: '0.78rem' }}
+                    >
+                      ✂️ Crop Selected Image
+                    </button>
                   </div>
                 ) : (
                   <div>
@@ -465,6 +490,16 @@ function Designs() {
           </div>
         </div>
       </div>
+      <ImageCropModal
+        isOpen={Boolean(cropSource)}
+        imageSrc={cropSource}
+        initialAspect="2:3"
+        maxWidth={960}
+        title="Crop Design Image"
+        onConfirm={applyCroppedDesignImage}
+        onUseFull={applyCroppedDesignImage}
+        onCancel={() => setCropSource('')}
+      />
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import api from '../services/api';
-import { compressImageToDataUrl, resolveBackendAssetUrl } from '../utils/imageUpload';
+import { readFileAsDataUrl, resolveBackendAssetUrl } from '../utils/imageUpload';
+import ImageCropModal from '../components/ImageCropModal';
 
 function Carousel() {
   const [slides, setSlides] = useState([]);
@@ -8,6 +9,7 @@ function Carousel() {
   const [saving, setSaving] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [dragActive, setDragActive] = useState(false);
+  const [cropSource, setCropSource] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [statusMsg, setStatusMsg] = useState('');
   const fileInputRef = useRef(null);
@@ -42,11 +44,17 @@ function Carousel() {
   const handleImageFile = async (file) => {
     setErrorMsg('');
     try {
-      const dataUrl = await compressImageToDataUrl(file, 1600, 0.86);
-      setFormData((prev) => ({ ...prev, imageUrl: dataUrl }));
+      const rawDataUrl = await readFileAsDataUrl(file);
+      setCropSource(rawDataUrl);
+      if (fileInputRef.current) fileInputRef.current.value = '';
     } catch (err) {
       setErrorMsg(err.message || 'Please upload a valid image file.');
     }
+  };
+
+  const applyCroppedBanner = (finalDataUrl) => {
+    setFormData((prev) => ({ ...prev, imageUrl: finalDataUrl }));
+    setCropSource('');
   };
 
   const handleDrag = (e) => {
@@ -206,6 +214,17 @@ function Carousel() {
                     <div style={{ fontSize: '0.85rem', color: 'var(--primary)', fontWeight: 600 }}>
                       Banner ready. Click or drop a new image to replace.
                     </div>
+                    <button
+                      type="button"
+                      className="btn btn-outline"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setCropSource(resolveBackendAssetUrl(formData.imageUrl));
+                      }}
+                      style={{ marginTop: '0.5rem', padding: '0.35rem 0.8rem', fontSize: '0.78rem' }}
+                    >
+                      ✂️ Crop Banner Image
+                    </button>
                   </div>
                 ) : (
                   <div>
@@ -434,6 +453,16 @@ function Carousel() {
           </div>
         </div>
       </div>
+      <ImageCropModal
+        isOpen={Boolean(cropSource)}
+        imageSrc={cropSource}
+        initialAspect="16:9"
+        maxWidth={1600}
+        title="Crop Carousel Banner"
+        onConfirm={applyCroppedBanner}
+        onUseFull={applyCroppedBanner}
+        onCancel={() => setCropSource('')}
+      />
     </div>
   );
 }

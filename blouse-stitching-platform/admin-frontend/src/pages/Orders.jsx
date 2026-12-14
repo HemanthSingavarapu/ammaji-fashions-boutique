@@ -13,6 +13,16 @@ const NEW_STATUSES = ['ORDER_PLACED', 'PAYMENT_UNDER_REVIEW', 'PAYMENT_CONFIRMED
 const STITCHING_STATUSES = ['MATERIAL_RECEIVED', 'DESIGNING_IN_PROGRESS', 'STITCHING_IN_PROGRESS', 'QUALITY_CHECK'];
 const READY_STATUSES = ['READY_FOR_DELIVERY', 'SHIPPED'];
 
+const getLockedStatusReason = (status) => {
+  if (status === 'CANCELLED') {
+    return 'Order was cancelled by the customer and its status cannot be modified.';
+  }
+  if (status === 'DELIVERED') {
+    return 'Order has already been delivered and its status is locked.';
+  }
+  return null;
+};
+
 function Orders() {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -67,8 +77,9 @@ function Orders() {
 
   const handleQuickStatusChange = async (order, nextStatusVal, customComment) => {
     if (!order || nextStatusVal === order.orderStatus) return;
-    if (order.orderStatus === 'CANCELLED') {
-      alert('Order was cancelled by the customer and its status cannot be modified.');
+    const lockedReason = getLockedStatusReason(order.orderStatus);
+    if (lockedReason) {
+      alert(lockedReason);
       return;
     }
     setUpdatingId(order.id);
@@ -100,8 +111,9 @@ function Orders() {
 
   const submitUpdate = () => {
     if(!selectedOrder) return;
-    if (selectedOrder.orderStatus === 'CANCELLED') {
-      alert('Order was cancelled by the customer and its status cannot be modified.');
+    const lockedReason = getLockedStatusReason(selectedOrder.orderStatus);
+    if (lockedReason) {
+      alert(lockedReason);
       return;
     }
     const stageObj = ORDER_STAGES.find(s => s.value === newStatus);
@@ -412,7 +424,7 @@ function Orders() {
 
                       <td>
                         <div style={{display: 'flex', flexDirection: 'column', gap: '0.4rem', alignItems: 'flex-start'}}>
-                          {order.orderStatus === 'CANCELLED' ? (
+                          {getLockedStatusReason(order.orderStatus) ? (
                             <>
                               <span
                                 style={{
@@ -426,10 +438,12 @@ function Orders() {
                                   display: 'inline-block'
                                 }}
                               >
-                                Cancelled (Locked)
+                                {order.orderStatus === 'CANCELLED' ? 'Cancelled (Locked)' : 'Delivered (Locked)'}
                               </span>
-                              <span style={{fontSize: '0.72rem', color: '#991B1B'}}>
-                                Cancelled by customer — cannot modify
+                              <span style={{fontSize: '0.72rem', color: st.color}}>
+                                {order.orderStatus === 'CANCELLED'
+                                  ? 'Cancelled by customer — cannot modify'
+                                  : 'Order delivered — status locked'}
                               </span>
                             </>
                           ) : (
@@ -482,7 +496,7 @@ function Orders() {
 
                       <td style={{textAlign: 'right'}}>
                         <div style={{display: 'inline-flex', gap: '0.35rem', flexWrap: 'wrap', justifyContent: 'flex-end'}}>
-                          {order.orderStatus !== 'CANCELLED' && order.paymentStatus === 'UNDER_REVIEW' && (
+                          {!getLockedStatusReason(order.orderStatus) && order.paymentStatus === 'UNDER_REVIEW' && (
                             <>
                               <button 
                                 className="btn btn-primary" 
@@ -507,7 +521,7 @@ function Orders() {
                           >
                             Details
                           </button>
-                          {order.orderStatus !== 'CANCELLED' && (
+                          {!getLockedStatusReason(order.orderStatus) && (
                             <button 
                               className="btn btn-primary" 
                               onClick={() => handleUpdateClick(order)}
@@ -537,9 +551,18 @@ function Orders() {
             </div>
 
             <div style={{marginTop: '1.15rem', marginBottom: '1rem'}}>
-              {selectedOrder?.orderStatus === 'CANCELLED' && (
-                <div style={{background: '#FEE2E2', border: '1px solid #FECACA', color: '#991B1B', padding: '0.65rem 0.85rem', borderRadius: '6px', fontSize: '0.84rem', fontWeight: 600, marginBottom: '0.85rem'}}>
-                  This order was cancelled by the customer and its status cannot be changed.
+              {getLockedStatusReason(selectedOrder?.orderStatus) && (
+                <div style={{
+                  background: selectedOrder?.orderStatus === 'DELIVERED' ? '#DCFCE7' : '#FEE2E2',
+                  border: `1px solid ${selectedOrder?.orderStatus === 'DELIVERED' ? '#BBF7D0' : '#FECACA'}`,
+                  color: selectedOrder?.orderStatus === 'DELIVERED' ? '#166534' : '#991B1B',
+                  padding: '0.65rem 0.85rem',
+                  borderRadius: '6px',
+                  fontSize: '0.84rem',
+                  fontWeight: 600,
+                  marginBottom: '0.85rem'
+                }}>
+                  {getLockedStatusReason(selectedOrder?.orderStatus)}
                 </div>
               )}
               <label htmlFor="admin-order-stage" style={{display: 'block', marginBottom: '0.45rem', fontWeight: 600, fontSize: '0.88rem'}}>Order Stage</label>
@@ -547,7 +570,7 @@ function Orders() {
                 id="admin-order-stage"
                 name="orderStatus"
                 value={newStatus} 
-                disabled={selectedOrder?.orderStatus === 'CANCELLED'}
+                disabled={Boolean(getLockedStatusReason(selectedOrder?.orderStatus))}
                 onChange={e=>setNewStatus(e.target.value)} 
                 style={{width: '100%', padding: '0.65rem', border: '1px solid var(--border)', borderRadius: '6px', fontSize: '0.92rem'}}
               >
@@ -606,7 +629,7 @@ function Orders() {
               ) : <div />}
               <div style={{display: 'flex', gap: '0.6rem'}}>
                 <button className="btn btn-outline" onClick={() => setShowModal(false)}>Close</button>
-                {selectedOrder?.orderStatus !== 'CANCELLED' && (
+                {!getLockedStatusReason(selectedOrder?.orderStatus) && (
                   <button className="btn btn-primary" onClick={submitUpdate}>Save Update</button>
                 )}
               </div>
@@ -643,7 +666,7 @@ function Orders() {
                 )}
               </div>
 
-              {detailOrder.paymentStatus === 'UNDER_REVIEW' && (
+              {!getLockedStatusReason(detailOrder.orderStatus) && detailOrder.paymentStatus === 'UNDER_REVIEW' && (
                 <div style={{gridColumn: '1 / -1', background: '#FEFCE8', border: '1px solid #FEF08A', borderRadius: '6px', padding: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem'}}>
                   <div>
                     <div style={{fontWeight: 700, color: '#854D0E', fontSize: '0.95rem'}}>
@@ -761,16 +784,18 @@ function Orders() {
               >
                 Invoice (PDF)
               </a>
-              <button
-                type="button"
-                className="btn btn-outline"
-                onClick={() => {
-                  setShowDetailModal(false);
-                  handleUpdateClick(detailOrder);
-                }}
-              >
-                Update Stage / Note
-              </button>
+              {!getLockedStatusReason(detailOrder.orderStatus) && (
+                <button
+                  type="button"
+                  className="btn btn-outline"
+                  onClick={() => {
+                    setShowDetailModal(false);
+                    handleUpdateClick(detailOrder);
+                  }}
+                >
+                  Update Stage / Note
+                </button>
+              )}
               <button className="btn btn-primary" onClick={() => setShowDetailModal(false)}>Close</button>
             </div>
           </div>
