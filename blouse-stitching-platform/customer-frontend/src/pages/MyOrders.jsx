@@ -334,7 +334,7 @@ function MyOrders() {
             padding: '1rem'
           }}
         >
-          <div className="card" style={{ maxWidth: '460px', width: '100%', padding: '2rem', backgroundColor: '#FFFFFF' }}>
+          <div className="card" style={{ maxWidth: '460px', width: '100%', padding: '2rem', backgroundColor: 'var(--bg-surface)', color: 'var(--text-main)' }}>
             <h3 style={{ margin: '0 0 0.75rem 0', fontFamily: 'var(--font-serif)', fontSize: '1.5rem' }}>
               Cancel Order #{confirmCancelOrder.orderNumber}?
             </h3>
@@ -381,7 +381,7 @@ function MyOrders() {
             padding: '1rem'
           }}
         >
-          <div className="card" style={{ maxWidth: '460px', width: '100%', padding: '2rem', backgroundColor: '#FFFFFF' }}>
+          <div className="card" style={{ maxWidth: '460px', width: '100%', padding: '2rem', backgroundColor: 'var(--bg-surface)', color: 'var(--text-main)' }}>
             <h3 style={{ margin: '0 0 0.75rem 0', fontFamily: 'var(--font-serif)', fontSize: '1.5rem' }}>
               Order Cancelled
             </h3>

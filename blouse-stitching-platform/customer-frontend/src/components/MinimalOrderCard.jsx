@@ -251,10 +251,10 @@ function MinimalOrderCard({ order, onCancelClick, onError, onRefresh, compact = 
           style={{
             marginTop: '0.75rem',
             padding: '0.75rem 0.85rem',
-            backgroundColor: order.paymentStatus === 'REJECTED' ? '#FEF2F2' : '#F9FAFB',
-            border: `1px solid ${order.paymentStatus === 'REJECTED' ? '#FECACA' : '#E5E7EB'}`,
+            backgroundColor: order.paymentStatus === 'REJECTED' ? '#FEF2F2' : 'var(--bg-surface-elevated)',
+            border: `1px solid ${order.paymentStatus === 'REJECTED' ? '#FECACA' : 'var(--border-color)'}`,
             fontSize: '0.78rem',
-            color: order.paymentStatus === 'REJECTED' ? '#991B1B' : '#374151'
+            color: order.paymentStatus === 'REJECTED' ? '#991B1B' : 'var(--text-main)'
           }}
         >
           <div style={{ fontWeight: 600, marginBottom: '0.4rem' }}>

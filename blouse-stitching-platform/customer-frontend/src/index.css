@@ -1754,15 +1754,6 @@ body,
   color: var(--gold-text) !important;
 }
 
-[data-theme="dark"] #printable-invoice {
-  background-color: #FFFFFF !important;
-  color: #111111 !important;
-}
-
-[data-theme="dark"] #printable-invoice * {
-  color: inherit;
-}
-
 /* =========================================================================
    PAGE LOADER, SERVER WAKE BANNER & TOAST NOTIFICATIONS
    ========================================================================= */

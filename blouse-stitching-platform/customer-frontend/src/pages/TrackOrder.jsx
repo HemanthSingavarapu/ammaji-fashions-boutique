@@ -282,16 +282,16 @@ function TrackOrder() {
               <div style={{
                 marginBottom: '2rem',
                 padding: '1rem 1.25rem',
-                backgroundColor: '#F9FAFB',
-                border: '1px solid #E5E7EB',
+                backgroundColor: 'var(--bg-surface-elevated)',
+                border: '1px solid var(--border-color)',
                 borderRadius: '8px'
               }}>
                 <div style={{display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem'}}>
-                  <AlertCircleIcon size={16} color="#6B7280" />
-                  <strong style={{color: '#4B5563', fontSize: '0.9rem'}}>Payment Cancelled</strong>
+                  <AlertCircleIcon size={16} color="var(--text-muted)" />
+                  <strong style={{color: 'var(--text-main)', fontSize: '0.9rem'}}>Payment Cancelled</strong>
                 </div>
-                <p style={{color: '#6B7280', fontSize: '0.85rem', margin: 0, display: 'flex', alignItems: 'center', gap: '0.35rem'}}>
-                  <InfoIcon size={14} color="#6B7280" /> <span><strong>Note:</strong> Payment was not completed. If any amount was deducted, it will return in 3 days.</span>
+                <p style={{color: 'var(--text-muted)', fontSize: '0.85rem', margin: 0, display: 'flex', alignItems: 'center', gap: '0.35rem'}}>
+                  <InfoIcon size={14} color="var(--text-muted)" /> <span><strong>Note:</strong> Payment was not completed. If any amount was deducted, it will return in 3 days.</span>
                 </p>
               </div>
             )
@@ -519,17 +519,17 @@ function TrackOrder() {
                 aria-expanded={showStatusHistory}
                 style={{
                   width: '100%',
-                  background: '#FAF9F6',
-                  border: '1px solid #E5E5E5',
+                  background: 'var(--bg-surface-elevated)',
+                  border: '1px solid var(--border-color)',
                   padding: '0.85rem 1.1rem',
                   display: 'flex',
                   justifyContent: 'space-between',
                   alignItems: 'center',
                   cursor: 'pointer',
-                  color: '#111111'
+                  color: 'var(--text-main)'
                 }}
               >
-                <span style={{fontSize: '0.84rem', letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 600, color: '#333333'}}>
+                <span style={{fontSize: '0.84rem', letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 600, color: 'var(--text-main)'}}>
                   Status Updates History (IST) ({trackingData.statusHistory.length})
                 </span>
                 <svg
@@ -537,7 +537,7 @@ function TrackOrder() {
                   height="18"
                   viewBox="0 0 24 24"
                   fill="none"
-                  stroke="#111111"
+                  stroke="currentColor"
                   strokeWidth="2"
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -563,16 +563,16 @@ function TrackOrder() {
                         flexWrap: 'wrap',
                         gap: '0.5rem',
                         padding: '0.7rem 0.9rem',
-                        backgroundColor: '#FFFFFF',
-                        border: '1px solid #EAEAEA',
+                        backgroundColor: 'var(--bg-surface)',
+                        border: '1px solid var(--border-color)',
                         fontSize: '0.85rem'
                       }}
                     >
                       <div>
-                        <strong style={{color: '#111111'}}>{getStatusDisplay(h.status)}</strong>
-                        {h.comment && <span style={{color: '#555555', marginLeft: '0.5rem'}}>— {h.comment}</span>}
+                        <strong style={{color: 'var(--text-main)'}}>{getStatusDisplay(h.status)}</strong>
+                        {h.comment && <span style={{color: 'var(--text-muted)', marginLeft: '0.5rem'}}>— {h.comment}</span>}
                       </div>
-                      <span style={{color: '#666666', fontSize: '0.8rem', whiteSpace: 'nowrap'}}>
+                      <span style={{color: 'var(--text-muted)', fontSize: '0.8rem', whiteSpace: 'nowrap'}}>
                         {formatDate(h.createdAt)}
                       </span>
                     </div>

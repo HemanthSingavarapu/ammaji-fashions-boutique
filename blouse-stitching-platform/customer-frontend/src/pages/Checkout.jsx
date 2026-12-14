@@ -546,7 +546,7 @@ function Checkout() {
                   borderRadius: '10px',
                   padding: '1.25rem',
                   cursor: 'pointer',
-                  background: measurementType === 'CUSTOM' ? '#FDF4F6' : '#fff',
+                  background: measurementType === 'CUSTOM' ? 'var(--cream-surface)' : 'var(--bg-surface)',
                   transition: 'all 0.2s',
                   display: 'flex',
                   alignItems: 'flex-start',
@@ -581,7 +581,7 @@ function Checkout() {
                   borderRadius: '10px',
                   padding: '1.25rem',
                   cursor: 'pointer',
-                  background: measurementType === 'SAMPLE_BLOUSE' ? '#FFFBEB' : '#fff',
+                  background: measurementType === 'SAMPLE_BLOUSE' ? 'var(--cream-surface)' : 'var(--bg-surface)',
                   transition: 'all 0.2s',
                   display: 'flex',
                   alignItems: 'flex-start',
@@ -599,7 +599,7 @@ function Checkout() {
                 />
                 <div>
                   <div style={{display: 'flex', alignItems: 'center', gap: '0.5rem'}}>
-                    <strong style={{fontSize: '1rem', color: measurementType === 'SAMPLE_BLOUSE' ? '#B45309' : 'var(--text-main)'}}>
+                    <strong style={{fontSize: '1rem', color: measurementType === 'SAMPLE_BLOUSE' ? 'var(--gold-text)' : 'var(--text-main)'}}>
                       2. Send Sample Blouse for Fit
                     </strong>
                     <span style={{fontSize: '0.7rem', background: '#F59E0B', color: '#fff', padding: '1px 6px', borderRadius: '4px', fontWeight: 700}}>
@@ -868,18 +868,18 @@ function Checkout() {
         {step === 2 && (
           <div style={{maxWidth: '920px', margin: '0 auto'}}>
             {/* Minimal Top Navigation Bar */}
-            <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.75rem', paddingBottom: '1rem', borderBottom: '1px solid #EAEAEA', flexWrap: 'wrap', gap: '0.75rem'}}>
+            <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.75rem', paddingBottom: '1rem', borderBottom: '1px solid var(--border-color)', flexWrap: 'wrap', gap: '0.75rem'}}>
               <button
                 type="button"
                 onClick={() => setStep(1)}
-                style={{background: 'none', border: 'none', color: '#111111', fontSize: '0.82rem', fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', cursor: 'pointer', padding: 0}}
+                style={{background: 'none', border: 'none', color: 'var(--primary-color)', fontSize: '0.82rem', fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', cursor: 'pointer', padding: 0}}
               >
                 ← Back to Details
               </button>
-              <h3 style={{fontFamily: 'var(--font-serif)', fontSize: '1.75rem', margin: 0, fontWeight: 600, color: '#111111'}}>
+              <h3 style={{fontFamily: 'var(--font-serif)', fontSize: '1.75rem', margin: 0, fontWeight: 600, color: 'var(--text-main)'}}>
                 Complete Payment
               </h3>
-              <div style={{fontSize: '0.82rem', fontWeight: 600, color: '#666666', display: 'flex', alignItems: 'center', gap: '0.35rem'}}>
+              <div style={{fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '0.35rem'}}>
                 <ClockIcon size={14} color="#C59B27" />
                 <span>{Math.floor(timeLeft / 60)}:{(timeLeft % 60).toString().padStart(2, '0')}</span>
               </div>
@@ -897,15 +897,15 @@ function Checkout() {
                       padding: '0.9rem 1rem',
                       textAlign: 'left',
                       cursor: 'pointer',
-                      border: paymentType === 'ADVANCE_20' ? '1.5px solid #111111' : '1px solid #E5E5E5',
-                      backgroundColor: paymentType === 'ADVANCE_20' ? '#FAF8F3' : '#FFFFFF',
+                      border: paymentType === 'ADVANCE_20' ? '1.5px solid var(--primary-color)' : '1px solid var(--border-color)',
+                      backgroundColor: paymentType === 'ADVANCE_20' ? 'var(--cream-surface)' : 'var(--bg-surface)',
                       transition: 'all 0.15s ease'
                     }}
                   >
-                    <div style={{fontSize: '0.7rem', letterSpacing: '0.12em', textTransform: 'uppercase', fontWeight: 700, color: '#C59B27'}}>
+                    <div style={{fontSize: '0.7rem', letterSpacing: '0.12em', textTransform: 'uppercase', fontWeight: 700, color: 'var(--gold-text)'}}>
                       20% Advance
                     </div>
-                    <div style={{fontFamily: 'var(--font-serif)', fontSize: '1.45rem', fontWeight: 700, color: '#111111', marginTop: '0.15rem'}}>
+                    <div style={{fontFamily: 'var(--font-serif)', fontSize: '1.45rem', fontWeight: 700, color: 'var(--text-main)', marginTop: '0.15rem'}}>
                       ₹{advance20Amount}
                     </div>
                   </button>
@@ -917,22 +917,22 @@ function Checkout() {
                       padding: '0.9rem 1rem',
                       textAlign: 'left',
                       cursor: 'pointer',
-                      border: paymentType === 'FULL' ? '1.5px solid #111111' : '1px solid #E5E5E5',
-                      backgroundColor: paymentType === 'FULL' ? '#FAF8F3' : '#FFFFFF',
+                      border: paymentType === 'FULL' ? '1.5px solid var(--primary-color)' : '1px solid var(--border-color)',
+                      backgroundColor: paymentType === 'FULL' ? 'var(--cream-surface)' : 'var(--bg-surface)',
                       transition: 'all 0.15s ease'
                     }}
                   >
-                    <div style={{fontSize: '0.7rem', letterSpacing: '0.12em', textTransform: 'uppercase', fontWeight: 700, color: '#666666'}}>
+                    <div style={{fontSize: '0.7rem', letterSpacing: '0.12em', textTransform: 'uppercase', fontWeight: 700, color: 'var(--text-muted)'}}>
                       Full Payment
                     </div>
-                    <div style={{fontFamily: 'var(--font-serif)', fontSize: '1.45rem', fontWeight: 700, color: '#111111', marginTop: '0.15rem'}}>
+                    <div style={{fontFamily: 'var(--font-serif)', fontSize: '1.45rem', fontWeight: 700, color: 'var(--text-main)', marginTop: '0.15rem'}}>
                       ₹{finalPayableAmount}
                     </div>
                   </button>
                 </div>
 
                 {/* Method Tab Strip */}
-                <div style={{display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', borderBottom: '1px solid #E5E5E5', marginBottom: '1.25rem'}}>
+                <div style={{display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', borderBottom: '1px solid var(--border-color)', marginBottom: '1.25rem'}}>
                   {[
                     { id: 'UPI', label: 'UPI', icon: <QrCodeIcon size={15} /> },
                     { id: 'Card', label: 'Card', icon: <CreditCardIcon size={15} /> },
@@ -947,9 +947,9 @@ function Checkout() {
                         style={{
                           padding: '0.8rem 0.5rem',
                           border: 'none',
-                          borderBottom: active ? '2px solid #111111' : '2px solid transparent',
+                          borderBottom: active ? '2px solid var(--primary-color)' : '2px solid transparent',
                           background: 'transparent',
-                          color: active ? '#111111' : '#777777',
+                          color: active ? 'var(--primary-color)' : 'var(--text-muted)',
                           fontWeight: active ? 700 : 500,
                           fontSize: '0.84rem',
                           display: 'inline-flex',
@@ -967,8 +967,8 @@ function Checkout() {
                 </div>
 
                 {/* Dummy Payment Body */}
-                <div style={{backgroundColor: '#FFFFFF', border: '1px solid #E5E5E5', padding: '1.5rem'}}>
-                  <div style={{background: '#F9FAFB', border: '1px solid #E5E7EB', padding: '0.75rem 1rem', fontSize: '0.82rem', color: '#4B5563', marginBottom: '1.15rem'}}>
+                <div style={{backgroundColor: 'var(--bg-surface)', border: '1px solid var(--border-color)', padding: '1.5rem'}}>
+                  <div style={{background: 'var(--bg-surface-elevated)', border: '1px solid var(--border-color)', padding: '0.75rem 1rem', fontSize: '0.82rem', color: 'var(--text-main)', marginBottom: '1.15rem'}}>
                     <strong>Demo Checkout Mode:</strong> No real money will be charged. Click <strong>Pay ₹{amountToPayToday} Now</strong> to place your order, or <strong>Cancel</strong> to cancel without placing the order.
                   </div>
 
@@ -1065,36 +1065,36 @@ function Checkout() {
               </div>
 
               {/* Right Column: Compact Order Summary & Pay Now / Cancel */}
-              <div style={{backgroundColor: '#F7F7F7', border: '1px solid #E5E5E5', padding: '1.5rem'}}>
-                <div style={{fontSize: '0.7rem', letterSpacing: '0.16em', textTransform: 'uppercase', color: '#C59B27', fontWeight: 700, marginBottom: '0.3rem'}}>
+              <div style={{backgroundColor: 'var(--bg-surface-elevated)', border: '1px solid var(--border-color)', padding: '1.5rem'}}>
+                <div style={{fontSize: '0.7rem', letterSpacing: '0.16em', textTransform: 'uppercase', color: 'var(--gold-text)', fontWeight: 700, marginBottom: '0.3rem'}}>
                   ORDER SUMMARY
                 </div>
-                <h4 style={{fontSize: '1.25rem', fontWeight: 700, margin: '0 0 1rem 0', paddingBottom: '0.85rem', borderBottom: '1px solid #E5E5E5'}}>
+                <h4 style={{fontSize: '1.25rem', fontWeight: 700, margin: '0 0 1rem 0', paddingBottom: '0.85rem', borderBottom: '1px solid var(--border-color)', color: 'var(--text-main)'}}>
                   {design?.name || 'Custom Blouse Stitching'}
                 </h4>
 
-                <div style={{display: 'grid', gap: '0.6rem', fontSize: '0.88rem', color: '#555555', marginBottom: '1rem'}}>
+                <div style={{display: 'grid', gap: '0.6rem', fontSize: '0.88rem', color: 'var(--text-muted)', marginBottom: '1rem'}}>
                   <div style={{display: 'flex', justifyContent: 'space-between'}}>
                     <span>Stitching Base</span>
-                    <span>₹{designPrice}</span>
+                    <span style={{color: 'var(--text-main)'}}>₹{designPrice}</span>
                   </div>
                   {addonsTotal > 0 && (
                     <div style={{display: 'flex', justifyContent: 'space-between'}}>
                       <span>Add-ons</span>
-                      <span>₹{addonsTotal}</span>
+                      <span style={{color: 'var(--text-main)'}}>₹{addonsTotal}</span>
                     </div>
                   )}
                   <div style={{display: 'flex', justifyContent: 'space-between'}}>
                     <span>Remaining Balance</span>
-                    <span>₹{remainingAmount}</span>
+                    <span style={{color: 'var(--text-main)'}}>₹{remainingAmount}</span>
                   </div>
                 </div>
 
-                <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', padding: '0.9rem 0', borderTop: '1px solid #DCDCDC', borderBottom: '1px solid #DCDCDC', marginBottom: '1.25rem'}}>
-                  <span style={{fontWeight: 700, fontSize: '0.9rem', textTransform: 'uppercase', letterSpacing: '0.06em'}}>
+                <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', padding: '0.9rem 0', borderTop: '1px solid var(--border-color)', borderBottom: '1px solid var(--border-color)', marginBottom: '1.25rem'}}>
+                  <span style={{fontWeight: 700, fontSize: '0.9rem', textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-main)'}}>
                     Due Today
                   </span>
-                  <span style={{fontSize: '1.65rem', fontWeight: 700, color: '#111111'}}>
+                  <span style={{fontSize: '1.65rem', fontWeight: 700, color: 'var(--primary-color)'}}>
                     ₹{amountToPayToday}
                   </span>
                 </div>
@@ -1113,7 +1113,7 @@ function Checkout() {
                   type="button"
                   onClick={() => handlePayment(false)}
                   className="btn btn-outline"
-                  style={{width: '100%', padding: '0.75rem 1.5rem', borderColor: '#D1D5DB', color: '#4B5563'}}
+                  style={{width: '100%', padding: '0.75rem 1.5rem'}}
                   disabled={loading}
                 >
                   Cancel
@@ -1140,11 +1140,11 @@ function Checkout() {
                 <CheckCircleIcon size={40} color="#065F46" />
               </div>
 
-              <h2 style={{fontSize: '1.9rem', fontWeight: 700, color: '#065F46', margin: '0 0 0.75rem 0'}}>
+              <h2 style={{fontSize: '1.9rem', fontWeight: 700, color: 'var(--success-color)', margin: '0 0 0.75rem 0'}}>
                 Payment Confirmed &amp; Order Placed!
               </h2>
 
-              <p style={{fontSize: '1.02rem', color: '#1F2937', maxWidth: '520px', margin: '0 auto 1.5rem', lineHeight: 1.6}}>
+              <p style={{fontSize: '1.02rem', color: 'var(--text-main)', maxWidth: '520px', margin: '0 auto 1.5rem', lineHeight: 1.6}}>
                 {paymentOutcome.isAdvance
                   ? `Thank you! 20% advance booking payment of ₹${paymentOutcome.paidAmount} received. Order #${paymentOutcome.orderNumber} is confirmed.`
                   : `Thank you! Full payment of ₹${paymentOutcome.paidAmount} received. Order #${paymentOutcome.orderNumber} is confirmed.`}
@@ -1155,14 +1155,14 @@ function Checkout() {
                 alignItems: 'center',
                 gap: '0.45rem',
                 padding: '0.55rem 1rem',
-                backgroundColor: '#FAF6ED',
-                border: '1px solid #E5D4A1',
-                color: '#785A12',
+                backgroundColor: 'var(--cream-surface)',
+                border: '1px solid var(--cream-border)',
+                color: 'var(--gold-text)',
                 fontSize: '0.85rem',
                 fontWeight: 500,
                 marginBottom: '1.5rem'
               }}>
-                <ClockIcon size={15} color="#785A12" />
+                <ClockIcon size={15} color="var(--gold-text)" />
                 <span>Redirecting you to your invoice in a few seconds...</span>
               </div>
 
@@ -1193,11 +1193,11 @@ function Checkout() {
                 <ClockIcon size={38} color="#B45309" />
               </div>
 
-              <h2 style={{fontSize: '1.9rem', fontWeight: 700, color: '#92400E', margin: '0 0 0.7rem 0'}}>
+              <h2 style={{fontSize: '1.9rem', fontWeight: 700, color: '#F59E0B', margin: '0 0 0.7rem 0'}}>
                 Payment Timed Out / Order Not Placed
               </h2>
 
-              <p style={{fontSize: '1rem', color: '#4B5563', maxWidth: '500px', margin: '0 auto 1.75rem', lineHeight: 1.6}}>
+              <p style={{fontSize: '1rem', color: 'var(--text-muted)', maxWidth: '500px', margin: '0 auto 1.75rem', lineHeight: 1.6}}>
                 {paymentOutcome.message}
               </p>
 

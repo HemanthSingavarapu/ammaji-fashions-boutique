@@ -117,18 +117,18 @@ function Login() {
         }}
       >
         <div style={{textAlign: 'center', marginBottom: '2rem'}}>
-          <svg width="30" height="30" viewBox="0 0 28 28" fill="none" aria-hidden="true" style={{marginBottom: '0.65rem'}}>
-            <polygon points="14,2 23,6 26,14 23,22 14,26 5,22 2,14 5,6" stroke="#111111" strokeWidth="1.4" fill="#FFFFFF" />
+          <svg width="30" height="30" viewBox="0 0 28 28" fill="none" aria-hidden="true" style={{marginBottom: '0.65rem', color: 'var(--primary-color)'}}>
+            <polygon points="14,2 23,6 26,14 23,22 14,26 5,22 2,14 5,6" stroke="currentColor" strokeWidth="1.4" fill="var(--bg-surface)" />
             <polygon points="14,4.5 21,7.5 23.5,14 21,20.5 14,23.5 7,20.5 4.5,14 7,7.5" stroke="#C59B27" strokeWidth="0.9" fill="none" />
-            <path d="M14 7.5 L9.5 19.5 M14 7.5 L18.5 19.5 M11 15.5 H17" stroke="#111111" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M14 7.5 L9.5 19.5 M14 7.5 L18.5 19.5 M11 15.5 H17" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
-          <div style={{fontSize: '0.66rem', letterSpacing: '0.2em', textTransform: 'uppercase', color: '#C59B27', fontWeight: 700, marginBottom: '0.3rem'}}>
+          <div style={{fontSize: '0.66rem', letterSpacing: '0.2em', textTransform: 'uppercase', color: 'var(--gold-text)', fontWeight: 700, marginBottom: '0.3rem'}}>
             AMMAJI FASHIONS
           </div>
           <h2 style={{fontFamily: 'var(--font-serif)', fontSize: '2rem', fontWeight: 600, color: 'var(--text-main)', margin: 0}}>
             Sign In
           </h2>
-          <p style={{fontSize: '0.86rem', color: '#666666', margin: '0.35rem 0 0 0'}}>
+          <p style={{fontSize: '0.86rem', color: 'var(--text-muted)', margin: '0.35rem 0 0 0'}}>
             See your orders, saved sizes, and wishlist
           </p>
         </div>
@@ -241,9 +241,9 @@ function Login() {
           </button>
         </form>
         
-        <div style={{textAlign: 'center', marginTop: '1.5rem', paddingTop: '1.25rem', borderTop: '1px solid #EFEFEF', color: '#666666', fontSize: '0.86rem'}}>
+        <div style={{textAlign: 'center', marginTop: '1.5rem', paddingTop: '1.25rem', borderTop: '1px solid var(--border-color)', color: 'var(--text-muted)', fontSize: '0.86rem'}}>
           New to Ammaji Fashions?{' '}
-          <Link to="/register" style={{color: '#111111', fontWeight: 600, textDecoration: 'underline'}}>
+          <Link to="/register" style={{color: 'var(--primary-color)', fontWeight: 600, textDecoration: 'underline'}}>
             Create an Account
           </Link>
         </div>

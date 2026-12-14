@@ -308,9 +308,9 @@ function Register() {
             style={{
               padding: '0.65rem 0.5rem',
               border: 'none',
-              borderBottom: regStep === 1 ? '2px solid #111111' : '2px solid transparent',
+              borderBottom: regStep === 1 ? '2px solid var(--primary-color)' : '2px solid transparent',
               background: 'transparent',
-              color: regStep === 1 ? '#111111' : '#888888',
+              color: regStep === 1 ? 'var(--primary-color)' : 'var(--text-muted)',
               fontSize: '0.76rem',
               fontWeight: regStep === 1 ? 700 : 500,
               letterSpacing: '0.1em',
@@ -326,9 +326,9 @@ function Register() {
             style={{
               padding: '0.65rem 0.5rem',
               border: 'none',
-              borderBottom: regStep === 2 ? '2px solid #111111' : '2px solid transparent',
+              borderBottom: regStep === 2 ? '2px solid var(--primary-color)' : '2px solid transparent',
               background: 'transparent',
-              color: regStep === 2 ? '#111111' : '#888888',
+              color: regStep === 2 ? 'var(--primary-color)' : 'var(--text-muted)',
               fontSize: '0.76rem',
               fontWeight: regStep === 2 ? 700 : 500,
               letterSpacing: '0.1em',
@@ -549,9 +549,9 @@ function Register() {
           )}
         </form>
         
-        <div style={{textAlign: 'center', marginTop: '1.5rem', paddingTop: '1.25rem', borderTop: '1px solid #EFEFEF', color: '#666666', fontSize: '0.88rem'}}>
+        <div style={{textAlign: 'center', marginTop: '1.5rem', paddingTop: '1.25rem', borderTop: '1px solid var(--border-color)', color: 'var(--text-muted)', fontSize: '0.88rem'}}>
           Already registered with Ammaji Fashions?{' '}
-          <Link to="/login" style={{color: '#111111', fontWeight: 600, textDecoration: 'underline'}}>
+          <Link to="/login" style={{color: 'var(--primary-color)', fontWeight: 600, textDecoration: 'underline'}}>
             Sign In here
           </Link>
         </div>
