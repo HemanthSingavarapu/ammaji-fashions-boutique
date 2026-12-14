@@ -216,15 +216,15 @@ function Success() {
               Billed To
             </div>
             <div style={{fontWeight: 700, color: 'var(--text-main)'}}>{order.user?.name || 'Valued Customer'}</div>
-            {order.user?.mobile && <div style={{color: 'var(--text-muted)'}}>{order.user.mobile}</div>}
-            {order.user?.email && <div style={{color: 'var(--text-muted)'}}>{order.user.email}</div>}
+            {order.user?.mobile && <div style={{color: 'var(--text-main)', marginTop: '0.15rem'}}>{order.user.mobile}</div>}
+            {order.user?.email && <div style={{color: 'var(--text-main)'}}>{order.user.email}</div>}
           </div>
 
           <div>
             <div style={{color: 'var(--text-muted)', fontSize: '0.8rem', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '0.35rem', fontWeight: 600}}>
               Delivery Address
             </div>
-            <div style={{color: 'var(--text-muted)', lineHeight: '1.4'}}>
+            <div style={{color: 'var(--text-main)', lineHeight: '1.45'}}>
               {order.deliveryAddress || 'Address on file'}
             </div>
           </div>
@@ -293,7 +293,7 @@ function Success() {
               <strong style={{color: 'var(--text-main)'}}>₹{order.amount}</strong>
             </div>
             
-            <div style={{display: 'flex', justifyContent: 'space-between', marginBottom: '0.4rem', color: '#16A34A', fontWeight: 600}}>
+            <div style={{display: 'flex', justifyContent: 'space-between', marginBottom: '0.4rem', color: 'var(--success-color)', fontWeight: 600}}>
               <span>Paid Today ({isAdvance ? '20% Adv' : 'Full'}):</span>
               <span>- ₹{paidAmount}</span>
             </div>
@@ -360,9 +360,9 @@ function Success() {
             href={`https://wa.me/918341085629?text=Hello%20Ammaji%20Fashions,%20inquiry%20for%20order%20%23${order.orderNumber}%20(Txn%20Ref:%20${transactionNumber})`} 
             target="_blank" 
             rel="noreferrer" 
-            style={{color: '#16A34A', fontWeight: 600, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.35rem'}}
+            style={{color: 'var(--success-color)', fontWeight: 600, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.35rem'}}
           >
-            <WhatsAppIcon size={14} color="#16A34A" /> WhatsApp Support
+            <WhatsAppIcon size={14} color="var(--success-color)" /> WhatsApp Support
           </a>
         </div>
 
