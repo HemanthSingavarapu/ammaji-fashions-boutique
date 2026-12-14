@@ -1,6 +1,7 @@
 import { useState, useEffect, useContext, useCallback } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { SearchIcon } from '../components/Icons';
 import api from '../services/api';
 import { useStorefrontSync } from '../utils/realtime';
@@ -13,6 +14,7 @@ function Catalogue() {
   const [wishlist, setWishlist] = useState([]);
   const [wishlistNotice, setWishlistNotice] = useState('');
   const { user } = useContext(AuthContext);
+  const { showToast } = useToast();
 
   const [searchTerm, setSearchTerm] = useState('');
   const [sortOrder, setSortOrder] = useState('newest');
@@ -38,6 +40,7 @@ function Catalogue() {
   const toggleWishlist = (id) => {
     if (!user) {
       setWishlistNotice("Please login or create an account to save designs to your wishlist.");
+      showToast("Please sign in to save designs to your wishlist.", "warning");
       setTimeout(() => setWishlistNotice(''), 4000);
       return;
     }
@@ -46,8 +49,10 @@ function Catalogue() {
     
     if (isLiked) {
       api.delete(`/wishlist/${id}`).catch(err => console.error(err));
+      showToast("Removed from your wishlist.", "info");
     } else {
       api.post(`/wishlist/${id}`).catch(err => console.error(err));
+      showToast("Saved to your wishlist!", "success");
     }
   };
 

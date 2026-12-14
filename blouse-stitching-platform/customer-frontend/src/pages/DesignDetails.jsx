@@ -1,6 +1,7 @@
 import { useState, useEffect, useContext, useCallback } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { 
   HeartIcon, 
   SparklesIcon, 
@@ -21,6 +22,7 @@ function DesignDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { user } = useContext(AuthContext);
+  const { showToast } = useToast();
   const [design, setDesign] = useState(null);
   const [selectedImage, setSelectedImage] = useState('');
   const [preparingOrder, setPreparingOrder] = useState(false);
@@ -98,6 +100,7 @@ function DesignDetails() {
   const handleToggleWishlist = () => {
     if (!user) {
       setWishlistNotice("Please login or create an account to save designs to your wishlist.");
+      showToast("Please sign in to save designs to your wishlist.", "warning");
       setTimeout(() => setWishlistNotice(''), 4000);
       return;
     }
@@ -105,8 +108,10 @@ function DesignDetails() {
     setIsWishlisted(nextState);
     if (nextState) {
       api.post(`/wishlist/${id}`).catch(() => {});
+      showToast("Saved to your wishlist!", "success");
     } else {
       api.delete(`/wishlist/${id}`).catch(() => {});
+      showToast("Removed from your wishlist.", "info");
     }
   };
 

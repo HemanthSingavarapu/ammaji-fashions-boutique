@@ -29,6 +29,7 @@ function AdminLayout() {
   const navigate = useNavigate();
   const { isDark, toggleTheme } = useTheme();
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   
   const navItems = [
     { path: '/', label: 'Dashboard', icon: 'dashboard' },
@@ -57,15 +58,32 @@ function AdminLayout() {
 
   return (
     <div className="admin-layout">
-      <aside className="sidebar">
-        <div className="sidebar-header" style={{display: 'flex', alignItems: 'center', gap: '0.75rem'}}>
-          <div style={{width: '36px', height: '36px', borderRadius: '8px', background: 'rgba(197, 155, 39, 0.16)', border: '1px solid rgba(197, 155, 39, 0.5)', color: '#EAB308', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '1.05rem'}}>
-            A
+      {mobileSidebarOpen && (
+        <div
+          className="admin-drawer-backdrop"
+          onClick={() => setMobileSidebarOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+      <aside className={`sidebar ${mobileSidebarOpen ? 'open' : ''}`}>
+        <div className="sidebar-header" style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem'}}>
+          <div style={{display: 'flex', alignItems: 'center', gap: '0.75rem'}}>
+            <div style={{width: '36px', height: '36px', borderRadius: '8px', background: 'rgba(197, 155, 39, 0.16)', border: '1px solid rgba(197, 155, 39, 0.5)', color: '#EAB308', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '1.05rem'}}>
+              A
+            </div>
+            <div>
+              <div style={{fontWeight: 700, fontSize: '1rem', letterSpacing: '0.02em'}}>Ammaji Fashions</div>
+              <div style={{fontSize: '0.72rem', color: '#9CA3AF', fontWeight: 400}}>Admin Workspace</div>
+            </div>
           </div>
-          <div>
-            <div style={{fontWeight: 700, fontSize: '1rem', letterSpacing: '0.02em'}}>Ammaji Fashions</div>
-            <div style={{fontSize: '0.72rem', color: '#9CA3AF', fontWeight: 400}}>Admin Workspace</div>
-          </div>
+          <button
+            type="button"
+            className="admin-drawer-close"
+            onClick={() => setMobileSidebarOpen(false)}
+            aria-label="Close sidebar menu"
+          >
+            ✕
+          </button>
         </div>
         <nav style={{flex: 1}}>
           {navItems.map(item => (
@@ -73,6 +91,7 @@ function AdminLayout() {
               key={item.path} 
               to={item.path} 
               className={`nav-item ${location.pathname === item.path ? 'active' : ''}`}
+              onClick={() => setMobileSidebarOpen(false)}
               style={{gap: '0.75rem', fontSize: '0.9rem'}}
             >
               <NavIcon name={item.icon} />
@@ -104,11 +123,19 @@ function AdminLayout() {
       <main className="main-content">
         <header className="topbar" style={{justifyContent: 'space-between'}}>
           <div style={{display: 'flex', alignItems: 'center', gap: '0.65rem'}}>
+            <button
+              type="button"
+              className="admin-menu-btn"
+              onClick={() => setMobileSidebarOpen(true)}
+              aria-label="Open navigation menu"
+            >
+              ☰
+            </button>
             <span style={{width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#16A34A', display: 'inline-block'}} />
-            <span style={{fontSize: '0.82rem', fontWeight: 600, color: '#166534'}}>Store Live</span>
+            <span className="topbar-live-label" style={{fontSize: '0.82rem', fontWeight: 600, color: '#166534'}}>Store Live</span>
           </div>
 
-          <div style={{display: 'flex', alignItems: 'center', gap: '1.15rem'}}>
+          <div className="topbar-actions" style={{display: 'flex', alignItems: 'center', gap: '0.85rem'}}>
             <button
               type="button"
               onClick={toggleTheme}
@@ -126,14 +153,14 @@ function AdminLayout() {
                   <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
                 </svg>
               )}
-              <span>{isDark ? 'Light' : 'Dark'}</span>
+              <span className="topbar-hide-xs">{isDark ? 'Light' : 'Dark'}</span>
             </button>
 
             <a 
               href={typeof window !== 'undefined' && (window.location.origin.includes('localhost') || window.location.origin.includes('127.0.0.1')) ? 'http://127.0.0.1:5180' : 'https://ammaji-fashions-boutique.vercel.app'} 
               target="_blank" 
               rel="noreferrer" 
-              className="btn btn-outline" 
+              className="btn btn-outline topbar-visit-btn" 
               style={{fontSize: '0.82rem', textDecoration: 'none', padding: '0.4rem 0.85rem'}}
             >
               Visit Storefront ↗
@@ -143,7 +170,7 @@ function AdminLayout() {
               <div style={{width: '32px', height: '32px', borderRadius: '50%', backgroundColor: '#1E293B', border: '1.5px solid #C59B27', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 600, fontSize: '0.85rem'}}>
                 A
               </div>
-              <div style={{lineHeight: '1.2'}}>
+              <div className="topbar-admin-meta" style={{lineHeight: '1.2'}}>
                 <div style={{fontSize: '0.82rem', fontWeight: 600}}>Admin</div>
                 <div style={{fontSize: '0.72rem', color: 'var(--text-muted)'}}>admin@blouse.com</div>
               </div>

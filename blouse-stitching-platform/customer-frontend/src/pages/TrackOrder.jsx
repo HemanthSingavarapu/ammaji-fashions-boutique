@@ -10,6 +10,7 @@ import {
   InfoIcon 
 } from '../components/Icons';
 import api from '../services/api';
+import { useToast } from '../context/ToastContext';
 import { useStorefrontSync } from '../utils/realtime';
 import { formatISTDateTime, formatISTDate } from '../utils/dateTime';
 
@@ -24,6 +25,7 @@ function TrackOrder() {
   const [loading, setLoading] = useState(false);
   const [copied, setCopied] = useState(false);
   const [showStatusHistory, setShowStatusHistory] = useState(false);
+  const { showToast } = useToast();
 
   const fetchTracking = async (idToTrack) => {
     const cleanId = (idToTrack || orderId || '').trim();
@@ -67,8 +69,9 @@ function TrackOrder() {
 
   const handleCopyOrderId = () => {
     if (!trackingData?.orderNumber) return;
-    navigator.clipboard.writeText(trackingData.orderNumber);
+    navigator.clipboard?.writeText(trackingData.orderNumber).catch(() => {});
     setCopied(true);
+    showToast(`Copied Order ID #${trackingData.orderNumber}`, 'success');
     setTimeout(() => setCopied(false), 2500);
   };
 

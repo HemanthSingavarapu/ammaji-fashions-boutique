@@ -1,6 +1,7 @@
 import { useState, useEffect, useContext, useCallback, useMemo, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import api from '../services/api';
 import { resolveMediaUrl } from '../utils/designImages';
 import { useStorefrontSync } from '../utils/realtime';
@@ -38,6 +39,7 @@ const STUDIO_HIGHLIGHTS = [
 
 function Home() {
   const { user } = useContext(AuthContext);
+  const { showToast } = useToast();
   const navigate = useNavigate();
   const touchStartXRef = useRef(null);
 
@@ -139,13 +141,18 @@ function Home() {
   }, [user]);
 
   const toggleWishlist = (id) => {
-    if (!user) return;
+    if (!user) {
+      showToast('Please sign in to save designs to your wishlist.', 'warning');
+      return;
+    }
     const isLiked = wishlist.includes(id);
     setWishlist(prev => isLiked ? prev.filter(x => x !== id) : [...prev, id]);
     if (isLiked) {
       api.delete(`/wishlist/${id}`).catch(() => {});
+      showToast('Removed from your wishlist.', 'info');
     } else {
       api.post(`/wishlist/${id}`).catch(() => {});
+      showToast('Saved to your wishlist!', 'success');
     }
   };
 

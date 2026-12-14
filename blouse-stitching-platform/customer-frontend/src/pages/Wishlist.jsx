@@ -1,6 +1,7 @@
 import { useState, useEffect, useContext } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { HeartIcon } from '../components/Icons';
 import api from '../services/api';
 
@@ -8,6 +9,7 @@ function Wishlist() {
   const [wishlistDesigns, setWishlistDesigns] = useState([]);
   const [loading, setLoading] = useState(true);
   const { user } = useContext(AuthContext);
+  const { showToast } = useToast();
 
   useEffect(() => {
     if (user) {
@@ -26,6 +28,7 @@ function Wishlist() {
   const removeFromWishlist = (id) => {
     setWishlistDesigns(prev => prev.filter(item => item.id !== id));
     api.delete(`/wishlist/${id}`).catch(err => console.error(err));
+    showToast('Removed from your wishlist.', 'info');
   };
 
   if (!user) {

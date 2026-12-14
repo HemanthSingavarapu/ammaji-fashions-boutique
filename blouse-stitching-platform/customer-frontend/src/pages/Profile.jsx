@@ -1,5 +1,6 @@
 import { useContext, useEffect, useState, useCallback } from 'react';
 import { AuthContext } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { Navigate, Link } from 'react-router-dom';
 import { 
   ShoppingBagIcon, 
@@ -14,6 +15,7 @@ import { useStorefrontSync } from '../utils/realtime';
 
 function Profile() {
   const { user, login, refreshUser } = useContext(AuthContext);
+  const { showToast } = useToast();
   const [orders, setOrders] = useState([]);
   const [error, setError] = useState('');
   const [confirmCancelOrder, setConfirmCancelOrder] = useState(null);
@@ -93,6 +95,7 @@ function Profile() {
       }
       setIsEditingProfile(false);
       setProfileSavedMsg('✓ Profile details updated successfully!');
+      showToast('Profile details updated!', 'success');
       setTimeout(() => setProfileSavedMsg(''), 4000);
     } catch (err) {
       const detail = err.response?.data?.detail;
@@ -151,6 +154,7 @@ function Profile() {
        .then(res => {
          setMeasurements(res.data);
          setMeasSaved(true);
+         showToast('Measurements saved for future orders!', 'success');
          setTimeout(() => setMeasSaved(false), 3000);
        })
        .catch(err => console.error(err));
