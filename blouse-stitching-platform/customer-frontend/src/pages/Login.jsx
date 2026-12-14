@@ -1,14 +1,54 @@
 import { useState, useContext, useEffect } from 'react';
 import { AuthContext } from '../context/AuthContext';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 import api, { prewarmBackend } from '../services/api';
+import AtelierAuthShell, { AuthPasswordInput } from '../components/AtelierAuthShell';
+import {
+  CheckCircleIcon,
+  AlertCircleIcon,
+  SparklesIcon,
+  ArrowRightIcon
+} from '../components/Icons';
+
+const REMEMBER_KEY = 'ammaji_remembered_id';
+
+const DESTINATION_OPTIONS = [
+  { label: 'My Profile', path: '/profile' },
+  { label: 'Custom Studio', path: '/studio' },
+  { label: 'My Orders', path: '/orders' },
+  { label: 'Wishlist', path: '/wishlist' }
+];
 
 function Login() {
   const { login } = useContext(AuthContext);
   const navigate = useNavigate();
-  const [formData, setFormData] = useState({ email: '', password: '' });
-  const [showPassword, setShowPassword] = useState(false);
-  
+  const location = useLocation();
+
+  const prefillEmail = location.state?.prefillEmail || '';
+  const redirectFromState = location.state?.from?.pathname || '';
+
+  const [loginMode, setLoginMode] = useState('auto'); // 'auto' | 'email' | 'mobile'
+  const [formData, setFormData] = useState(() => {
+    let remembered = '';
+    try {
+      remembered = localStorage.getItem(REMEMBER_KEY) || '';
+    } catch {
+      remembered = '';
+    }
+    return {
+      email: prefillEmail || remembered,
+      password: ''
+    };
+  });
+  const [rememberIdentifier, setRememberIdentifier] = useState(() => {
+    try {
+      return Boolean(localStorage.getItem(REMEMBER_KEY)) || Boolean(prefillEmail);
+    } catch {
+      return true;
+    }
+  });
+  const [destination, setDestination] = useState(redirectFromState || '/profile');
+
   const [formErrors, setFormErrors] = useState({});
   const [globalError, setGlobalError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -18,34 +58,78 @@ function Login() {
     sessionStorage.removeItem('logout_reason');
   }, []);
 
-  const validateField = (name, value) => {
+  const cleanId = formData.email.trim();
+  const isPureDigits = /^\d+$/.test(cleanId);
+  const isMobileDetected = loginMode === 'mobile' || (loginMode === 'auto' && isPureDigits && cleanId.length > 0);
+  const isValidMobile = /^[6-9]\d{9}$/.test(cleanId);
+  const isValidEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanId);
+
+  const validateField = (name, value, modeOverride = loginMode) => {
     switch (name) {
-      case 'email':
+      case 'email': {
         const clean = value.trim();
-        if (!clean) return "Email or mobile number is required.";
-        if (/^\d+$/.test(clean)) {
-          return clean.length === 10 ? "" : "Mobile number must be exactly 10 digits.";
+        if (!clean) {
+          return modeOverride === 'mobile'
+            ? '10-digit mobile number is required.'
+            : modeOverride === 'email'
+            ? 'Email address is required.'
+            : 'Email or mobile number is required.';
         }
-        return !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean) ? "Please enter a valid email address." : "";
+        if (modeOverride === 'mobile' || (/^\d+$/.test(clean) && modeOverride === 'auto')) {
+          if (!/^\d+$/.test(clean)) return 'Mobile number can only contain digits.';
+          return clean.length === 10 ? '' : 'Mobile number must be exactly 10 digits.';
+        }
+        return !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)
+          ? 'Please enter a valid email address.'
+          : '';
+      }
       case 'password':
-        return !value ? "Password is required." : "";
+        return !value ? 'Password is required.' : '';
       default:
-        return "";
+        return '';
+    }
+  };
+
+  const handleModeSwitch = (nextMode) => {
+    setLoginMode(nextMode);
+    if (nextMode === 'mobile' && formData.email && !/^\d*$/.test(formData.email.trim())) {
+      setFormData((prev) => ({ ...prev, email: '' }));
+      setFormErrors((prev) => ({ ...prev, email: '' }));
+      return;
+    }
+    if (formData.email) {
+      setFormErrors((prev) => ({
+        ...prev,
+        email: validateField('email', formData.email, nextMode)
+      }));
     }
   };
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
-    
-    // Live validation while typing
+    if (name === 'email' && loginMode === 'mobile') {
+      if (value && !/^\d*$/.test(value)) return;
+      if (value.length > 10) return;
+    }
+
+    setFormData((prev) => ({ ...prev, [name]: value }));
     const error = validateField(name, value);
-    setFormErrors(prev => ({ ...prev, [name]: error }));
+    setFormErrors((prev) => ({ ...prev, [name]: error }));
+  };
+
+  const handleClearIdentifier = () => {
+    setFormData((prev) => ({ ...prev, email: '' }));
+    setFormErrors((prev) => ({ ...prev, email: '' }));
+    try {
+      localStorage.removeItem(REMEMBER_KEY);
+    } catch {
+      // ignore storage unavailability
+    }
   };
 
   const validateAll = () => {
     const errors = {};
-    Object.keys(formData).forEach(key => {
+    Object.keys(formData).forEach((key) => {
       const err = validateField(key, formData[key]);
       if (err) errors[key] = err;
     });
@@ -56,23 +140,36 @@ function Login() {
   const handleSubmit = async (e) => {
     if (e && e.preventDefault) e.preventDefault();
     setGlobalError('');
-    
+
     if (!validateAll()) return;
 
     setLoading(true);
-
     try {
+      const identifier = formData.email.trim();
       const res = await api.post('/auth/login', {
-        email: formData.email.trim(),
+        email: identifier,
         password: formData.password
       });
-      
+
+      try {
+        if (rememberIdentifier) {
+          localStorage.setItem(REMEMBER_KEY, identifier);
+        } else {
+          localStorage.removeItem(REMEMBER_KEY);
+        }
+      } catch {
+        // ignore storage unavailability
+      }
+
       const { token, user } = res.data;
       login(token, user);
-      navigate('/profile');
+      navigate(destination || '/profile');
     } catch (err) {
       const respData = err.response?.data;
-      const errorMsg = respData?.message || respData?.detail || (typeof respData === 'string' ? respData : null);
+      const errorMsg =
+        respData?.message ||
+        respData?.detail ||
+        (typeof respData === 'string' ? respData : null);
       if (typeof errorMsg === 'string' && errorMsg.trim().length > 0) {
         setGlobalError(errorMsg.trim());
       } else if (err.code === 'ECONNABORTED' || err.message?.includes('timeout')) {
@@ -85,170 +182,255 @@ function Login() {
     }
   };
 
-  const ErrorMsg = ({ msg }) => {
-    if (!msg) return null;
-    return <div style={{color: 'var(--error-color)', fontSize: '0.85rem', marginTop: '0.25rem'}}>{msg}</div>;
-  };
-
-  const EyeIcon = () => (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-      <circle cx="12" cy="13" r="3"></circle>
-    </svg>
-  );
-
-  const EyeOffIcon = () => (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
-      <line x1="1" y1="1" x2="23" y2="23"></line>
-    </svg>
-  );
-
-  return (
-    <div style={{backgroundColor: 'var(--bg-color)', minHeight: '78vh', padding: '3.5rem 1rem', display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
-      <div
-        style={{
-          width: '100%',
-          maxWidth: '440px',
-          backgroundColor: 'var(--bg-surface)',
-          border: '1px solid var(--border-color)',
-          padding: '2.75rem 2.25rem',
-          boxShadow: 'var(--shadow-sm)'
-        }}
-      >
-        <div style={{textAlign: 'center', marginBottom: '2rem'}}>
-          <svg width="30" height="30" viewBox="0 0 28 28" fill="none" aria-hidden="true" style={{marginBottom: '0.65rem', color: 'var(--primary-color)'}}>
-            <polygon points="14,2 23,6 26,14 23,22 14,26 5,22 2,14 5,6" stroke="currentColor" strokeWidth="1.4" fill="var(--bg-surface)" />
-            <polygon points="14,4.5 21,7.5 23.5,14 21,20.5 14,23.5 7,20.5 4.5,14 7,7.5" stroke="#C59B27" strokeWidth="0.9" fill="none" />
-            <path d="M14 7.5 L9.5 19.5 M14 7.5 L18.5 19.5 M11 15.5 H17" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-          <div style={{fontSize: '0.66rem', letterSpacing: '0.2em', textTransform: 'uppercase', color: 'var(--gold-text)', fontWeight: 700, marginBottom: '0.3rem'}}>
-            AMMAJI FASHIONS
-          </div>
-          <h2 style={{fontFamily: 'var(--font-serif)', fontSize: '2rem', fontWeight: 600, color: 'var(--text-main)', margin: 0}}>
-            Sign In
-          </h2>
-          <p style={{fontSize: '0.86rem', color: 'var(--text-muted)', margin: '0.35rem 0 0 0'}}>
-            See your orders, saved sizes, and wishlist
-          </p>
-        </div>
-
-        {globalError && (
-          <div style={{
-            backgroundColor: '#FEF2F2',
-            border: '1.5px solid #EF4444',
-            borderRadius: '8px',
-            padding: '1rem 1.25rem',
-            marginBottom: '1.5rem',
-            color: '#991B1B',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: '0.75rem',
-            fontSize: '0.9rem',
-            lineHeight: 1.4
-          }}>
-            <div style={{display: 'flex', alignItems: 'center', gap: '0.6rem'}}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#DC2626" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{flexShrink: 0}}>
-                <circle cx="12" cy="12" r="10"></circle>
-                <line x1="12" y1="8" x2="12" y2="12"></line>
-                <line x1="12" y1="16" x2="12.01" y2="16"></line>
-              </svg>
-              <span>{globalError}</span>
-            </div>
-            {globalError.toLowerCase().includes('register') && (
-              <Link 
-                to="/register" 
-                style={{
-                  color: '#DC2626', 
-                  fontWeight: 700, 
-                  textDecoration: 'underline',
-                  fontSize: '0.88rem',
-                  marginLeft: 'auto'
-                }}
-              >
-                Register Now →
-              </Link>
-            )}
-          </div>
-        )}
-        
-        <form onSubmit={(e) => handleSubmit(e, false)}>
-          <div className="form-group" style={{marginBottom: '1.5rem'}}>
-            <label htmlFor="login-email" className="form-label">Email Address or Mobile Number</label>
-            <input 
-              id="login-email"
-              type="text" 
-              className={`form-control ${formErrors.email ? 'input-error' : ''}`} 
-              name="email" 
-              autoComplete="username"
-              placeholder="you@example.com or 10-digit mobile"
-              value={formData.email} 
-              onChange={handleChange} 
-              required 
-            />
-            <ErrorMsg msg={formErrors.email} />
-          </div>
-          
-          <div className="form-group" style={{marginBottom: '1.5rem'}}>
-            <label htmlFor="login-password" className="form-label">Password</label>
-            <div style={{position: 'relative', display: 'flex', alignItems: 'center'}}>
-              <input 
-                id="login-password"
-                type={showPassword ? 'text' : 'password'} 
-                className={`form-control ${formErrors.password ? 'input-error' : ''}`} 
-                name="password" 
-                autoComplete="current-password"
-                placeholder="Enter password"
-                value={formData.password} 
-                onChange={handleChange} 
-                required 
-                style={{paddingRight: '2.75rem'}}
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                style={{
-                  position: 'absolute',
-                  right: '10px',
-                  background: 'none',
-                  border: 'none',
-                  cursor: 'pointer',
-                  padding: '4px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: 'var(--text-muted, #6B7280)'
-                }}
-                title={showPassword ? 'Hide password' : 'Show password'}
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
-              >
-                {showPassword ? <EyeOffIcon /> : <EyeIcon />}
-              </button>
-            </div>
-            <ErrorMsg msg={formErrors.password} />
-          </div>
-
-          <div style={{display: 'flex', justifyContent: 'flex-end', marginTop: '-0.75rem', marginBottom: '1.25rem'}}>
-            <Link to="/forgot-password" style={{color: 'var(--primary-color)', fontSize: '0.85rem', textDecoration: 'none'}}>
-              Forgot password?
-            </Link>
-          </div>
-          
-          <button type="submit" className="btn btn-primary" style={{width: '100%', marginTop: '0.5rem', padding: '0.95rem'}} disabled={loading}>
-            {loading ? 'Signing In...' : 'Sign In'}
-          </button>
-        </form>
-        
-        <div style={{textAlign: 'center', marginTop: '1.5rem', paddingTop: '1.25rem', borderTop: '1px solid var(--border-color)', color: 'var(--text-muted)', fontSize: '0.86rem'}}>
-          New to Ammaji Fashions?{' '}
-          <Link to="/register" style={{color: 'var(--primary-color)', fontWeight: 600, textDecoration: 'underline'}}>
-            Create an Account
-          </Link>
-        </div>
+  const showcaseSlot = (
+    <div>
+      <div style={{display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#E5C158', fontSize: '0.76rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: '0.45rem'}}>
+        <SparklesIcon size={14} color="#E5C158" />
+        <span>Instant Atelier Access</span>
+      </div>
+      <div style={{fontSize: '0.84rem', color: 'rgba(245,242,235,0.88)', lineHeight: 1.5}}>
+        Sign in with either your <strong>registered email</strong> or <strong>10-digit mobile number</strong> and jump directly to your destination.
       </div>
     </div>
   );
+
+  const mobileBadgeSlot = (
+    <>
+      <div>
+        <div style={{fontSize: '0.64rem', letterSpacing: '0.16em', textTransform: 'uppercase', color: '#E5C158', fontWeight: 700}}>
+          Ammaji Fashions
+        </div>
+        <div style={{fontSize: '0.86rem', fontWeight: 600, color: '#FFFFFF'}}>
+          Bespoke Tailoring Suite
+        </div>
+      </div>
+      <span style={{fontSize: '0.72rem', padding: '0.25rem 0.6rem', borderRadius: '999px', border: '1px solid rgba(212,175,55,0.45)', color: '#E5C158', fontWeight: 600}}>
+        Email or +91
+      </span>
+    </>
+  );
+
+  return (
+    <AtelierAuthShell
+      mode="login"
+      atelierTitle="Welcome Back to Your Tailoring Suite"
+      atelierDesc="Access your saved blouse measurements, track active stitching orders, and customize new designs effortlessly."
+      formTitle="Sign In"
+      formSubtitle="Use your email address or 10-digit mobile number"
+      showcaseSlot={showcaseSlot}
+      mobileBadgeSlot={mobileBadgeSlot}
+    >
+      {prefillEmail && !globalError && (
+        <div className="auth-alert-info">
+          <CheckCircleIcon size={17} color="#15803D" style={{flexShrink: 0}} />
+          <span>Your account is ready! Enter your password below to sign in.</span>
+        </div>
+      )}
+
+      {globalError && (
+        <div className="auth-alert-error">
+          <div style={{display: 'flex', alignItems: 'center', gap: '0.6rem'}}>
+            <AlertCircleIcon size={19} color="#DC2626" style={{flexShrink: 0}} />
+            <span>{globalError}</span>
+          </div>
+          {globalError.toLowerCase().includes('register') && (
+            <Link
+              to="/register"
+              style={{
+                color: '#DC2626',
+                fontWeight: 700,
+                textDecoration: 'underline',
+                fontSize: '0.86rem',
+                marginLeft: 'auto'
+              }}
+            >
+              Register Now →
+            </Link>
+          )}
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit}>
+        <div style={{display: 'grid', gap: '1.15rem'}}>
+          {/* Identifier Field with Auto/Email/Mobile Mode Chips */}
+          <div>
+            <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.4rem', marginBottom: '0.45rem'}}>
+              <label htmlFor="login-email" className="form-label" style={{marginBottom: 0}}>
+                {loginMode === 'mobile'
+                  ? 'Mobile Number'
+                  : loginMode === 'email'
+                  ? 'Email Address'
+                  : 'Email or Mobile Number'}
+              </label>
+
+              {(isValidMobile || isValidEmail) && !formErrors.email && (
+                <span className="auth-detected-pill">
+                  <CheckCircleIcon size={12} color="currentColor" />
+                  <span>{isValidMobile ? '+91 Mobile Detected' : 'Valid Email'}</span>
+                </span>
+              )}
+            </div>
+
+            <div style={{display: 'flex', alignItems: 'stretch', position: 'relative'}}>
+              {isMobileDetected && (
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    padding: '0 0.7rem',
+                    border: '1px solid var(--border-color)',
+                    borderRight: 'none',
+                    backgroundColor: 'var(--bg-surface-elevated)',
+                    color: 'var(--text-muted)',
+                    fontSize: '0.86rem',
+                    fontWeight: 600
+                  }}
+                >
+                  +91
+                </span>
+              )}
+              <input
+                id="login-email"
+                type={loginMode === 'mobile' ? 'tel' : 'text'}
+                inputMode={loginMode === 'mobile' ? 'numeric' : loginMode === 'email' ? 'email' : 'text'}
+                className={`form-control ${formErrors.email ? 'input-error' : ''}`}
+                name="email"
+                autoComplete="username"
+                placeholder={
+                  loginMode === 'mobile'
+                    ? '10-digit mobile number'
+                    : loginMode === 'email'
+                    ? 'you@example.com'
+                    : 'you@example.com or 10-digit mobile'
+                }
+                value={formData.email}
+                onChange={handleChange}
+                maxLength={loginMode === 'mobile' ? 10 : undefined}
+                required
+                style={{flex: 1, minWidth: 0, paddingRight: formData.email ? '3.5rem' : undefined}}
+              />
+              {formData.email && (
+                <button
+                  type="button"
+                  onClick={handleClearIdentifier}
+                  style={{
+                    position: 'absolute',
+                    right: '10px',
+                    top: '50%',
+                    transform: 'translateY(-50%)',
+                    background: 'none',
+                    border: 'none',
+                    color: 'var(--text-muted)',
+                    fontSize: '0.75rem',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    padding: '0.2rem 0.35rem'
+                  }}
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+
+            <div className="auth-chip-row" aria-label="Sign in method">
+              {[
+                { id: 'auto', label: 'Auto Detect' },
+                { id: 'email', label: 'Email' },
+                { id: 'mobile', label: 'Mobile (+91)' }
+              ].map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  className={`auth-chip-btn ${loginMode === m.id ? 'active' : ''}`}
+                  onClick={() => handleModeSwitch(m.id)}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+
+            {formErrors.email && (
+              <div style={{color: 'var(--error-color)', fontSize: '0.82rem', marginTop: '0.28rem'}}>
+                {formErrors.email}
+              </div>
+            )}
+          </div>
+
+          {/* Password Field with Caps Lock & Visibility Toggle */}
+          <AuthPasswordInput
+            id="login-password"
+            name="password"
+            label="Password"
+            value={formData.password}
+            onChange={handleChange}
+            placeholder="Enter password"
+            autoComplete="current-password"
+            error={formErrors.password}
+            rightHint={
+              <Link
+                to="/forgot-password"
+                style={{color: 'var(--gold-text)', fontSize: '0.8rem', fontWeight: 600, textDecoration: 'underline'}}
+              >
+                Forgot password?
+              </Link>
+            }
+          />
+
+          {/* Remember Identifier Checkbox */}
+          <label
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.5rem',
+              fontSize: '0.83rem',
+              color: 'var(--text-muted)',
+              cursor: 'pointer',
+              userSelect: 'none'
+            }}
+          >
+            <input
+              type="checkbox"
+              checked={rememberIdentifier}
+              onChange={(e) => setRememberIdentifier(e.target.checked)}
+              style={{width: '15px', height: '15px', accentColor: 'var(--secondary-color)', cursor: 'pointer'}}
+            />
+            <span>Remember my email / mobile on this device</span>
+          </label>
+
+          {/* Post-Login Quick Destination Selector */}
+          {!redirectFromState && (
+            <div>
+              <div style={{fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em'}}>
+                After sign in, open
+              </div>
+              <div className="auth-chip-row">
+                {DESTINATION_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.path}
+                    type="button"
+                    className={`auth-chip-btn ${destination === opt.path ? 'active' : ''}`}
+                    onClick={() => setDestination(opt.path)}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <button
+            type="submit"
+            className="btn btn-primary"
+            style={{width: '100%', marginTop: '0.35rem', padding: '0.95rem', gap: '0.5rem'}}
+            disabled={loading}
+          >
+            <span>{loading ? 'Signing In...' : 'Sign In to Atelier'}</span>
+            {!loading && <ArrowRightIcon size={16} color="currentColor" />}
+          </button>
+        </div>
+      </form>
+    </AtelierAuthShell>
+  );
 }
+
 export default Login;

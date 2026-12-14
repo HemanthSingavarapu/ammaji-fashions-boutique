@@ -52,6 +52,13 @@
   box-sizing: border-box;
   margin: 0;
   padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+a,
+[role="button"] {
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
@@ -1864,4 +1871,70 @@ body,
   .toast-viewport {
     bottom: 90px;
   }
+}
+
+/* =========================================================================
+   COMMON QUESTIONS (FAQ) — TAP-HIGHLIGHT-SAFE ACCORDION
+   ========================================================================= */
+.hm-faq-list {
+  border-top: 1px solid var(--border-color);
+  margin-bottom: 2rem;
+}
+
+.hm-faq-item {
+  border-bottom: 1px solid var(--border-color);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hm-faq-trigger {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.15rem 0;
+  background: transparent;
+  border: none;
+  text-align: left;
+  cursor: pointer;
+  color: var(--text-main);
+  font-family: var(--font-sans);
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  outline: none;
+}
+
+.hm-faq-trigger:active,
+.hm-faq-trigger:focus {
+  background: transparent;
+  outline: none;
+}
+
+.hm-faq-trigger:focus-visible {
+  outline: 2px solid var(--secondary-color);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+.hm-faq-question {
+  margin: 0;
+  font-size: 1.05rem;
+  color: var(--text-main);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.hm-faq-icon {
+  font-size: 1.25rem;
+  color: var(--text-muted);
+  font-weight: 500;
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+.hm-faq-answer {
+  margin: 0 0 1.1rem 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  line-height: 1.65;
 }

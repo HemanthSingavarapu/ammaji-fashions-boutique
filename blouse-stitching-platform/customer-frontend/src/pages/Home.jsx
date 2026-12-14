@@ -735,25 +735,24 @@ _Sent via Ammaji Fashions Customer Portal_`;
             Common Questions
           </h2>
 
-          <div style={{borderTop: '1px solid var(--border-color)', marginBottom: '2rem'}}>
+          <div className="hm-faq-list">
             {faqs.map((faq, index) => {
               const isOpen = openFaq === index;
               return (
-                <div 
-                  key={index} 
-                  style={{borderBottom: '1px solid var(--border-color)', padding: '1.15rem 0', cursor: 'pointer'}}
-                  onClick={() => toggleFaq(index)}
-                >
-                  <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem'}}>
-                    <h4 style={{margin: 0, fontSize: '1.05rem', color: 'var(--text-main)', fontWeight: 600}}>
-                      {faq.q}
-                    </h4>
-                    <span style={{fontSize: '1.2rem', color: 'var(--text-muted)', fontWeight: 500, flexShrink: 0}}>
+                <div key={index} className="hm-faq-item">
+                  <button
+                    type="button"
+                    className="hm-faq-trigger"
+                    onClick={() => toggleFaq(index)}
+                    aria-expanded={isOpen}
+                  >
+                    <span className="hm-faq-question">{faq.q}</span>
+                    <span className="hm-faq-icon" aria-hidden="true">
                       {isOpen ? '−' : '+'}
                     </span>
-                  </div>
+                  </button>
                   {isOpen && (
-                    <p style={{marginTop: '0.65rem', color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: 1.65, marginBottom: 0}}>
+                    <p className="hm-faq-answer">
                       {faq.a}
                     </p>
                   )}
