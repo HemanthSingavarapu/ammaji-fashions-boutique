@@ -1369,16 +1369,16 @@ function Checkout() {
               <h4 style={{fontFamily: 'var(--font-sans)', fontSize: '1.2rem', color: 'var(--primary-color)', margin: 0}}>
                 Delivery Address
               </h4>
-              <div style={{display: 'flex', gap: '0.5rem', flexWrap: 'wrap'}}>
+              <div style={{display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.5rem', flex: '0 1 auto', minWidth: 'min(100%, 310px)'}}>
                 <button
                   type="button"
                   onClick={handleUseCurrentLocationInCheckout}
                   disabled={detectingCheckoutGps}
                   className="btn btn-outline"
-                  style={{padding: '0.4rem 0.85rem', fontSize: '0.78rem', display: 'inline-flex', alignItems: 'center', gap: '0.35rem'}}
+                  style={{padding: '0.45rem 0.55rem', fontSize: 'clamp(0.7rem, 2.7vw, 0.78rem)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.3rem', whiteSpace: 'nowrap', width: '100%'}}
                 >
-                  <MapPinIcon size={14} />
-                  <span>{detectingCheckoutGps ? 'Detecting GPS...' : 'Use Current Address'}</span>
+                  <MapPinIcon size={13} />
+                  <span>{detectingCheckoutGps ? 'Detecting...' : 'Use Current Address'}</span>
                 </button>
                 <button
                   type="button"
@@ -1387,9 +1387,9 @@ function Checkout() {
                     setAddressEditorMode('add');
                   }}
                   className="btn btn-outline"
-                  style={{padding: '0.4rem 0.85rem', fontSize: '0.78rem'}}
+                  style={{padding: '0.45rem 0.55rem', fontSize: 'clamp(0.7rem, 2.7vw, 0.78rem)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', whiteSpace: 'nowrap', width: '100%'}}
                 >
-                  + Add Address to Deliver
+                  + Add Address
                 </button>
               </div>
             </div>
