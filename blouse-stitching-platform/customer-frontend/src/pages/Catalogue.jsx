@@ -88,11 +88,21 @@ function Catalogue() {
   return (
     <div className="section container" style={{paddingTop: '3rem'}}>
       <div style={{marginBottom: '2.25rem'}}>
-        <div style={{textAlign: 'center', marginBottom: '2rem'}}>
-          <h2 style={{fontSize: '2rem', fontWeight: 600, margin: '0 0 0.4rem 0'}}>
-            Blouse Designs
-          </h2>
-          <p style={{color: 'var(--text-muted)', fontSize: '0.92rem', maxWidth: '520px', margin: '0 auto'}}>
+        <div style={{textAlign: 'center', marginBottom: '2.25rem'}}>
+          <div style={{fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.18em', textTransform: 'uppercase', color: 'var(--gold-text)', marginBottom: '0.4rem'}}>
+            AMMAJI ATELIER • COLLECTION
+          </div>
+          <div style={{display: 'inline-flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap', justifyContent: 'center'}}>
+            <h2 style={{fontSize: 'clamp(1.75rem, 3vw, 2.25rem)', fontWeight: 600, margin: 0, color: 'var(--text-main)'}}>
+              Blouse Designs
+            </h2>
+            {!loading && (
+              <span style={{fontSize: '0.76rem', fontWeight: 700, padding: '0.22rem 0.65rem', borderRadius: '999px', backgroundColor: 'var(--cream-surface)', border: '1px solid var(--cream-border)', color: 'var(--gold-text)'}}>
+                {filteredDesigns.length} {filteredDesigns.length === 1 ? 'Style' : 'Styles'}
+              </span>
+            )}
+          </div>
+          <p style={{color: 'var(--text-muted)', fontSize: '0.92rem', maxWidth: '520px', margin: '0.5rem auto 0'}}>
             Pick any design you like, then choose your neck, sleeves, and measurements at checkout.
           </p>
         </div>
@@ -126,14 +136,14 @@ function Catalogue() {
                 onClick={() => setSelectedCategory(cat)}
                 style={{
                   padding: '0.45rem 1rem', 
-                  borderRadius: '2px', 
+                  borderRadius: '999px', 
                   border: '1px solid',
-                  borderColor: selectedCategory === cat ? 'var(--primary-color)' : 'transparent',
-                  backgroundColor: selectedCategory === cat ? 'var(--primary-color)' : 'transparent',
-                  color: selectedCategory === cat ? '#FFFDF9' : 'var(--text-muted)',
+                  borderColor: selectedCategory === cat ? 'var(--btn-bg)' : 'var(--border-color)',
+                  backgroundColor: selectedCategory === cat ? 'var(--btn-bg)' : 'var(--bg-surface)',
+                  color: selectedCategory === cat ? 'var(--btn-text)' : 'var(--text-muted)',
                   fontWeight: selectedCategory === cat ? '600' : '500',
                   fontSize: '0.75rem',
-                  letterSpacing: '0.12em',
+                  letterSpacing: '0.08em',
                   textTransform: 'uppercase',
                   cursor: 'pointer',
                   transition: 'all 0.2s'
@@ -180,10 +190,15 @@ function Catalogue() {
       </div>
 
       {loading ? (
-        <div style={{textAlign: 'center', padding: '6rem 0', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1rem'}}>
-          <div className="spinner" style={{width: '36px', height: '36px', border: '2px solid var(--border-color)', borderTop: '2px solid var(--primary-color)', borderRadius: '50%', animation: 'spin 1s linear infinite'}}></div>
-          <style>{`@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }`}</style>
-          <div style={{fontSize: '0.85rem', color: 'var(--text-muted)', letterSpacing: '0.16em', textTransform: 'uppercase'}}>Loading Designs...</div>
+        <div className="lp-products-grid">
+          {[0, 1, 2, 3, 4, 5].map((sk) => (
+            <div key={sk} className="hm-skeleton-card" aria-hidden="true">
+              <div className="hm-skeleton-img hm-shimmer" />
+              <div className="hm-skeleton-line hm-shimmer" style={{width: '45%', marginTop: '0.65rem'}} />
+              <div className="hm-skeleton-line hm-shimmer" style={{width: '80%', height: '14px'}} />
+              <div className="hm-skeleton-line hm-shimmer" style={{width: '35%'}} />
+            </div>
+          ))}
         </div>
       ) : filteredDesigns.length === 0 ? (
         <div style={{textAlign: 'center', padding: '5rem 2rem', backgroundColor: 'var(--bg-surface)', border: '1px solid var(--border-color)', marginTop: '2rem'}}>

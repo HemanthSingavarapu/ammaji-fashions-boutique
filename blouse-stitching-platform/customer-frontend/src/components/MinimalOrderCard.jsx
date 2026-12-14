@@ -79,7 +79,9 @@ function MinimalOrderCard({ order, onCancelClick, onError, onRefresh, compact = 
       style={{
         padding: compact ? '1.15rem 1.25rem' : '1.35rem 1.5rem',
         backgroundColor: 'var(--bg-surface)',
-        border: '1px solid var(--border-color)'
+        border: '1px solid var(--border-color)',
+        borderRadius: '10px',
+        boxShadow: 'var(--shadow-sm)'
       }}
     >
       {/* Row 1: Order # + Status + IST Date */}
@@ -127,9 +129,10 @@ function MinimalOrderCard({ order, onCancelClick, onError, onRefresh, compact = 
             width: compact ? '56px' : '64px',
             height: compact ? '66px' : '76px',
             objectFit: 'cover',
-            border: '1px solid #EAEAEA',
+            border: '1px solid var(--border-color)',
+            borderRadius: '6px',
             flexShrink: 0,
-            backgroundColor: '#FAFAFA'
+            backgroundColor: 'var(--bg-surface-elevated)'
           }}
         />
         <div style={{ minWidth: 0, flex: 1 }}>
@@ -137,14 +140,14 @@ function MinimalOrderCard({ order, onCancelClick, onError, onRefresh, compact = 
             style={{
               fontFamily: 'var(--font-serif)',
               fontSize: compact ? '1.1rem' : '1.2rem',
-              color: '#111111',
+              color: 'var(--text-main)',
               marginBottom: '0.25rem',
               fontWeight: 500
             }}
           >
             {designTitle}
           </div>
-          <div style={{ fontSize: '0.84rem', color: '#4B5563', lineHeight: 1.45 }}>
+          <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)', lineHeight: 1.45 }}>
             Total <strong>₹{order.amount}</strong>
             {' • '}
             Paid <strong>₹{paidAmt}</strong>

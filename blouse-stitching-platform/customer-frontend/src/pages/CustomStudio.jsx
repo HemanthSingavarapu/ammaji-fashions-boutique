@@ -82,12 +82,12 @@ function OptionGrid({ options, selectedName, onSelect }) {
             onClick={() => onSelect(opt.name)}
             style={{
               textAlign: 'left',
-              border: isSelected ? '2px solid #111111' : '1px solid #E5E7EB',
-              borderRadius: '8px',
+              border: isSelected ? '2px solid var(--gold-text)' : '1px solid var(--border-color)',
+              borderRadius: '10px',
               padding: '0.95rem',
               cursor: 'pointer',
-              background: isSelected ? '#FAF8F3' : '#FFFFFF',
-              transition: 'border-color 0.15s ease, background-color 0.15s ease',
+              background: isSelected ? 'var(--cream-surface)' : 'var(--bg-surface)',
+              transition: 'border-color 0.15s ease, background-color 0.15s ease, transform 0.15s ease',
               display: 'flex',
               alignItems: 'flex-start',
               gap: '0.75rem'
@@ -100,9 +100,9 @@ function OptionGrid({ options, selectedName, onSelect }) {
                 justifyContent: 'center',
                 width: '34px',
                 height: '34px',
-                borderRadius: '6px',
-                background: isSelected ? '#111111' : '#F3F4F6',
-                color: isSelected ? '#FFFFFF' : '#4B5563',
+                borderRadius: '8px',
+                background: isSelected ? 'var(--btn-bg)' : 'var(--bg-surface-elevated)',
+                color: isSelected ? 'var(--btn-text)' : 'var(--text-muted)',
                 flexShrink: 0
               }}
             >
@@ -110,12 +110,12 @@ function OptionGrid({ options, selectedName, onSelect }) {
             </span>
             <div style={{ flex: 1 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '0.4rem' }}>
-                <strong style={{ fontSize: '0.94rem', color: '#111827' }}>{opt.label}</strong>
-                <span style={{ fontSize: '0.78rem', fontWeight: 600, color: opt.price > 0 ? '#92400E' : '#065F46', whiteSpace: 'nowrap' }}>
+                <strong style={{ fontSize: '0.94rem', color: 'var(--text-main)' }}>{opt.label}</strong>
+                <span style={{ fontSize: '0.78rem', fontWeight: 600, color: opt.price > 0 ? 'var(--gold-text)' : 'var(--success-color)', whiteSpace: 'nowrap' }}>
                   {opt.price > 0 ? `+₹${opt.price}` : 'Included'}
                 </span>
               </div>
-              <p style={{ fontSize: '0.8rem', color: '#6B7280', margin: '0.25rem 0 0 0', lineHeight: 1.4 }}>
+              <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: '0.25rem 0 0 0', lineHeight: 1.4 }}>
                 {opt.desc}
               </p>
             </div>
@@ -218,11 +218,11 @@ function CustomStudio() {
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '2rem', alignItems: 'start' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: '2rem', alignItems: 'start' }}>
         {/* Left Column: Simple Step-by-Step Builder */}
         <div>
           {/* 4 Step Selector Tabs */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '0.5rem', marginBottom: '1.25rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(115px, 1fr))', gap: '0.5rem', marginBottom: '1.25rem' }}>
             {STUDIO_STEPS.map((s) => {
               const isCurrent = activeStep === s.id;
               return (
@@ -231,15 +231,16 @@ function CustomStudio() {
                   type="button"
                   onClick={() => handleSelectStep(s.id)}
                   style={{
-                    padding: '0.65rem 0.45rem',
+                    padding: '0.65rem 0.55rem',
                     borderRadius: '8px',
-                    border: isCurrent ? '2px solid #111111' : '1px solid #E5E7EB',
-                    background: isCurrent ? '#111111' : '#FFFFFF',
-                    color: isCurrent ? '#FFFFFF' : '#374151',
+                    border: isCurrent ? '2px solid var(--btn-bg)' : '1px solid var(--border-color)',
+                    background: isCurrent ? 'var(--btn-bg)' : 'var(--bg-surface)',
+                    color: isCurrent ? 'var(--btn-text)' : 'var(--text-main)',
                     fontWeight: isCurrent ? 700 : 500,
                     fontSize: '0.8rem',
                     cursor: 'pointer',
-                    textAlign: 'center'
+                    textAlign: 'center',
+                    transition: 'all 0.15s ease'
                   }}
                 >
                   {s.id}. {s.title}
@@ -252,14 +253,14 @@ function CustomStudio() {
           <div className="card" style={{ padding: '1.5rem' }}>
             {activeStep === 1 && (
               <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', paddingBottom: '0.65rem', borderBottom: '1px solid #EFEFEF' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', paddingBottom: '0.65rem', borderBottom: '1px solid var(--border-color)' }}>
                   <div>
-                    <h3 style={{ fontSize: '1.15rem', margin: 0, fontWeight: 700 }}>Step 1: Choose Front Neck</h3>
-                    <p style={{ fontSize: '0.82rem', color: '#6B7280', margin: '0.2rem 0 0 0' }}>
+                    <h3 style={{ fontSize: '1.15rem', margin: 0, fontWeight: 700, color: 'var(--text-main)' }}>Step 1: Choose Front Neck</h3>
+                    <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', margin: '0.2rem 0 0 0' }}>
                       Pick how you want the front neck of your blouse cut.
                     </p>
                   </div>
-                  <span style={{ fontSize: '0.84rem', fontWeight: 700, color: '#92400E' }}>
+                  <span style={{ fontSize: '0.84rem', fontWeight: 700, color: 'var(--gold-text)' }}>
                     {frontPrice > 0 ? `+₹${frontPrice}` : 'Included'}
                   </span>
                 </div>
@@ -277,14 +278,14 @@ function CustomStudio() {
 
             {activeStep === 2 && (
               <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', paddingBottom: '0.65rem', borderBottom: '1px solid #EFEFEF' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', paddingBottom: '0.65rem', borderBottom: '1px solid var(--border-color)' }}>
                   <div>
-                    <h3 style={{ fontSize: '1.15rem', margin: 0, fontWeight: 700 }}>Step 2: Choose Back Design</h3>
-                    <p style={{ fontSize: '0.82rem', color: '#6B7280', margin: '0.2rem 0 0 0' }}>
+                    <h3 style={{ fontSize: '1.15rem', margin: 0, fontWeight: 700, color: 'var(--text-main)' }}>Step 2: Choose Back Design</h3>
+                    <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', margin: '0.2rem 0 0 0' }}>
                       Pick your back neck shape, tie dori, or button style.
                     </p>
                   </div>
-                  <span style={{ fontSize: '0.84rem', fontWeight: 700, color: '#92400E' }}>
+                  <span style={{ fontSize: '0.84rem', fontWeight: 700, color: 'var(--gold-text)' }}>
                     {backPrice > 0 ? `+₹${backPrice}` : 'Included'}
                   </span>
                 </div>
@@ -302,14 +303,14 @@ function CustomStudio() {
 
             {activeStep === 3 && (
               <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', paddingBottom: '0.65rem', borderBottom: '1px solid #EFEFEF' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', paddingBottom: '0.65rem', borderBottom: '1px solid var(--border-color)' }}>
                   <div>
-                    <h3 style={{ fontSize: '1.15rem', margin: 0, fontWeight: 700 }}>Step 3: Choose Sleeve Length</h3>
-                    <p style={{ fontSize: '0.82rem', color: '#6B7280', margin: '0.2rem 0 0 0' }}>
+                    <h3 style={{ fontSize: '1.15rem', margin: 0, fontWeight: 700, color: 'var(--text-main)' }}>Step 3: Choose Sleeve Length</h3>
+                    <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', margin: '0.2rem 0 0 0' }}>
                       Select sleeve length based on your saree border and comfort.
                     </p>
                   </div>
-                  <span style={{ fontSize: '0.84rem', fontWeight: 700, color: '#92400E' }}>
+                  <span style={{ fontSize: '0.84rem', fontWeight: 700, color: 'var(--gold-text)' }}>
                     {sleevePrice > 0 ? `+₹${sleevePrice}` : 'Included'}
                   </span>
                 </div>
@@ -324,14 +325,14 @@ function CustomStudio() {
 
             {activeStep === 4 && (
               <div>
-                <div style={{ marginBottom: '1rem', paddingBottom: '0.65rem', borderBottom: '1px solid #EFEFEF' }}>
-                  <h3 style={{ fontSize: '1.15rem', margin: 0, fontWeight: 700 }}>Step 4: Your Saree Cloth &amp; Add-ons</h3>
-                  <p style={{ fontSize: '0.82rem', color: '#6B7280', margin: '0.2rem 0 0 0' }}>
+                <div style={{ marginBottom: '1rem', paddingBottom: '0.65rem', borderBottom: '1px solid var(--border-color)' }}>
+                  <h3 style={{ fontSize: '1.15rem', margin: 0, fontWeight: 700, color: 'var(--text-main)' }}>Step 4: Your Saree Cloth &amp; Add-ons</h3>
+                  <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', margin: '0.2rem 0 0 0' }}>
                     Tell us what type of blouse cloth you are sending and pick optional finishing add-ons.
                   </p>
                 </div>
 
-                <div style={{ fontSize: '0.86rem', fontWeight: 700, color: '#111827', marginBottom: '0.6rem' }}>
+                <div style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--text-main)', marginBottom: '0.6rem' }}>
                   Blouse Cloth Type (No Extra Charge)
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '0.7rem', marginBottom: '1.5rem' }}>
@@ -345,9 +346,9 @@ function CustomStudio() {
                         style={{
                           textAlign: 'left',
                           padding: '0.8rem 0.9rem',
-                          borderRadius: '8px',
-                          border: isSelected ? '2px solid #111111' : '1px solid #E5E7EB',
-                          background: isSelected ? '#FAF8F3' : '#FFFFFF',
+                          borderRadius: '10px',
+                          border: isSelected ? '2px solid var(--gold-text)' : '1px solid var(--border-color)',
+                          background: isSelected ? 'var(--cream-surface)' : 'var(--bg-surface)',
                           cursor: 'pointer',
                           display: 'flex',
                           alignItems: 'center',
@@ -366,15 +367,15 @@ function CustomStudio() {
                           }}
                         />
                         <div>
-                          <div style={{ fontWeight: 700, fontSize: '0.88rem', color: '#111827' }}>{f.label}</div>
-                          <div style={{ fontSize: '0.76rem', color: '#6B7280' }}>{f.note}</div>
+                          <div style={{ fontWeight: 700, fontSize: '0.88rem', color: 'var(--text-main)' }}>{f.label}</div>
+                          <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>{f.note}</div>
                         </div>
                       </button>
                     );
                   })}
                 </div>
 
-                <div style={{ fontSize: '0.86rem', fontWeight: 700, color: '#111827', marginBottom: '0.6rem' }}>
+                <div style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--text-main)', marginBottom: '0.6rem' }}>
                   Optional Add-ons
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.85rem' }}>
@@ -385,10 +386,10 @@ function CustomStudio() {
                       alignItems: 'center',
                       gap: '0.75rem',
                       padding: '0.9rem',
-                      border: padding ? '1.5px solid #111111' : '1px solid #E5E7EB',
-                      borderRadius: '8px',
+                      border: padding ? '1.5px solid var(--gold-text)' : '1px solid var(--border-color)',
+                      borderRadius: '10px',
                       cursor: 'pointer',
-                      background: padding ? '#FAF8F3' : '#FFFFFF'
+                      background: padding ? 'var(--cream-surface)' : 'var(--bg-surface)'
                     }}
                   >
                     <input
@@ -400,8 +401,8 @@ function CustomStudio() {
                       style={{ width: '18px', height: '18px' }}
                     />
                     <div>
-                      <strong style={{ fontSize: '0.88rem' }}>Padded Cups (+₹250)</strong>
-                      <div style={{ fontSize: '0.78rem', color: '#6B7280' }}>Soft built-in cups for neat fit</div>
+                      <strong style={{ fontSize: '0.88rem', color: 'var(--text-main)' }}>Padded Cups (+₹250)</strong>
+                      <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Soft built-in cups for neat fit</div>
                     </div>
                   </label>
 
@@ -412,10 +413,10 @@ function CustomStudio() {
                       alignItems: 'center',
                       gap: '0.75rem',
                       padding: '0.9rem',
-                      border: piping === 'Gold Zari Contrast Piping' ? '1.5px solid #111111' : '1px solid #E5E7EB',
-                      borderRadius: '8px',
+                      border: piping === 'Gold Zari Contrast Piping' ? '1.5px solid var(--gold-text)' : '1px solid var(--border-color)',
+                      borderRadius: '10px',
                       cursor: 'pointer',
-                      background: piping === 'Gold Zari Contrast Piping' ? '#FAF8F3' : '#FFFFFF'
+                      background: piping === 'Gold Zari Contrast Piping' ? 'var(--cream-surface)' : 'var(--bg-surface)'
                     }}
                   >
                     <input
@@ -427,8 +428,8 @@ function CustomStudio() {
                       style={{ width: '18px', height: '18px' }}
                     />
                     <div>
-                      <strong style={{ fontSize: '0.88rem' }}>Gold Border Piping (+₹150)</strong>
-                      <div style={{ fontSize: '0.78rem', color: '#6B7280' }}>Thin gold edge around neck &amp; sleeves</div>
+                      <strong style={{ fontSize: '0.88rem', color: 'var(--text-main)' }}>Gold Border Piping (+₹150)</strong>
+                      <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Thin gold edge around neck &amp; sleeves</div>
                     </div>
                   </label>
                 </div>
@@ -436,7 +437,7 @@ function CustomStudio() {
             )}
 
             {/* Step Navigation Footer */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '1.5rem', paddingTop: '1rem', borderTop: '1px solid #EFEFEF', gap: '0.75rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '1.5rem', paddingTop: '1rem', borderTop: '1px solid var(--border-color)', gap: '0.75rem' }}>
               <button
                 type="button"
                 disabled={activeStep === 1}
@@ -470,10 +471,10 @@ function CustomStudio() {
           </div>
 
           {/* Quick Selection Strip */}
-          <div style={{ marginTop: '1rem', padding: '0.85rem 1rem', background: '#F9FAFB', border: '1px solid #E5E7EB', borderRadius: '8px', fontSize: '0.82rem', color: '#4B5563', display: 'flex', flexWrap: 'wrap', gap: '0.75rem', justifyContent: 'space-between' }}>
-            <span><strong>Front:</strong> {frontLabel}</span>
-            <span><strong>Back:</strong> {backLabel}</span>
-            <span><strong>Sleeves:</strong> {sleeveLabel}</span>
+          <div style={{ marginTop: '1rem', padding: '0.85rem 1rem', background: 'var(--bg-surface-elevated)', border: '1px solid var(--border-color)', borderRadius: '10px', fontSize: '0.82rem', color: 'var(--text-muted)', display: 'flex', flexWrap: 'wrap', gap: '0.75rem', justifyContent: 'space-between' }}>
+            <span><strong style={{color: 'var(--text-main)'}}>Front:</strong> {frontLabel}</span>
+            <span><strong style={{color: 'var(--text-main)'}}>Back:</strong> {backLabel}</span>
+            <span><strong style={{color: 'var(--text-main)'}}>Sleeves:</strong> {sleeveLabel}</span>
           </div>
         </div>
 
@@ -492,45 +493,45 @@ function CustomStudio() {
             onColorChange={setPreviewColor}
           />
 
-          <div className="card" style={{ padding: '1.5rem', background: '#FFFFFF', border: '1px solid #E5E7EB' }}>
-            <h3 style={{ fontSize: '1.15rem', fontWeight: 700, margin: '0 0 1rem 0', paddingBottom: '0.75rem', borderBottom: '1px solid #EFEFEF' }}>
+          <div className="card" style={{ padding: '1.5rem', background: 'var(--bg-surface)', border: '1px solid var(--border-color)' }}>
+            <h3 style={{ fontSize: '1.15rem', fontWeight: 700, margin: '0 0 1rem 0', paddingBottom: '0.75rem', borderBottom: '1px solid var(--border-color)', color: 'var(--text-main)' }}>
               Your Custom Blouse Summary
             </h3>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem', fontSize: '0.88rem', borderBottom: '1px solid #EFEFEF', paddingBottom: '1rem', marginBottom: '1rem' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem', fontSize: '0.88rem', borderBottom: '1px solid var(--border-color)', paddingBottom: '1rem', marginBottom: '1rem' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: '#6B7280' }}>Base Stitching &amp; Cotton Lining</span>
+                <span style={{ color: 'var(--text-muted)' }}>Base Stitching &amp; Cotton Lining</span>
                 <strong>₹{basePrice}</strong>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: '#6B7280' }}>Front ({frontLabel})</span>
+                <span style={{ color: 'var(--text-muted)' }}>Front ({frontLabel})</span>
                 <strong>{frontPrice > 0 ? `+₹${frontPrice}` : 'Included'}</strong>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: '#6B7280' }}>Back ({backLabel})</span>
+                <span style={{ color: 'var(--text-muted)' }}>Back ({backLabel})</span>
                 <strong>{backPrice > 0 ? `+₹${backPrice}` : 'Included'}</strong>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: '#6B7280' }}>Sleeves ({sleeveLabel})</span>
+                <span style={{ color: 'var(--text-muted)' }}>Sleeves ({sleeveLabel})</span>
                 <strong>{sleevePrice > 0 ? `+₹${sleevePrice}` : 'Included'}</strong>
               </div>
               {padding && (
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span style={{ color: '#6B7280' }}>Padded Cups</span>
+                  <span style={{ color: 'var(--text-muted)' }}>Padded Cups</span>
                   <strong>+₹{paddingPrice}</strong>
                 </div>
               )}
               {piping === 'Gold Zari Contrast Piping' && (
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span style={{ color: '#6B7280' }}>Gold Piping</span>
+                  <span style={{ color: 'var(--text-muted)' }}>Gold Piping</span>
                   <strong>+₹{pipingPrice}</strong>
                 </div>
               )}
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '0.4rem' }}>
-              <span style={{ fontSize: '1rem', fontWeight: 700 }}>Total Stitching Price</span>
-              <span style={{ fontSize: '1.65rem', fontWeight: 800, color: '#111827' }}>₹{totalCalculated}</span>
+              <span style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--text-main)' }}>Total Stitching Price</span>
+              <span style={{ fontSize: '1.65rem', fontWeight: 800, color: 'var(--text-main)' }}>₹{totalCalculated}</span>
             </div>
 
             <div style={{ fontSize: '0.82rem', color: '#065F46', background: '#ECFDF5', border: '1px solid #A7F3D0', padding: '0.55rem 0.75rem', borderRadius: '6px', marginBottom: '1rem', fontWeight: 600 }}>

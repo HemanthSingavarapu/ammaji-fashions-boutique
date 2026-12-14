@@ -250,38 +250,38 @@ function DesignDetails() {
           {/* Clean Trust Pillars */}
           <div style={{
             display: 'grid', 
-            gridTemplateColumns: '1fr 1fr', 
-            gap: '1rem', 
-            marginTop: '2rem',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', 
+            gap: '0.75rem', 
+            marginTop: '1.75rem',
             paddingTop: '1.5rem',
             borderTop: '1px solid var(--border-color)'
           }}>
-            <div style={{display: 'flex', alignItems: 'center', gap: '0.75rem'}}>
-              <SparklesIcon size={20} color="var(--primary-color)" />
+            <div style={{display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.75rem', borderRadius: '8px', border: '1px solid var(--border-color)', backgroundColor: 'var(--bg-surface)'}}>
+              <SparklesIcon size={20} color="var(--gold-text)" />
               <div style={{fontSize: '0.82rem', lineHeight: 1.3}}>
                 <strong style={{display: 'block', color: 'var(--text-main)'}}>Perfect Fit Guarantee</strong>
                 <span style={{color: 'var(--text-muted)'}}>Free size adjustments</span>
               </div>
             </div>
 
-            <div style={{display: 'flex', alignItems: 'center', gap: '0.75rem'}}>
-              <ScissorsIcon size={20} color="var(--primary-color)" />
+            <div style={{display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.75rem', borderRadius: '8px', border: '1px solid var(--border-color)', backgroundColor: 'var(--bg-surface)'}}>
+              <ScissorsIcon size={20} color="var(--gold-text)" />
               <div style={{fontSize: '0.82rem', lineHeight: 1.3}}>
                 <strong style={{display: 'block', color: 'var(--text-main)'}}>Pure Cotton Lining</strong>
                 <span style={{color: 'var(--text-muted)'}}>Soft cloth inside, stitched free</span>
               </div>
             </div>
 
-            <div style={{display: 'flex', alignItems: 'center', gap: '0.75rem'}}>
-              <TruckIcon size={20} color="var(--primary-color)" />
+            <div style={{display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.75rem', borderRadius: '8px', border: '1px solid var(--border-color)', backgroundColor: 'var(--bg-surface)'}}>
+              <TruckIcon size={20} color="var(--gold-text)" />
               <div style={{fontSize: '0.82rem', lineHeight: 1.3}}>
                 <strong style={{display: 'block', color: 'var(--text-main)'}}>Home Cloth Pickup</strong>
                 <span style={{color: 'var(--text-muted)'}}>Pickup from your home</span>
               </div>
             </div>
 
-            <div style={{display: 'flex', alignItems: 'center', gap: '0.75rem'}}>
-              <ScissorsIcon size={20} color="var(--primary-color)" />
+            <div style={{display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.75rem', borderRadius: '8px', border: '1px solid var(--border-color)', backgroundColor: 'var(--bg-surface)'}}>
+              <ScissorsIcon size={20} color="var(--gold-text)" />
               <div style={{fontSize: '0.82rem', lineHeight: 1.3}}>
                 <strong style={{display: 'block', color: 'var(--text-main)'}}>Experienced Tailors</strong>
                 <span style={{color: 'var(--text-muted)'}}>30+ years stitching experience</span>
@@ -293,18 +293,18 @@ function DesignDetails() {
         {/* Right: Product Info & Order Action */}
         <div>
           <div style={{
-            fontSize: '0.78rem', 
+            fontSize: '0.76rem', 
             fontWeight: 700, 
             letterSpacing: '1.5px', 
             textTransform: 'uppercase', 
-            color: 'var(--primary-color)',
+            color: 'var(--gold-text)',
             marginBottom: '0.5rem'
           }}>
             {design.category} Collection
           </div>
 
           <h1 style={{
-            fontSize: '2.2rem', 
+            fontSize: 'clamp(1.65rem, 3vw, 2.2rem)', 
             fontFamily: 'var(--font-serif)', 
             color: 'var(--text-main)', 
             margin: '0 0 1.25rem 0',
@@ -315,9 +315,10 @@ function DesignDetails() {
 
           {/* Price Tag */}
           <div style={{
-            padding: '1.25rem 0', 
-            borderTop: '1px solid var(--border-color)', 
-            borderBottom: '1px solid var(--border-color)',
+            padding: '1.1rem 1.25rem', 
+            backgroundColor: 'var(--cream-surface)',
+            border: '1px solid var(--cream-border)',
+            borderRadius: '10px',
             marginBottom: '1.5rem'
           }}>
             <div style={{display: 'flex', alignItems: 'baseline', gap: '0.75rem'}}>

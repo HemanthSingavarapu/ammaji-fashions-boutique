@@ -176,7 +176,7 @@ function TrackOrder() {
       </div>
 
       {trackingData && (
-        <div className="card" style={{padding: '3rem', margin: '0 auto', position: 'relative'}}>
+        <div className="card" style={{padding: '2.25rem', margin: '0 auto', position: 'relative'}}>
           
           {/* Header Banner */}
           <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '1px solid var(--border-color)', paddingBottom: '1.5rem', marginBottom: '2rem', flexWrap: 'wrap', gap: '1rem'}}>
@@ -212,7 +212,7 @@ function TrackOrder() {
           </div>
 
           {/* Quick Info Grid */}
-          <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', background: 'var(--bg-surface-elevated)', padding: '1.25rem', borderRadius: '8px', marginBottom: '2.5rem'}}>
+          <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '1rem', background: 'var(--bg-surface-elevated)', border: '1px solid var(--border-color)', padding: '1.25rem', borderRadius: '10px', marginBottom: '2.5rem'}}>
             <div>
               <span style={{fontSize: '0.8rem', color: 'var(--text-muted)', textTransform: 'uppercase'}}>Design Style</span>
               <div style={{fontWeight: 600, fontSize: '1rem', marginTop: '0.2rem'}}>
@@ -227,13 +227,13 @@ function TrackOrder() {
             </div>
             <div>
               <span style={{fontSize: '0.8rem', color: 'var(--text-muted)', textTransform: 'uppercase'}}>Estimated Ready Date</span>
-              <div style={{fontWeight: 600, fontSize: '1rem', color: '#15803D', marginTop: '0.2rem'}}>
+              <div style={{fontWeight: 600, fontSize: '1rem', color: 'var(--success-color)', marginTop: '0.2rem'}}>
                 {formatEstimatedDelivery(trackingData.createdAt)}
               </div>
             </div>
             <div>
               <span style={{fontSize: '0.8rem', color: 'var(--text-muted)', textTransform: 'uppercase'}}>Fitting Method</span>
-              <div style={{fontWeight: 600, fontSize: '0.95rem', marginTop: '0.2rem', color: (trackingData.measurementType === 'SAMPLE_BLOUSE' || trackingData.specialInstructions?.includes('SAMPLE BLOUSE')) ? '#B45309' : 'var(--text-main)'}}>
+              <div style={{fontWeight: 600, fontSize: '0.95rem', marginTop: '0.2rem', color: (trackingData.measurementType === 'SAMPLE_BLOUSE' || trackingData.specialInstructions?.includes('SAMPLE BLOUSE')) ? 'var(--gold-text)' : 'var(--text-main)'}}>
                 {(trackingData.measurementType === 'SAMPLE_BLOUSE' || trackingData.specialInstructions?.includes('SAMPLE BLOUSE')) ? '📦 Sample Blouse (Customer Sent)' : '📏 Custom Tape Measurements'}
               </div>
             </div>

@@ -1,4 +1,4 @@
-import { useState, useEffect, useContext, useCallback, useMemo } from 'react';
+import { useState, useEffect, useContext, useCallback, useMemo, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import api from '../services/api';
@@ -39,6 +39,7 @@ const STUDIO_HIGHLIGHTS = [
 function Home() {
   const { user } = useContext(AuthContext);
   const navigate = useNavigate();
+  const touchStartXRef = useRef(null);
 
   // Hero Carousel Slides, Categories & Designs fetched strictly from backend
   const [heroSlide, setHeroSlide] = useState(0);
@@ -109,6 +110,25 @@ function Home() {
   }, [carouselSlides.length]);
 
   const activeHeroSlide = carouselSlides.length > 0 ? heroSlide % carouselSlides.length : 0;
+
+  const handleHeroTouchStart = (e) => {
+    touchStartXRef.current = e.touches?.[0]?.clientX ?? null;
+  };
+
+  const handleHeroTouchEnd = (e) => {
+    if (touchStartXRef.current == null || carouselSlides.length <= 1) return;
+    const endX = e.changedTouches?.[0]?.clientX ?? null;
+    if (endX == null) return;
+    const diff = touchStartXRef.current - endX;
+    if (Math.abs(diff) > 42) {
+      setHeroSlide(prev =>
+        diff > 0
+          ? (prev + 1) % carouselSlides.length
+          : (prev - 1 + carouselSlides.length) % carouselSlides.length
+      );
+    }
+    touchStartXRef.current = null;
+  };
 
   useEffect(() => {
     if (user) {
@@ -228,8 +248,12 @@ _Sent via Ammaji Fashions Customer Portal_`;
 
   return (
     <div style={{backgroundColor: 'var(--bg-color)', color: 'var(--text-main)'}}>
-      {/* 1. HERO SECTION (BACKEND-DRIVEN CAMPAIGN CAROUSEL) */}
-      <section className="lp-hero">
+      {/* 1. HERO SECTION (BACKEND-DRIVEN CAMPAIGN CAROUSEL WITH SWIPE) */}
+      <section
+        className="lp-hero"
+        onTouchStart={handleHeroTouchStart}
+        onTouchEnd={handleHeroTouchEnd}
+      >
         {carouselSlides.length > 0 ? (
           <>
             {carouselSlides.map((slide, idx) => {
@@ -431,8 +455,15 @@ _Sent via Ammaji Fashions Customer Portal_`;
           </div>
 
           {!designsLoaded ? (
-            <div style={{textAlign: 'center', padding: '3rem 0', color: 'var(--text-muted)', fontSize: '0.9rem'}}>
-              Loading designs...
+            <div className="hm-products-five">
+              {[0, 1, 2, 3, 4].map((sk) => (
+                <div key={sk} className="hm-skeleton-card" aria-hidden="true">
+                  <div className="hm-skeleton-img hm-shimmer" />
+                  <div className="hm-skeleton-line hm-shimmer" style={{width: '45%', marginTop: '0.65rem'}} />
+                  <div className="hm-skeleton-line hm-shimmer" style={{width: '80%', height: '14px'}} />
+                  <div className="hm-skeleton-line hm-shimmer" style={{width: '35%'}} />
+                </div>
+              ))}
             </div>
           ) : displayProducts.length === 0 ? (
             <div style={{textAlign: 'center', padding: '3rem 1.5rem', backgroundColor: 'var(--bg-surface-elevated)', border: '1px solid var(--border-color)', color: 'var(--text-muted)'}}>
@@ -520,7 +551,7 @@ _Sent via Ammaji Fashions Customer Portal_`;
           </h2>
 
           <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1.5rem'}}>
-            <div style={{backgroundColor: 'var(--bg-surface)', border: '1px solid var(--border-color)', padding: '1.5rem'}}>
+            <div className="hm-step-card">
               <div style={{fontSize: '0.82rem', fontWeight: 700, color: 'var(--gold-text)', marginBottom: '0.4rem'}}>Step 1</div>
               <h3 style={{fontSize: '1.08rem', fontWeight: 600, color: 'var(--text-main)', marginBottom: '0.4rem'}}>Choose Design or Custom Style</h3>
               <p style={{fontSize: '0.88rem', color: 'var(--text-muted)', lineHeight: 1.6, margin: 0}}>
@@ -528,7 +559,7 @@ _Sent via Ammaji Fashions Customer Portal_`;
               </p>
             </div>
 
-            <div style={{backgroundColor: 'var(--bg-surface)', border: '1px solid var(--border-color)', padding: '1.5rem'}}>
+            <div className="hm-step-card">
               <div style={{fontSize: '0.82rem', fontWeight: 700, color: 'var(--gold-text)', marginBottom: '0.4rem'}}>Step 2</div>
               <h3 style={{fontSize: '1.08rem', fontWeight: 600, color: 'var(--text-main)', marginBottom: '0.4rem'}}>Share Measurements or Sample Blouse</h3>
               <p style={{fontSize: '0.88rem', color: 'var(--text-muted)', lineHeight: 1.6, margin: 0}}>
@@ -536,7 +567,7 @@ _Sent via Ammaji Fashions Customer Portal_`;
               </p>
             </div>
 
-            <div style={{backgroundColor: 'var(--bg-surface)', border: '1px solid var(--border-color)', padding: '1.5rem'}}>
+            <div className="hm-step-card">
               <div style={{fontSize: '0.82rem', fontWeight: 700, color: 'var(--gold-text)', marginBottom: '0.4rem'}}>Step 3</div>
               <h3 style={{fontSize: '1.08rem', fontWeight: 600, color: 'var(--text-main)', marginBottom: '0.4rem'}}>Stitched &amp; Delivered in 4–6 Days</h3>
               <p style={{fontSize: '0.88rem', color: 'var(--text-muted)', lineHeight: 1.6, margin: 0}}>

@@ -158,17 +158,17 @@ function MyOrders() {
           </div>
 
           <div style={{ display: 'flex', gap: '0.85rem', flexWrap: 'wrap' }}>
-            <div style={{ background: 'var(--bg-surface-elevated)', padding: '0.65rem 1.1rem', border: '1px solid var(--border-color)', textAlign: 'center', minWidth: '90px' }}>
+            <div style={{ background: 'var(--bg-surface-elevated)', padding: '0.65rem 1.1rem', border: '1px solid var(--border-color)', borderRadius: '10px', textAlign: 'center', minWidth: '90px' }}>
               <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Total</span>
-              <strong style={{ display: 'block', fontSize: '1.2rem' }}>{orders.length}</strong>
+              <strong style={{ display: 'block', fontSize: '1.2rem', color: 'var(--text-main)' }}>{orders.length}</strong>
             </div>
-            <div style={{ background: 'var(--bg-surface-elevated)', padding: '0.65rem 1.1rem', border: '1px solid var(--border-color)', textAlign: 'center', minWidth: '90px' }}>
+            <div style={{ background: 'var(--bg-surface-elevated)', padding: '0.65rem 1.1rem', border: '1px solid var(--border-color)', borderRadius: '10px', textAlign: 'center', minWidth: '90px' }}>
               <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Active</span>
-              <strong style={{ display: 'block', fontSize: '1.2rem', color: '#1E40AF' }}>{activeCount}</strong>
+              <strong style={{ display: 'block', fontSize: '1.2rem', color: 'var(--gold-text)' }}>{activeCount}</strong>
             </div>
-            <div style={{ background: 'var(--bg-surface-elevated)', padding: '0.65rem 1.1rem', border: '1px solid var(--border-color)', textAlign: 'center', minWidth: '90px' }}>
+            <div style={{ background: 'var(--bg-surface-elevated)', padding: '0.65rem 1.1rem', border: '1px solid var(--border-color)', borderRadius: '10px', textAlign: 'center', minWidth: '90px' }}>
               <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Delivered</span>
-              <strong style={{ display: 'block', fontSize: '1.2rem', color: '#166534' }}>{deliveredCount}</strong>
+              <strong style={{ display: 'block', fontSize: '1.2rem', color: 'var(--success-color)' }}>{deliveredCount}</strong>
             </div>
           </div>
         </div>
@@ -198,8 +198,9 @@ function MyOrders() {
               onClick={() => setActiveFilter(tab.id)}
               className={activeFilter === tab.id ? 'btn btn-primary' : 'btn btn-outline'}
               style={{
-                padding: '0.45rem 0.95rem',
-                fontSize: '0.8rem'
+                padding: '0.45rem 1rem',
+                fontSize: '0.8rem',
+                borderRadius: '999px'
               }}
             >
               {tab.label}
@@ -266,8 +267,9 @@ function MyOrders() {
               width: '68px',
               height: '68px',
               borderRadius: '50%',
-              background: '#FAF6ED',
-              color: '#C59B27',
+              background: 'var(--cream-surface)',
+              border: '1px solid var(--cream-border)',
+              color: 'var(--gold-text)',
               marginBottom: '1.25rem'
             }}
           >

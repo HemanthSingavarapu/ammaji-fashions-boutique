@@ -53,14 +53,14 @@ export default function MeasurementsGuide() {
             style={{
               padding: '0.75rem 1.5rem',
               borderRadius: '30px',
-              border: activeTab === tab.key ? '1px solid var(--primary-color)' : '1px solid var(--border-color)',
-              background: activeTab === tab.key ? 'var(--primary-color)' : '#fff',
-              color: activeTab === tab.key ? '#fff' : 'var(--text-main)',
+              border: activeTab === tab.key ? '1px solid var(--btn-bg)' : '1px solid var(--border-color)',
+              background: activeTab === tab.key ? 'var(--btn-bg)' : 'var(--bg-surface)',
+              color: activeTab === tab.key ? 'var(--btn-text)' : 'var(--text-main)',
               fontWeight: 600,
-              fontSize: '0.95rem',
+              fontSize: '0.92rem',
               cursor: 'pointer',
               transition: 'all 0.2s',
-              boxShadow: activeTab === tab.key ? '0 4px 12px rgba(106, 27, 61, 0.25)' : 'none',
+              boxShadow: activeTab === tab.key ? 'var(--shadow-sm)' : 'none',
               display: 'inline-flex',
               alignItems: 'center',
               gap: '0.45rem'
@@ -75,8 +75,8 @@ export default function MeasurementsGuide() {
       {/* TAB 1: MEASUREMENTS */}
       {activeTab === 'measure' && (
         <div className="card" style={{padding: '3rem', border: '1px solid var(--border-color)'}}>
-          <div style={{background: '#FEF3C7', border: '1px solid #FDE68A', padding: '1rem', borderRadius: '8px', marginBottom: '2rem', fontSize: '0.9rem', color: '#92400E', display: 'flex', alignItems: 'center', gap: '0.4rem'}}>
-            <SparklesIcon size={16} color="#B45309" /> <span><strong>Pro Tip:</strong> For best results, wear a well-fitting, non-padded bra while measuring, and keep the tape parallel to the floor without pulling it too tight.</span>
+          <div style={{backgroundColor: 'var(--cream-surface)', border: '1px solid var(--cream-border)', padding: '1rem 1.15rem', borderRadius: '10px', marginBottom: '2rem', fontSize: '0.9rem', color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '0.55rem'}}>
+            <SparklesIcon size={16} color="var(--gold-text)" /> <span><strong style={{color: 'var(--gold-text)'}}>Pro Tip:</strong> For best results, wear a well-fitting, non-padded bra while measuring, and keep the tape parallel to the floor without pulling it too tight.</span>
           </div>
 
           {[
@@ -118,7 +118,7 @@ export default function MeasurementsGuide() {
             }
           ].map((item, idx) => (
             <div key={idx} style={{display: 'flex', gap: '1.75rem', alignItems: 'flex-start', marginBottom: '2rem', paddingBottom: '1.5rem', borderBottom: idx < 5 ? '1px solid var(--border-color)' : 'none'}}>
-              <div style={{fontSize: '1.5rem', fontWeight: 800, backgroundColor: 'var(--bg-surface-elevated)', width: '56px', height: '56px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '50%', color: 'var(--primary-color)', flexShrink: 0}}>
+              <div style={{fontSize: '1.35rem', fontWeight: 800, backgroundColor: 'var(--cream-surface)', border: '1px solid var(--cream-border)', width: '50px', height: '50px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '50%', color: 'var(--gold-text)', flexShrink: 0}}>
                 {item.num}
               </div>
               <div style={{flex: 1}}>
