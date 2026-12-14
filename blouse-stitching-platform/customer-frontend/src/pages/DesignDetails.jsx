@@ -130,15 +130,17 @@ function DesignDetails() {
   };
 
   if (!design) return (
-    <div className="container section" style={{maxWidth: '1100px', margin: '0 auto', padding: '3rem 1rem'}}>
-      <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '3.5rem', alignItems: 'start'}}>
-        <div style={{height: '460px', backgroundColor: '#F3F2EE', animation: 'fadeIn 0.4s ease'}} />
+    <div className="container section" style={{maxWidth: '1100px', margin: '0 auto', padding: '2.5rem 1rem'}}>
+      <div className="dd-layout">
+        <div className="dd-gallery-card">
+          <div className="dd-skeleton-img" style={{backgroundColor: 'var(--bg-surface-elevated)', animation: 'fadeIn 0.4s ease'}} />
+        </div>
         <div style={{display: 'grid', gap: '1rem', paddingTop: '1rem'}}>
-          <div style={{width: '40%', height: '14px', backgroundColor: '#EFECE6'}} />
-          <div style={{width: '75%', height: '32px', backgroundColor: '#EAE6DF'}} />
-          <div style={{width: '30%', height: '24px', backgroundColor: '#EFECE6'}} />
-          <div style={{width: '100%', height: '72px', backgroundColor: '#F5F3EE', marginTop: '0.5rem'}} />
-          <div style={{width: '100%', height: '48px', backgroundColor: '#EAE6DF', marginTop: '1rem'}} />
+          <div style={{width: '40%', height: '14px', backgroundColor: 'var(--bg-surface-elevated)'}} />
+          <div style={{width: '75%', height: '32px', backgroundColor: 'var(--bg-surface-elevated)'}} />
+          <div style={{width: '30%', height: '24px', backgroundColor: 'var(--bg-surface-elevated)'}} />
+          <div style={{width: '100%', height: '72px', backgroundColor: 'var(--bg-surface-elevated)', marginTop: '0.5rem'}} />
+          <div style={{width: '100%', height: '48px', backgroundColor: 'var(--bg-surface-elevated)', marginTop: '1rem'}} />
         </div>
       </div>
     </div>
@@ -178,28 +180,15 @@ function DesignDetails() {
         </div>
       )}
 
-      <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '3.5rem', alignItems: 'start'}}>
+      <div className="dd-layout">
         
         {/* Left: Gallery Column */}
         <div>
-          <div style={{
-            position: 'relative', 
-            borderRadius: '12px', 
-            overflow: 'hidden', 
-            backgroundColor: '#F9FAFB', 
-            border: '1px solid var(--border-color)',
-            boxShadow: '0 4px 20px rgba(0,0,0,0.06)'
-          }}>
+          <div className="dd-gallery-card">
             <img 
               src={selectedImage} 
               alt={design.name} 
-              style={{
-                width: '100%', 
-                height: '460px', 
-                objectFit: 'cover', 
-                display: 'block', 
-                transition: 'opacity 0.2s ease'
-              }} 
+              className="dd-main-img"
             />
             
             {/* Wishlist Floating Button */}
@@ -452,7 +441,8 @@ function DesignDetails() {
                   border: '1px solid var(--border-color)', 
                   borderRadius: '4px', 
                   fontSize: '0.85rem',
-                  background: '#fff'
+                  background: 'var(--bg-surface)',
+                  color: 'var(--text-main)'
                 }}
               />
               <button 

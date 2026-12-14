@@ -95,7 +95,7 @@ function Wishlist() {
               
               <Link to={`/design/${design.id}`} style={{textDecoration: 'none', color: 'inherit'}}>
                 <div className="design-img-wrapper">
-                  <img src={design.imageUrl || 'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&q=80&w=800'} alt={design.name} style={{width: '100%', height: '320px', objectFit: 'cover'}} />
+                  <img src={design.imageUrl || 'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&q=80&w=800'} alt={design.name} style={{width: '100%', aspectRatio: '4 / 4.5', maxHeight: '300px', objectFit: 'cover', objectPosition: 'center top', display: 'block'}} />
                 </div>
                 <div style={{padding: '2rem'}}>
                   <span style={{color: 'var(--primary-color)', fontSize: '0.85rem', fontWeight: '600', letterSpacing: '1px', textTransform: 'uppercase'}}>{design.category?.name || 'Category'}</span>

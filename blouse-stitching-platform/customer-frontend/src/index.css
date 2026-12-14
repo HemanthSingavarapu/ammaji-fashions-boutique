@@ -1316,6 +1316,62 @@ html {
   }
 }
 
+/* Design Details Responsive Gallery Layout */
+.dd-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+  gap: 3rem;
+  align-items: start;
+}
+
+.dd-gallery-card {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  border-radius: 12px;
+  overflow: hidden;
+  background-color: var(--bg-surface-elevated);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-sm);
+}
+
+.dd-main-img,
+.dd-skeleton-img {
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  max-height: 460px;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
+  transition: opacity 0.2s ease;
+}
+
+@media screen and (max-width: 860px) {
+  .dd-layout {
+    grid-template-columns: 1fr;
+    gap: 1.75rem;
+  }
+  .dd-gallery-card {
+    max-width: 360px;
+  }
+  .dd-main-img,
+  .dd-skeleton-img {
+    aspect-ratio: 4 / 4.2;
+    max-height: 340px;
+  }
+}
+
+@media screen and (max-width: 480px) {
+  .dd-gallery-card {
+    max-width: 290px;
+  }
+  .dd-main-img,
+  .dd-skeleton-img {
+    max-height: 290px;
+  }
+}
+
 /* =========================================================================
    LIGHT & DARK MODE THEME SYSTEM
    ========================================================================= */
