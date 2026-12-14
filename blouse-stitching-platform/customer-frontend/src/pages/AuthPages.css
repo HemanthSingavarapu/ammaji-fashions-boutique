@@ -30,8 +30,8 @@
   padding: 2.35rem 2rem;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 1.75rem;
+  justify-content: center;
+  gap: 2rem;
   border-right: 1px solid rgba(212, 175, 55, 0.22);
   position: relative;
 }
@@ -64,35 +64,6 @@
   margin: 0;
 }
 
-.auth-showcase-card {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(212, 175, 55, 0.28);
-  border-radius: 10px;
-  padding: 1rem 1.1rem;
-}
-
-.auth-monogram-row {
-  display: flex;
-  align-items: center;
-  gap: 0.9rem;
-}
-
-.auth-monogram-crest {
-  width: 50px;
-  height: 50px;
-  border-radius: 50%;
-  border: 1.5px solid #D4AF37;
-  background: linear-gradient(135deg, rgba(212, 175, 55, 0.22), rgba(17, 17, 17, 0.85));
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 700;
-  font-size: 1rem;
-  letter-spacing: 0.08em;
-  color: #F5E199;
-  flex-shrink: 0;
-}
-
 .auth-perks-list {
   display: grid;
   gap: 0.8rem;
@@ -123,27 +94,6 @@
   margin-top: 1px;
 }
 
-.auth-atelier-stats {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0.5rem;
-  padding-top: 1rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.auth-stat-val {
-  font-size: 0.95rem;
-  font-weight: 700;
-  color: #E5C158;
-}
-
-.auth-stat-lbl {
-  font-size: 0.68rem;
-  color: rgba(245, 242, 235, 0.65);
-  line-height: 1.25;
-}
-
-/* Right Form Panel */
 .auth-form-panel {
   padding: 2.25rem 2.35rem;
   display: flex;
@@ -203,55 +153,7 @@
   margin: 0;
 }
 
-/* Mobile Compact Header Strip inside Form Panel */
-.auth-mobile-badge {
-  display: none;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.7rem 0.9rem;
-  border-radius: 8px;
-  background: linear-gradient(135deg, #171412, #262018);
-  color: #F5F2EB;
-  border: 1px solid rgba(212, 175, 55, 0.35);
-  margin-bottom: 1.25rem;
-}
-
-/* Progress Meter (Register) */
-.auth-progress-wrap {
-  margin-bottom: 1.25rem;
-  padding: 0.7rem 0.9rem;
-  border-radius: 8px;
-  background-color: var(--bg-surface-elevated);
-  border: 1px solid var(--border-color);
-}
-
-.auth-progress-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 0.76rem;
-  font-weight: 600;
-  color: var(--text-muted);
-  margin-bottom: 0.45rem;
-}
-
-.auth-progress-track {
-  width: 100%;
-  height: 6px;
-  border-radius: 999px;
-  background-color: var(--border-color);
-  overflow: hidden;
-}
-
-.auth-progress-fill {
-  height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #B8860B, #D4AF37);
-  transition: width 0.3s ease;
-}
-
-/* Pill Selector Row (Identifier Mode / Landing Route / Email Chips / Style Tags) */
+/* Email Suggestion Chips */
 .auth-chip-row {
   display: flex;
   flex-wrap: wrap;
@@ -427,10 +329,6 @@
 
   .auth-atelier-panel {
     display: none;
-  }
-
-  .auth-mobile-badge {
-    display: flex;
   }
 
   .auth-form-panel {

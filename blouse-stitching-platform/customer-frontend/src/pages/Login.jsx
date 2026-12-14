@@ -6,18 +6,10 @@ import AtelierAuthShell, { AuthPasswordInput } from '../components/AtelierAuthSh
 import {
   CheckCircleIcon,
   AlertCircleIcon,
-  SparklesIcon,
   ArrowRightIcon
 } from '../components/Icons';
 
 const REMEMBER_KEY = 'ammaji_remembered_id';
-
-const DESTINATION_OPTIONS = [
-  { label: 'My Profile', path: '/profile' },
-  { label: 'Custom Studio', path: '/studio' },
-  { label: 'My Orders', path: '/orders' },
-  { label: 'Wishlist', path: '/wishlist' }
-];
 
 function Login() {
   const { login } = useContext(AuthContext);
@@ -27,7 +19,6 @@ function Login() {
   const prefillEmail = location.state?.prefillEmail || '';
   const redirectFromState = location.state?.from?.pathname || '';
 
-  const [loginMode, setLoginMode] = useState('auto'); // 'auto' | 'email' | 'mobile'
   const [formData, setFormData] = useState(() => {
     let remembered = '';
     try {
@@ -47,7 +38,6 @@ function Login() {
       return true;
     }
   });
-  const [destination, setDestination] = useState(redirectFromState || '/profile');
 
   const [formErrors, setFormErrors] = useState({});
   const [globalError, setGlobalError] = useState('');
@@ -60,23 +50,16 @@ function Login() {
 
   const cleanId = formData.email.trim();
   const isPureDigits = /^\d+$/.test(cleanId);
-  const isMobileDetected = loginMode === 'mobile' || (loginMode === 'auto' && isPureDigits && cleanId.length > 0);
+  const isMobileDetected = isPureDigits && cleanId.length > 0;
   const isValidMobile = /^[6-9]\d{9}$/.test(cleanId);
   const isValidEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanId);
 
-  const validateField = (name, value, modeOverride = loginMode) => {
+  const validateField = (name, value) => {
     switch (name) {
       case 'email': {
         const clean = value.trim();
-        if (!clean) {
-          return modeOverride === 'mobile'
-            ? '10-digit mobile number is required.'
-            : modeOverride === 'email'
-            ? 'Email address is required.'
-            : 'Email or mobile number is required.';
-        }
-        if (modeOverride === 'mobile' || (/^\d+$/.test(clean) && modeOverride === 'auto')) {
-          if (!/^\d+$/.test(clean)) return 'Mobile number can only contain digits.';
+        if (!clean) return 'Email or mobile number is required.';
+        if (/^\d+$/.test(clean)) {
           return clean.length === 10 ? '' : 'Mobile number must be exactly 10 digits.';
         }
         return !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)
@@ -90,28 +73,8 @@ function Login() {
     }
   };
 
-  const handleModeSwitch = (nextMode) => {
-    setLoginMode(nextMode);
-    if (nextMode === 'mobile' && formData.email && !/^\d*$/.test(formData.email.trim())) {
-      setFormData((prev) => ({ ...prev, email: '' }));
-      setFormErrors((prev) => ({ ...prev, email: '' }));
-      return;
-    }
-    if (formData.email) {
-      setFormErrors((prev) => ({
-        ...prev,
-        email: validateField('email', formData.email, nextMode)
-      }));
-    }
-  };
-
   const handleChange = (e) => {
     const { name, value } = e.target;
-    if (name === 'email' && loginMode === 'mobile') {
-      if (value && !/^\d*$/.test(value)) return;
-      if (value.length > 10) return;
-    }
-
     setFormData((prev) => ({ ...prev, [name]: value }));
     const error = validateField(name, value);
     setFormErrors((prev) => ({ ...prev, [name]: error }));
@@ -163,7 +126,7 @@ function Login() {
 
       const { token, user } = res.data;
       login(token, user);
-      navigate(destination || '/profile');
+      navigate(redirectFromState || '/profile');
     } catch (err) {
       const respData = err.response?.data;
       const errorMsg =
@@ -182,34 +145,6 @@ function Login() {
     }
   };
 
-  const showcaseSlot = (
-    <div>
-      <div style={{display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#E5C158', fontSize: '0.76rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: '0.45rem'}}>
-        <SparklesIcon size={14} color="#E5C158" />
-        <span>Instant Atelier Access</span>
-      </div>
-      <div style={{fontSize: '0.84rem', color: 'rgba(245,242,235,0.88)', lineHeight: 1.5}}>
-        Sign in with either your <strong>registered email</strong> or <strong>10-digit mobile number</strong> and jump directly to your destination.
-      </div>
-    </div>
-  );
-
-  const mobileBadgeSlot = (
-    <>
-      <div>
-        <div style={{fontSize: '0.64rem', letterSpacing: '0.16em', textTransform: 'uppercase', color: '#E5C158', fontWeight: 700}}>
-          Ammaji Fashions
-        </div>
-        <div style={{fontSize: '0.86rem', fontWeight: 600, color: '#FFFFFF'}}>
-          Bespoke Tailoring Suite
-        </div>
-      </div>
-      <span style={{fontSize: '0.72rem', padding: '0.25rem 0.6rem', borderRadius: '999px', border: '1px solid rgba(212,175,55,0.45)', color: '#E5C158', fontWeight: 600}}>
-        Email or +91
-      </span>
-    </>
-  );
-
   return (
     <AtelierAuthShell
       mode="login"
@@ -217,8 +152,6 @@ function Login() {
       atelierDesc="Access your saved blouse measurements, track active stitching orders, and customize new designs effortlessly."
       formTitle="Sign In"
       formSubtitle="Use your email address or 10-digit mobile number"
-      showcaseSlot={showcaseSlot}
-      mobileBadgeSlot={mobileBadgeSlot}
     >
       {prefillEmail && !globalError && (
         <div className="auth-alert-info">
@@ -252,21 +185,17 @@ function Login() {
 
       <form onSubmit={handleSubmit}>
         <div style={{display: 'grid', gap: '1.15rem'}}>
-          {/* Identifier Field with Auto/Email/Mobile Mode Chips */}
+          {/* Email or Mobile Field */}
           <div>
             <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.4rem', marginBottom: '0.45rem'}}>
               <label htmlFor="login-email" className="form-label" style={{marginBottom: 0}}>
-                {loginMode === 'mobile'
-                  ? 'Mobile Number'
-                  : loginMode === 'email'
-                  ? 'Email Address'
-                  : 'Email or Mobile Number'}
+                Email Address or Mobile Number
               </label>
 
               {(isValidMobile || isValidEmail) && !formErrors.email && (
                 <span className="auth-detected-pill">
                   <CheckCircleIcon size={12} color="currentColor" />
-                  <span>{isValidMobile ? '+91 Mobile Detected' : 'Valid Email'}</span>
+                  <span>{isValidMobile ? '+91 Mobile' : 'Valid Email'}</span>
                 </span>
               )}
             </div>
@@ -291,21 +220,13 @@ function Login() {
               )}
               <input
                 id="login-email"
-                type={loginMode === 'mobile' ? 'tel' : 'text'}
-                inputMode={loginMode === 'mobile' ? 'numeric' : loginMode === 'email' ? 'email' : 'text'}
+                type="text"
                 className={`form-control ${formErrors.email ? 'input-error' : ''}`}
                 name="email"
                 autoComplete="username"
-                placeholder={
-                  loginMode === 'mobile'
-                    ? '10-digit mobile number'
-                    : loginMode === 'email'
-                    ? 'you@example.com'
-                    : 'you@example.com or 10-digit mobile'
-                }
+                placeholder="you@example.com or 10-digit mobile"
                 value={formData.email}
                 onChange={handleChange}
-                maxLength={loginMode === 'mobile' ? 10 : undefined}
                 required
                 style={{flex: 1, minWidth: 0, paddingRight: formData.email ? '3.5rem' : undefined}}
               />
@@ -330,23 +251,6 @@ function Login() {
                   Clear
                 </button>
               )}
-            </div>
-
-            <div className="auth-chip-row" aria-label="Sign in method">
-              {[
-                { id: 'auto', label: 'Auto Detect' },
-                { id: 'email', label: 'Email' },
-                { id: 'mobile', label: 'Mobile (+91)' }
-              ].map((m) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  className={`auth-chip-btn ${loginMode === m.id ? 'active' : ''}`}
-                  onClick={() => handleModeSwitch(m.id)}
-                >
-                  {m.label}
-                </button>
-              ))}
             </div>
 
             {formErrors.email && (
@@ -397,34 +301,13 @@ function Login() {
             <span>Remember my email / mobile on this device</span>
           </label>
 
-          {/* Post-Login Quick Destination Selector */}
-          {!redirectFromState && (
-            <div>
-              <div style={{fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em'}}>
-                After sign in, open
-              </div>
-              <div className="auth-chip-row">
-                {DESTINATION_OPTIONS.map((opt) => (
-                  <button
-                    key={opt.path}
-                    type="button"
-                    className={`auth-chip-btn ${destination === opt.path ? 'active' : ''}`}
-                    onClick={() => setDestination(opt.path)}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
           <button
             type="submit"
             className="btn btn-primary"
             style={{width: '100%', marginTop: '0.35rem', padding: '0.95rem', gap: '0.5rem'}}
             disabled={loading}
           >
-            <span>{loading ? 'Signing In...' : 'Sign In to Atelier'}</span>
+            <span>{loading ? 'Signing In...' : 'Sign In'}</span>
             {!loading && <ArrowRightIcon size={16} color="currentColor" />}
           </button>
         </div>

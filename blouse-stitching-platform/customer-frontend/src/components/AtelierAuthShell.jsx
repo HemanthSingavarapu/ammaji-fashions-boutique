@@ -103,7 +103,7 @@ export function AuthPasswordInput({
 const ATELIER_PERKS = [
   {
     icon: TapeMeasureIcon,
-    text: 'Save 14+ custom blouse measurements once — reuse on any future order.'
+    text: 'Save your custom blouse measurements once — reuse on any future order.'
   },
   {
     icon: ScissorsIcon,
@@ -125,8 +125,6 @@ export default function AtelierAuthShell({
   atelierDesc,
   formTitle,
   formSubtitle,
-  showcaseSlot = null,
-  mobileBadgeSlot = null,
   children
 }) {
   return (
@@ -147,8 +145,6 @@ export default function AtelierAuthShell({
             <p className="auth-atelier-desc">{atelierDesc}</p>
           </div>
 
-          {showcaseSlot && <div className="auth-showcase-card">{showcaseSlot}</div>}
-
           <ul className="auth-perks-list">
             {ATELIER_PERKS.map((perk, idx) => {
               const IconComp = perk.icon;
@@ -162,27 +158,10 @@ export default function AtelierAuthShell({
               );
             })}
           </ul>
-
-          <div className="auth-atelier-stats">
-            <div>
-              <div className="auth-stat-val">14+</div>
-              <div className="auth-stat-lbl">Fit points saved</div>
-            </div>
-            <div>
-              <div className="auth-stat-val">7 Days</div>
-              <div className="auth-stat-lbl">Free alteration</div>
-            </div>
-            <div>
-              <div className="auth-stat-val">100%</div>
-              <div className="auth-stat-lbl">Custom tailored</div>
-            </div>
-          </div>
         </aside>
 
         {/* Form Panel */}
         <section className="auth-form-panel">
-          {mobileBadgeSlot && <div className="auth-mobile-badge">{mobileBadgeSlot}</div>}
-
           <div className="auth-mode-tabs" role="tablist" aria-label="Account mode">
             <Link
               to="/login"
