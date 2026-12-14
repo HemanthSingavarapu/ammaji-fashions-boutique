@@ -1,5 +1,5 @@
 import { NavLink, Link, useNavigate } from 'react-router-dom';
-import { useContext, useState, useEffect } from 'react';
+import { useContext, useState, useEffect, useRef } from 'react';
 import { AuthContext } from '../context/AuthContext';
 import { usePaymentGuard } from '../context/PaymentGuardContext';
 import { useTheme } from '../context/ThemeContext';
@@ -44,6 +44,7 @@ function Navbar() {
   const [deliveryCity, setDeliveryCity] = useState(() => savedLocInit?.label || 'Add delivery location');
   const [checkingPincode, setCheckingPincode] = useState(false);
   const [detectingLocation, setDetectingLocation] = useState(false);
+  const navPinSeqRef = useRef(0);
   const [savedAddresses, setSavedAddresses] = useState(() => readSavedAddressesCache(user?.id));
   const [selectedAddressId, setSelectedAddressId] = useState(() => readSelectedAddressId(user?.id));
   const [showAddAddressInNav, setShowAddAddressInNav] = useState(false);
@@ -217,19 +218,45 @@ function Navbar() {
     });
   };
 
-  const handleCheckNavPincode = async (e) => {
-    e.preventDefault();
+  const runNavPincodeLookup = async (pinToCheck) => {
+    const seq = ++navPinSeqRef.current;
     setCheckingPincode(true);
     try {
-      const res = await lookupPincodeDetails(navPincode);
+      const res = await lookupPincodeDetails(pinToCheck);
+      if (seq !== navPinSeqRef.current) return;
       if (res.ok) {
         setDeliveryCity(res.label);
-        setPincodeResult({ ok: true, msg: res.msg });
+        setPincodeResult({
+          ok: true,
+          msg: res.msg,
+          city: res.city || res.area || res.district || '',
+          district: res.district || '',
+          state: res.state || ''
+        });
       } else {
         setPincodeResult({ ok: false, msg: res.msg });
       }
     } finally {
+      if (seq === navPinSeqRef.current) {
+        setCheckingPincode(false);
+      }
+    }
+  };
+
+  const handleCheckNavPincode = async (e) => {
+    e.preventDefault();
+    await runNavPincodeLookup(navPincode);
+  };
+
+  const handleNavPincodeChange = (val) => {
+    const clean = val.replace(/\D/g, '').slice(0, 6);
+    setNavPincode(clean);
+    if (clean.length === 6) {
+      runNavPincodeLookup(clean);
+    } else {
+      navPinSeqRef.current += 1;
       setCheckingPincode(false);
+      setPincodeResult(null);
     }
   };
 
@@ -622,7 +649,7 @@ function Navbar() {
                     placeholder="e.g. 530016"
                     maxLength={6}
                     value={navPincode}
-                    onChange={e => setNavPincode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    onChange={e => handleNavPincodeChange(e.target.value)}
                   />
                   <button
                     type="submit"

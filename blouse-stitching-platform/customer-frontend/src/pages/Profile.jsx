@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState, useCallback } from 'react';
+import { useContext, useEffect, useState, useCallback, useRef } from 'react';
 import { AuthContext } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { Navigate, Link } from 'react-router-dom';
@@ -25,6 +25,11 @@ import {
   selectDeliveryAddress,
   formatAddressLines
 } from '../utils/addressBook';
+import {
+  combineCityAndDistrict,
+  lookupPincodeDetails,
+  splitCityAndDistrict
+} from '../utils/locationLookup';
 
 function Profile() {
   const { user, login, refreshUser } = useContext(AuthContext);
@@ -49,9 +54,13 @@ function Profile() {
     email: '',
     address: '',
     city: '',
+    district: '',
     state: '',
     pincode: ''
   });
+  const [lookingUpProfilePin, setLookingUpProfilePin] = useState(false);
+  const [profilePinStatus, setProfilePinStatus] = useState(null);
+  const profilePinSeqRef = useRef(0);
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileSavedMsg, setProfileSavedMsg] = useState('');
   const [profileError, setProfileError] = useState('');
@@ -61,19 +70,69 @@ function Profile() {
   const [addressFormMode, setAddressFormMode] = useState(null); // null | 'add' | addressObject
   const [addressSaving, setAddressSaving] = useState(false);
 
+  const fetchProfilePincode = async (cleanPin) => {
+    const seq = ++profilePinSeqRef.current;
+    setLookingUpProfilePin(true);
+    setProfilePinStatus(null);
+    try {
+      const res = await lookupPincodeDetails(cleanPin, { persistNavbar: false });
+      if (seq !== profilePinSeqRef.current) return;
+      if (res.ok) {
+        setProfileForm((prev) => ({
+          ...prev,
+          city: res.city || res.area || res.district || '',
+          district: res.district || '',
+          state: res.state || ''
+        }));
+        setProfilePinStatus({ ok: true, msg: res.msg });
+      } else {
+        setProfileForm((prev) => ({
+          ...prev,
+          city: '',
+          district: '',
+          state: ''
+        }));
+        setProfilePinStatus({ ok: false, msg: res.msg });
+      }
+    } finally {
+      if (seq === profilePinSeqRef.current) {
+        setLookingUpProfilePin(false);
+      }
+    }
+  };
+
+  const handleProfilePinChange = (val) => {
+    const clean = val.replace(/\D/g, '').slice(0, 6);
+    setProfileForm((prev) => ({ ...prev, pincode: clean }));
+    if (clean.length === 6) {
+      fetchProfilePincode(clean);
+    } else {
+      profilePinSeqRef.current += 1;
+      setLookingUpProfilePin(false);
+      setProfilePinStatus(null);
+    }
+  };
+
   const startEditingProfile = () => {
+    const parsed = splitCityAndDistrict(user?.city);
+    const initPin = String(user?.pincode || '').replace(/\D/g, '').slice(0, 6);
     setProfileForm({
       name: user?.name || '',
       email: user?.email || '',
       address: user?.address || '',
-      city: user?.city || '',
+      city: parsed.city,
+      district: parsed.district,
       state: user?.state || '',
-      pincode: user?.pincode || ''
+      pincode: initPin
     });
+    setProfilePinStatus(null);
     setProfileError('');
     setProfileSavedMsg('');
     setShowProfileDetails(true);
     setIsEditingProfile(true);
+    if (initPin.length === 6 && (!parsed.city || !parsed.district || !user?.state)) {
+      fetchProfilePincode(initPin);
+    }
   };
 
   const handleSaveProfile = async (e) => {
@@ -104,7 +163,7 @@ function Profile() {
         name: cleanName,
         email: cleanEmail,
         address: profileForm.address.trim(),
-        city: profileForm.city.trim(),
+        city: combineCityAndDistrict(profileForm.city, profileForm.district),
         state: profileForm.state.trim(),
         pincode: cleanPin
       });
@@ -496,10 +555,41 @@ function Profile() {
                       />
                     </div>
 
-                    <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.7rem'}}>
+                    <div>
+                      <label htmlFor="edit-profile-pincode" style={{fontSize: '0.76rem', fontWeight: 600, display: 'block', marginBottom: '0.25rem'}}>
+                        PIN Code (6 digits) {lookingUpProfilePin ? '(Fetching...)' : ''}
+                      </label>
+                      <input
+                        id="edit-profile-pincode"
+                        type="text"
+                        maxLength={6}
+                        className="form-control"
+                        value={profileForm.pincode}
+                        onChange={(e) => handleProfilePinChange(e.target.value)}
+                        placeholder="530016"
+                      />
+                      {profilePinStatus && (
+                        <div
+                          style={{
+                            marginTop: '0.4rem',
+                            padding: '0.4rem 0.65rem',
+                            borderRadius: '6px',
+                            fontSize: '0.76rem',
+                            fontWeight: 600,
+                            backgroundColor: profilePinStatus.ok ? 'rgba(22, 163, 74, 0.1)' : 'rgba(220, 38, 38, 0.1)',
+                            border: `1px solid ${profilePinStatus.ok ? 'rgba(22, 163, 74, 0.35)' : 'rgba(220, 38, 38, 0.35)'}`,
+                            color: profilePinStatus.ok ? '#15803D' : '#DC2626'
+                          }}
+                        >
+                          {profilePinStatus.ok ? `✓ ${profilePinStatus.msg}` : profilePinStatus.msg}
+                        </div>
+                      )}
+                    </div>
+
+                    <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '0.7rem'}}>
                       <div>
                         <label htmlFor="edit-profile-city" style={{fontSize: '0.76rem', fontWeight: 600, display: 'block', marginBottom: '0.25rem'}}>
-                          City
+                          City / Town
                         </label>
                         <input
                           id="edit-profile-city"
@@ -507,7 +597,20 @@ function Profile() {
                           className="form-control"
                           value={profileForm.city}
                           onChange={(e) => setProfileForm({ ...profileForm, city: e.target.value })}
-                          placeholder="Visakhapatnam"
+                          placeholder="Auto-filled from PIN"
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="edit-profile-district" style={{fontSize: '0.76rem', fontWeight: 600, display: 'block', marginBottom: '0.25rem'}}>
+                          District
+                        </label>
+                        <input
+                          id="edit-profile-district"
+                          type="text"
+                          className="form-control"
+                          value={profileForm.district}
+                          onChange={(e) => setProfileForm({ ...profileForm, district: e.target.value })}
+                          placeholder="Auto-filled from PIN"
                         />
                       </div>
                       <div>
@@ -520,24 +623,9 @@ function Profile() {
                           className="form-control"
                           value={profileForm.state}
                           onChange={(e) => setProfileForm({ ...profileForm, state: e.target.value })}
-                          placeholder="Andhra Pradesh"
+                          placeholder="Auto-filled from PIN"
                         />
                       </div>
-                    </div>
-
-                    <div>
-                      <label htmlFor="edit-profile-pincode" style={{fontSize: '0.76rem', fontWeight: 600, display: 'block', marginBottom: '0.25rem'}}>
-                        PIN Code (6 digits)
-                      </label>
-                      <input
-                        id="edit-profile-pincode"
-                        type="text"
-                        maxLength={6}
-                        className="form-control"
-                        value={profileForm.pincode}
-                        onChange={(e) => setProfileForm({ ...profileForm, pincode: e.target.value.replace(/\D/g, '').slice(0, 6) })}
-                        placeholder="530016"
-                      />
                     </div>
 
                     <div style={{display: 'flex', gap: '0.65rem', marginTop: '0.25rem'}}>

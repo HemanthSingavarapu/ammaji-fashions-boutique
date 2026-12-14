@@ -23,7 +23,12 @@ import {
   readSavedMeasurementsCache,
   writeSavedMeasurementsCache
 } from '../utils/measurementCache';
-import { readSavedDeliveryLocation, lookupPincodeDetails } from '../utils/locationLookup';
+import {
+  combineCityAndDistrict,
+  readSavedDeliveryLocation,
+  lookupPincodeDetails,
+  splitCityAndDistrict
+} from '../utils/locationLookup';
 import {
   readSavedAddressesCache,
   writeSavedAddressesCache,
@@ -227,8 +232,12 @@ function Checkout() {
   const [houseNo, setHouseNo] = useState('');
   const [address, setAddress] = useState('');
   const [city, setCity] = useState('');
+  const [district, setDistrict] = useState('');
   const [stateName, setStateName] = useState('');
   const [pincode, setPincode] = useState('');
+  const [lookingUpCheckoutPin, setLookingUpCheckoutPin] = useState(false);
+  const [checkoutPinStatus, setCheckoutPinStatus] = useState(null);
+  const checkoutPinSeqRef = useRef(0);
   const [pickupAddress, setPickupAddress] = useState('');
   const [differentPickup, setDifferentPickup] = useState(false);
 
@@ -291,14 +300,53 @@ function Checkout() {
   const amountToPayToday = paymentType === 'ADVANCE_20' ? advance20Amount : finalPayableAmount;
   const remainingAmount = finalPayableAmount - amountToPayToday;
 
+  const fetchCheckoutPincode = useCallback(async (cleanPin) => {
+    const seq = ++checkoutPinSeqRef.current;
+    setLookingUpCheckoutPin(true);
+    setCheckoutPinStatus(null);
+    try {
+      const pinRes = await lookupPincodeDetails(cleanPin, { persistNavbar: false });
+      if (seq !== checkoutPinSeqRef.current) return;
+      if (pinRes.ok) {
+        setCity(pinRes.city || pinRes.area || pinRes.district || '');
+        setDistrict(pinRes.district || '');
+        setStateName(pinRes.state || '');
+        setCheckoutPinStatus({ ok: true, msg: pinRes.msg });
+      } else {
+        setCity('');
+        setDistrict('');
+        setStateName('');
+        setCheckoutPinStatus({ ok: false, msg: pinRes.msg });
+      }
+    } finally {
+      if (seq === checkoutPinSeqRef.current) {
+        setLookingUpCheckoutPin(false);
+      }
+    }
+  }, []);
+
+  const handleCheckoutPinChange = (val) => {
+    const clean = val.replace(/\D/g, '').slice(0, 6);
+    setPincode(clean);
+    if (clean.length === 6) {
+      fetchCheckoutPincode(clean);
+    } else {
+      checkoutPinSeqRef.current += 1;
+      setLookingUpCheckoutPin(false);
+      setCheckoutPinStatus(null);
+    }
+  };
+
   const applyAddressToFields = useCallback((addr) => {
     if (!addr) return;
+    const parsedCity = splitCityAndDistrict(addr.city);
     setSelectedCheckoutAddress(addr);
     setRecipientName(addr.name || user?.name || '');
     setRecipientMobile(addr.mobile || user?.mobile || '');
     setHouseNo(addr.houseNo || '');
     setAddress(addr.street || '');
-    setCity(addr.city || '');
+    setCity(parsedCity.city);
+    setDistrict(parsedCity.district);
     setStateName(addr.state || '');
     setPincode(addr.pincode || '');
     const combined = [addr.houseNo, addr.street, addr.city].filter(Boolean).join(', ');
@@ -327,11 +375,17 @@ function Checkout() {
         } else {
           setAddress(savedAddr);
         }
-        setCity(user.city || '');
-        setStateName(user.state || '');
+        const parsedFallback = splitCityAndDistrict(user.city);
         const savedNavLoc = readSavedDeliveryLocation();
-        setPincode(user.pincode || savedNavLoc?.pincode || '');
+        const fallbackPin = String(user.pincode || savedNavLoc?.pincode || '').replace(/\D/g, '').slice(0, 6);
+        setCity(parsedFallback.city);
+        setDistrict(parsedFallback.district);
+        setStateName(user.state || '');
+        setPincode(fallbackPin);
         setPickupAddress(savedAddr);
+        if (fallbackPin.length === 6 && (!parsedFallback.city || !parsedFallback.district || !user.state)) {
+          fetchCheckoutPincode(fallbackPin);
+        }
       }
 
       api.get('/users/me/addresses')
@@ -495,7 +549,7 @@ function Checkout() {
           mobile: recipientMobile.trim() || user?.mobile || '',
           houseNo: houseNo.trim(),
           street: address.trim(),
-          city: city.trim(),
+          city: combineCityAndDistrict(city, district),
           state: stateName.trim(),
           pincode: pincode.trim()
         };
@@ -567,7 +621,7 @@ function Checkout() {
           mobile: (recipientMobile || user?.mobile || '').trim(),
           houseNo: houseNo.trim(),
           street: address.trim(),
-          city: city.trim(),
+          city: combineCityAndDistrict(city, district),
           state: stateName.trim(),
           pincode: pincode.trim(),
           isDefault: true
@@ -1436,7 +1490,7 @@ function Checkout() {
 
                   <div>
                     <label htmlFor="checkout-pincode" className="form-label">
-                      PINCODE <span style={{color: 'red'}}>*</span>
+                      PINCODE <span style={{color: 'red'}}>*</span> {lookingUpCheckoutPin ? '(Fetching...)' : ''}
                     </label>
                     <input
                       id="checkout-pincode"
@@ -1446,19 +1500,64 @@ function Checkout() {
                       className="form-control"
                       maxLength={6}
                       value={pincode}
-                      onChange={async (e) => {
-                        const clean = e.target.value.replace(/\D/g, '').slice(0, 6);
-                        setPincode(clean);
-                        if (clean.length === 6) {
-                          const pinRes = await lookupPincodeDetails(clean);
-                          if (pinRes.ok) {
-                            setCity(prev => prev || pinRes.district || '');
-                            setStateName(prev => prev || pinRes.state || '');
-                          }
-                        }
-                      }}
+                      onChange={(e) => handleCheckoutPinChange(e.target.value)}
                       required
                       placeholder="530016"
+                    />
+                  </div>
+                </div>
+
+                {checkoutPinStatus && (
+                  <div
+                    style={{
+                      padding: '0.45rem 0.75rem',
+                      borderRadius: '6px',
+                      fontSize: '0.8rem',
+                      fontWeight: 600,
+                      backgroundColor: checkoutPinStatus.ok ? 'rgba(22, 163, 74, 0.1)' : 'rgba(220, 38, 38, 0.1)',
+                      border: `1px solid ${checkoutPinStatus.ok ? 'rgba(22, 163, 74, 0.35)' : 'rgba(220, 38, 38, 0.35)'}`,
+                      color: checkoutPinStatus.ok ? '#15803D' : '#DC2626'
+                    }}
+                  >
+                    {checkoutPinStatus.ok ? `✓ ${checkoutPinStatus.msg}` : checkoutPinStatus.msg}
+                  </div>
+                )}
+
+                <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '1rem'}}>
+                  <div>
+                    <label htmlFor="checkout-city" className="form-label">CITY / TOWN</label>
+                    <input
+                      id="checkout-city"
+                      name="city"
+                      type="text"
+                      className="form-control"
+                      value={city}
+                      onChange={e => setCity(e.target.value)}
+                      placeholder="Auto-filled from PIN"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="checkout-district" className="form-label">DISTRICT</label>
+                    <input
+                      id="checkout-district"
+                      name="district"
+                      type="text"
+                      className="form-control"
+                      value={district}
+                      onChange={e => setDistrict(e.target.value)}
+                      placeholder="Auto-filled from PIN"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="checkout-state" className="form-label">STATE</label>
+                    <input
+                      id="checkout-state"
+                      name="state"
+                      type="text"
+                      className="form-control"
+                      value={stateName}
+                      onChange={e => setStateName(e.target.value)}
+                      placeholder="Auto-filled from PIN"
                     />
                   </div>
                 </div>

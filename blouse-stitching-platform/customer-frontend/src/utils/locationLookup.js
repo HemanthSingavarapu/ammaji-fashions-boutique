@@ -26,9 +26,58 @@ export function saveDeliveryLocation(loc) {
   } catch {}
 }
 
-function buildDeliveryMessage(pin, area, district, state) {
-  const place = [area, district, state].filter(Boolean).join(', ');
-  if (place) return place;
+const pincodeCache = new Map();
+
+function cleanPostalField(raw) {
+  const val = String(raw || '')
+    .replace(/\s*\((Urban|Rural)\)\s*$/i, '')
+    .trim();
+  if (!val || /^(na|n\/a|none|null|-|not available|not known)$/i.test(val)) {
+    return '';
+  }
+  return val;
+}
+
+export function combineCityAndDistrict(city, district) {
+  const cleanCity = String(city || '').trim();
+  const cleanDistrict = String(district || '').trim();
+  if (!cleanCity) return cleanDistrict;
+  if (!cleanDistrict) return cleanCity;
+  const lowerCity = cleanCity.toLowerCase();
+  const lowerDist = cleanDistrict.toLowerCase();
+  if (lowerCity === lowerDist || lowerCity.includes(lowerDist)) {
+    return cleanCity;
+  }
+  return `${cleanCity}, ${cleanDistrict}`;
+}
+
+export function splitCityAndDistrict(combinedCity) {
+  const raw = String(combinedCity || '').trim();
+  if (!raw) return { city: '', district: '' };
+  const idx = raw.lastIndexOf(',');
+  if (idx > 0) {
+    const cityPart = raw.slice(0, idx).trim();
+    const distPart = raw.slice(idx + 1).trim();
+    if (cityPart && distPart) {
+      return { city: cityPart, district: distPart };
+    }
+  }
+  return { city: raw, district: '' };
+}
+
+function buildDeliveryMessage(pin, area, district, state, city = '') {
+  const parts = [];
+  const seen = new Set();
+  [area, city, district, state].forEach((part) => {
+    const clean = String(part || '').trim();
+    if (!clean) return;
+    const key = clean.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      parts.push(clean);
+    }
+  });
+  if (parts.length > 0) return parts.join(', ');
   return pin ? `PIN ${pin}` : '';
 }
 
@@ -41,10 +90,19 @@ function buildNavbarLabel(pin, area, district) {
   return pin ? `PIN ${pin}` : 'Add delivery location';
 }
 
-export async function lookupPincodeDetails(rawPin) {
+export async function lookupPincodeDetails(rawPin, options = {}) {
+  const { persistNavbar = true } = options;
   const pin = String(rawPin || '').replace(/\D/g, '').slice(0, 6);
   if (pin.length !== 6) {
     return { ok: false, msg: 'Please enter a valid 6-digit Indian PIN code.' };
+  }
+
+  if (pincodeCache.has(pin)) {
+    const cached = pincodeCache.get(pin);
+    if (cached.ok && persistNavbar) {
+      saveDeliveryLocation(cached);
+    }
+    return cached;
   }
 
   const controller = new AbortController();
@@ -61,26 +119,33 @@ export async function lookupPincodeDetails(rawPin) {
       const entry = Array.isArray(data) ? data[0] : null;
       if (entry?.Status === 'Success' && Array.isArray(entry.PostOffice) && entry.PostOffice.length > 0) {
         const primary = entry.PostOffice[0];
-        const area = (primary.Name || '').trim();
-        const district = (primary.District || '').trim();
-        const state = (primary.State || '').trim();
+        const area = cleanPostalField(primary.Name);
+        const block = cleanPostalField(primary.Block);
+        const taluk = cleanPostalField(primary.Taluk);
+        const district = cleanPostalField(primary.District);
+        const state = cleanPostalField(primary.State);
+        const city = block || taluk || area || district;
         const loc = {
           ok: true,
           pincode: pin,
           area,
+          city,
           district,
           state,
-          label: buildNavbarLabel(pin, area, district),
-          msg: buildDeliveryMessage(pin, area, district, state)
+          label: buildNavbarLabel(pin, area || city, district),
+          msg: buildDeliveryMessage(pin, area, district, state, city)
         };
-        saveDeliveryLocation(loc);
+        pincodeCache.set(pin, loc);
+        if (persistNavbar) saveDeliveryLocation(loc);
         return loc;
       }
       if (entry?.Status === 'Error') {
-        return {
+        const notFound = {
           ok: false,
           msg: `PIN code ${pin} was not found in India Post records. Please check the digits and try again.`
         };
+        pincodeCache.set(pin, notFound);
+        return notFound;
       }
     }
   } catch {
@@ -93,12 +158,13 @@ export async function lookupPincodeDetails(rawPin) {
     ok: true,
     pincode: pin,
     area: '',
+    city: isVizag ? 'Visakhapatnam' : '',
     district: isVizag ? 'Visakhapatnam' : '',
     state: isVizag ? 'Andhra Pradesh' : '',
     label: isVizag ? `Visakhapatnam (${pin})` : `PIN ${pin}`,
     msg: buildDeliveryMessage(pin, '', isVizag ? 'Visakhapatnam' : '', isVizag ? 'Andhra Pradesh' : '')
   };
-  saveDeliveryLocation(fallbackLoc);
+  if (persistNavbar) saveDeliveryLocation(fallbackLoc);
   return fallbackLoc;
 }
 

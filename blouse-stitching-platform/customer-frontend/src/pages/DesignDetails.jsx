@@ -1,4 +1,4 @@
-import { useState, useEffect, useContext, useCallback } from 'react';
+import { useState, useEffect, useContext, useCallback, useRef } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -36,6 +36,7 @@ function DesignDetails() {
   const [deliveryResult, setDeliveryResult] = useState(() =>
     savedLoc?.msg ? { success: true, message: savedLoc.msg } : null
   );
+  const designPinSeqRef = useRef(0);
 
   // Wishlist state
   const [isWishlisted, setIsWishlisted] = useState(false);
@@ -91,6 +92,32 @@ function DesignDetails() {
 
   useStorefrontSync(['designs', 'categories'], fetchDesignDetails);
 
+  const runDesignPincodeLookup = async (cleanPin) => {
+    const seq = ++designPinSeqRef.current;
+    setCheckingPincode(true);
+    try {
+      const res = await lookupPincodeDetails(cleanPin);
+      if (seq !== designPinSeqRef.current) return;
+      setDeliveryResult({ success: Boolean(res.ok), message: res.msg });
+    } finally {
+      if (seq === designPinSeqRef.current) {
+        setCheckingPincode(false);
+      }
+    }
+  };
+
+  const handleDesignPinChange = (val) => {
+    const clean = val.replace(/\D/g, '').slice(0, 6);
+    setPincode(clean);
+    if (clean.length === 6) {
+      runDesignPincodeLookup(clean);
+    } else {
+      designPinSeqRef.current += 1;
+      setCheckingPincode(false);
+      setDeliveryResult(null);
+    }
+  };
+
   const handleCheckPincode = async (e) => {
     e.preventDefault();
     const clean = pincode.trim();
@@ -98,13 +125,7 @@ function DesignDetails() {
       setDeliveryResult({ success: false, message: 'Please enter a valid 6-digit Indian PIN code.' });
       return;
     }
-    setCheckingPincode(true);
-    try {
-      const res = await lookupPincodeDetails(clean);
-      setDeliveryResult({ success: Boolean(res.ok), message: res.msg });
-    } finally {
-      setCheckingPincode(false);
-    }
+    await runDesignPincodeLookup(clean);
   };
 
   const handleToggleWishlist = () => {
@@ -460,7 +481,8 @@ function DesignDetails() {
                 type="text" 
                 placeholder="Enter 6-digit PIN code (e.g. 560001)" 
                 value={pincode} 
-                onChange={e => setPincode(e.target.value.slice(0, 6))}
+                maxLength={6}
+                onChange={e => handleDesignPinChange(e.target.value)}
                 style={{
                   flex: 1, 
                   padding: '0.55rem 0.8rem', 
