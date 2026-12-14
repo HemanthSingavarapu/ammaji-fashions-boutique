@@ -70,6 +70,9 @@ function Profile() {
   const [showAddresses, setShowAddresses] = useState(true);
   const [addressFormMode, setAddressFormMode] = useState(null); // null | 'add' | addressObject
   const [addressSaving, setAddressSaving] = useState(false);
+  const [confirmDeleteAddressId, setConfirmDeleteAddressId] = useState(null);
+  const [deletingAddressId, setDeletingAddressId] = useState(null);
+  const [removingDefaultAddress, setRemovingDefaultAddress] = useState(false);
 
   const fetchProfilePincode = async (cleanPin) => {
     const seq = ++profilePinSeqRef.current;
@@ -281,8 +284,26 @@ function Profile() {
     }
   };
 
+  const clearLegacyProfileAddress = async () => {
+    try {
+      const authRes = await api.put('/auth/me', {
+        address: '',
+        city: '',
+        state: '',
+        pincode: ''
+      });
+      if (authRes.data?.token && authRes.data?.user) {
+        login(authRes.data.token, authRes.data.user);
+      } else {
+        await refreshUser?.();
+      }
+    } catch {
+      await refreshUser?.();
+    }
+  };
+
   const handleDeleteAddress = async (addr) => {
-    if (!window.confirm(`Remove saved address for ${addr.name}?`)) return;
+    setDeletingAddressId(addr.id);
     try {
       await api.delete(`/users/me/addresses/${addr.id}`);
       const listRes = await api.get('/users/me/addresses');
@@ -292,10 +313,48 @@ function Profile() {
       setAddresses(nextList);
       writeSavedAddressesCache(userId, nextList);
       syncAddressesAfterDelete(userId, addr.id, nextList);
+      setConfirmDeleteAddressId(null);
+      if (nextList.length === 0) {
+        await clearLegacyProfileAddress();
+      } else {
+        await refreshUser?.();
+      }
       showToast('Address removed.', 'success');
-      await refreshUser?.();
     } catch (err) {
       showToast(err.response?.data?.detail || 'Failed to delete address.', 'warning');
+    } finally {
+      setDeletingAddressId(null);
+    }
+  };
+
+  const handleRemoveProfileDefaultAddress = async () => {
+    setRemovingDefaultAddress(true);
+    try {
+      const defaultSaved = addresses.find((a) => a.isDefault) || (addresses.length === 1 ? addresses[0] : null);
+      if (defaultSaved) {
+        await api.delete(`/users/me/addresses/${defaultSaved.id}`);
+        const listRes = await api.get('/users/me/addresses');
+        const nextList = Array.isArray(listRes.data)
+          ? listRes.data.filter((item) => Number(item.id) !== Number(defaultSaved.id))
+          : addresses.filter((item) => Number(item.id) !== Number(defaultSaved.id));
+        setAddresses(nextList);
+        writeSavedAddressesCache(userId, nextList);
+        syncAddressesAfterDelete(userId, defaultSaved.id, nextList);
+        if (nextList.length === 0) {
+          await clearLegacyProfileAddress();
+        } else {
+          await refreshUser?.();
+        }
+      } else {
+        await clearLegacyProfileAddress();
+      }
+      setProfileSavedMsg('Default address removed.');
+      showToast('Default address removed.', 'success');
+      setTimeout(() => setProfileSavedMsg(''), 3500);
+    } catch (err) {
+      showToast(err.response?.data?.detail || 'Failed to remove default address.', 'warning');
+    } finally {
+      setRemovingDefaultAddress(false);
     }
   };
 
@@ -474,21 +533,39 @@ function Profile() {
                     <div style={{padding: '0.65rem 0 1rem 0'}}>
                       <span style={{display: 'block', fontSize: '0.68rem', textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--text-muted)', marginBottom: '0.15rem'}}>Delivery Address</span>
                       <span style={{color: 'var(--text-main)', lineHeight: 1.5, display: 'block'}}>
-                        {user.address
+                        {user.address || user.city || user.state || user.pincode
                           ? [user.address, user.city, user.state, user.pincode ? `PIN ${user.pincode}` : '']
                               .filter(Boolean)
                               .join(', ')
                           : 'No address set'}
                       </span>
                     </div>
-                    <button
-                      type="button"
-                      onClick={startEditingProfile}
-                      className="btn btn-outline"
-                      style={{width: '100%', padding: '0.6rem 1rem', fontSize: '0.82rem'}}
-                    >
-                      Edit Email &amp; Address
-                    </button>
+                    <div style={{display: 'flex', gap: '0.6rem', flexWrap: 'wrap'}}>
+                      <button
+                        type="button"
+                        onClick={startEditingProfile}
+                        className="btn btn-outline"
+                        style={{flex: 1, padding: '0.6rem 1rem', fontSize: '0.82rem'}}
+                      >
+                        Edit Email &amp; Address
+                      </button>
+                      {(user.address || user.city || user.state || user.pincode) && (
+                        <button
+                          type="button"
+                          onClick={handleRemoveProfileDefaultAddress}
+                          disabled={removingDefaultAddress}
+                          className="btn btn-outline"
+                          style={{
+                            padding: '0.6rem 0.9rem',
+                            fontSize: '0.8rem',
+                            color: 'var(--error-color)',
+                            borderColor: 'var(--error-color)'
+                          }}
+                        >
+                          {removingDefaultAddress ? 'Removing...' : 'Delete Address'}
+                        </button>
+                      )}
+                    </div>
                   </div>
                 ) : (
                   <form onSubmit={handleSaveProfile} style={{display: 'flex', flexDirection: 'column', gap: '0.85rem'}}>
@@ -759,14 +836,37 @@ function Profile() {
                               >
                                 Edit
                               </button>
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteAddress(addr)}
-                                className="btn btn-outline"
-                                style={{padding: '0.28rem 0.65rem', fontSize: '0.74rem', color: 'var(--error-color)', borderColor: 'var(--error-color)'}}
-                              >
-                                Delete
-                              </button>
+                              {confirmDeleteAddressId === addr.id ? (
+                                <>
+                                  <button
+                                    type="button"
+                                    disabled={deletingAddressId === addr.id}
+                                    onClick={() => handleDeleteAddress(addr)}
+                                    className="btn btn-primary"
+                                    style={{padding: '0.28rem 0.7rem', fontSize: '0.74rem', backgroundColor: '#DC2626', borderColor: '#DC2626', color: '#fff'}}
+                                  >
+                                    {deletingAddressId === addr.id ? 'Deleting...' : 'Confirm Delete'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={deletingAddressId === addr.id}
+                                    onClick={() => setConfirmDeleteAddressId(null)}
+                                    className="btn btn-outline"
+                                    style={{padding: '0.28rem 0.65rem', fontSize: '0.74rem'}}
+                                  >
+                                    Cancel
+                                  </button>
+                                </>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteAddressId(addr.id)}
+                                  className="btn btn-outline"
+                                  style={{padding: '0.28rem 0.65rem', fontSize: '0.74rem', color: 'var(--error-color)', borderColor: 'var(--error-color)'}}
+                                >
+                                  Delete
+                                </button>
+                              )}
                             </div>
                           </div>
                         ))}
