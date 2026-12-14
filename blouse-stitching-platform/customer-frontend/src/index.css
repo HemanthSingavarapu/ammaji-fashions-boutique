@@ -610,18 +610,18 @@ ul {
   background: linear-gradient(90deg, rgba(17,17,17,0.84) 0%, rgba(17,17,17,0.45) 55%, rgba(17,17,17,0.15) 100%);
 }
 
-/* 5. Flipkart-Style Compact Product Grid & Card */
+/* 5. Designs 3-Column Grid + Product Card */
 .lp-products-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.5rem 1.25rem;
 }
 
 .lp-product-card {
   background: var(--bg-surface);
   border: 1px solid var(--border-color);
   border-radius: 10px;
-  padding: 0.45rem;
+  padding: 0.48rem;
   box-shadow: var(--shadow-sm);
   display: flex;
   flex-direction: column;
@@ -639,8 +639,7 @@ ul {
 
 .lp-product-img-wrap {
   position: relative;
-  width: 100%;
-  height: 220px;
+  aspect-ratio: 2 / 3;
   border-radius: 7px;
   overflow: hidden;
   background-color: var(--bg-surface-elevated);
@@ -650,7 +649,6 @@ ul {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center top;
   transition: transform 0.55s ease;
   display: block;
 }
@@ -1001,11 +999,7 @@ ul {
   }
   .lp-products-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.85rem;
-  }
-  .lp-product-img-wrap,
-  .hm-skeleton-img {
-    height: 175px;
+    gap: 1rem;
   }
   .lp-category-row {
     grid-template-columns: repeat(4, minmax(130px, 1fr));
@@ -1078,14 +1072,7 @@ ul {
   }
   .lp-products-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.55rem;
-  }
-  .lp-product-card {
-    padding: 0.35rem;
-  }
-  .lp-product-img-wrap,
-  .hm-skeleton-img {
-    height: 118px;
+    gap: 0.65rem;
   }
   .lp-product-wishlist-btn {
     width: 26px;
@@ -1500,7 +1487,7 @@ html {
 
 .hm-skeleton-img {
   width: 100%;
-  height: 220px;
+  aspect-ratio: 2 / 3;
   border-radius: 7px;
 }
 
@@ -1516,20 +1503,20 @@ html {
   animation: hmShimmer 1.4s infinite linear;
 }
 
-/* Design Details Compact Flipkart-Style Gallery Layout */
+/* Design Details Responsive Gallery Layout */
 .dd-layout {
   display: grid;
-  grid-template-columns: 360px minmax(0, 1fr);
-  gap: 2.5rem;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+  gap: 3rem;
   align-items: start;
 }
 
 .dd-gallery-card {
   position: relative;
   width: 100%;
-  max-width: 360px;
+  max-width: 480px;
   margin: 0 auto;
-  border-radius: 10px;
+  border-radius: 12px;
   overflow: hidden;
   background-color: var(--bg-surface-elevated);
   border: 1px solid var(--border-color);
@@ -1539,7 +1526,8 @@ html {
 .dd-main-img,
 .dd-skeleton-img {
   width: 100%;
-  height: 360px;
+  aspect-ratio: 4 / 5;
+  max-height: 460px;
   object-fit: cover;
   object-position: center top;
   display: block;
@@ -1549,24 +1537,25 @@ html {
 @media screen and (max-width: 860px) {
   .dd-layout {
     grid-template-columns: 1fr;
-    gap: 1.5rem;
+    gap: 1.75rem;
   }
   .dd-gallery-card {
-    max-width: 280px;
+    max-width: 360px;
   }
   .dd-main-img,
   .dd-skeleton-img {
-    height: 270px;
+    aspect-ratio: 4 / 4.2;
+    max-height: 340px;
   }
 }
 
 @media screen and (max-width: 480px) {
   .dd-gallery-card {
-    max-width: 225px;
+    max-width: 290px;
   }
   .dd-main-img,
   .dd-skeleton-img {
-    height: 225px;
+    max-height: 290px;
   }
 }
 
