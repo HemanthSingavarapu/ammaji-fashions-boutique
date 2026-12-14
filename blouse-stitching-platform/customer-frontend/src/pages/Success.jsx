@@ -149,15 +149,16 @@ function Success() {
       <div 
         id="printable-invoice" 
         style={{
-          background: '#fff',
+          background: 'var(--bg-surface)',
+          color: 'var(--text-main)',
           borderRadius: '12px',
           border: '1px solid var(--border-color)',
           padding: '2.5rem',
-          boxShadow: '0 4px 14px rgba(0,0,0,0.03)'
+          boxShadow: 'var(--shadow-sm)'
         }}
       >
         {/* Invoice Header */}
-        <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '1px solid #E5E7EB', paddingBottom: '1.25rem', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem'}}>
+        <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '1px solid var(--border-color)', paddingBottom: '1.25rem', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem'}}>
           <div>
             <h2 style={{margin: 0, fontSize: '1.5rem', color: 'var(--primary-color)', fontFamily: 'var(--font-serif)', letterSpacing: '0.5px'}}>
               Ammaji Fashions
@@ -232,13 +233,13 @@ function Success() {
         {/* Minimal Itemized Table */}
         <table style={{width: '100%', borderCollapse: 'collapse', marginBottom: '1.5rem', fontSize: '0.92rem'}}>
           <thead>
-            <tr style={{borderBottom: '1px solid #E5E7EB', color: 'var(--text-muted)', fontSize: '0.82rem', textTransform: 'uppercase'}}>
+            <tr style={{borderBottom: '1px solid var(--border-color)', color: 'var(--text-muted)', fontSize: '0.82rem', textTransform: 'uppercase'}}>
               <th style={{textAlign: 'left', paddingBottom: '0.75rem', fontWeight: 600}}>Description</th>
               <th style={{textAlign: 'right', paddingBottom: '0.75rem', fontWeight: 600}}>Amount</th>
             </tr>
           </thead>
           <tbody>
-            <tr style={{borderBottom: '1px solid #F3F4F6'}}>
+            <tr style={{borderBottom: '1px solid var(--border-color)'}}>
               <td style={{padding: '0.85rem 0'}}>
                 <strong style={{color: 'var(--text-main)'}}>
                   {order.design?.name || order.customDesignName || 'Custom Bespoke Blouse'}
@@ -247,14 +248,14 @@ function Success() {
                   Stitching & Atelier Crafting
                 </div>
               </td>
-              <td style={{textAlign: 'right', padding: '0.85rem 0', fontWeight: 600}}>
+              <td style={{textAlign: 'right', padding: '0.85rem 0', fontWeight: 600, color: 'var(--text-main)'}}>
                 ₹{order.design?.price || order.amount}
               </td>
             </tr>
 
             {/* Courier Row */}
-            <tr style={{borderBottom: '1px solid #F3F4F6'}}>
-              <td style={{padding: '0.85rem 0'}}>
+            <tr style={{borderBottom: '1px solid var(--border-color)'}}>
+              <td style={{padding: '0.85rem 0', color: 'var(--text-main)'}}>
                 <div>
                   {order.courierOption === 'BOUTIQUE' ? 'Home Pickup & Delivery' : 'Self Courier (Return Delivery)'}
                 </div>
@@ -269,14 +270,14 @@ function Success() {
 
             {/* Add-ons if present */}
             {order.design?.price && (order.amount - order.design.price) > 0 && (
-              <tr style={{borderBottom: '1px solid #F3F4F6'}}>
-                <td style={{padding: '0.85rem 0'}}>
+              <tr style={{borderBottom: '1px solid var(--border-color)'}}>
+                <td style={{padding: '0.85rem 0', color: 'var(--text-main)'}}>
                   <div>Selected Custom Add-ons</div>
                   <div style={{fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.15rem'}}>
                     Tassels / Padding / Silk Lining
                   </div>
                 </td>
-                <td style={{textAlign: 'right', padding: '0.85rem 0', fontWeight: 600}}>
+                <td style={{textAlign: 'right', padding: '0.85rem 0', fontWeight: 600, color: 'var(--text-main)'}}>
                   ₹{order.amount - order.design.price}
                 </td>
               </tr>
@@ -285,7 +286,7 @@ function Success() {
         </table>
 
         {/* Clean Summary */}
-        <div style={{borderTop: '1px solid #E5E7EB', paddingTop: '1rem', marginBottom: '1.5rem'}}>
+        <div style={{borderTop: '1px solid var(--border-color)', paddingTop: '1rem', marginBottom: '1.5rem'}}>
           <div style={{maxWidth: '280px', marginLeft: 'auto', fontSize: '0.92rem'}}>
             <div style={{display: 'flex', justifyContent: 'space-between', marginBottom: '0.4rem', color: 'var(--text-muted)'}}>
               <span>Total Stitching:</span>
@@ -302,7 +303,7 @@ function Success() {
               justifyContent: 'space-between', 
               paddingTop: '0.6rem', 
               marginTop: '0.4rem', 
-              borderTop: '2px solid #E5E7EB', 
+              borderTop: '2px solid var(--border-color)', 
               fontSize: '1.15rem', 
               fontWeight: 800,
               color: 'var(--primary-color)'
@@ -340,7 +341,8 @@ function Success() {
 
         {/* Simple Note & Contact */}
         <div style={{
-          background: '#F9FAFB', 
+          background: 'var(--bg-surface-elevated)', 
+          border: '1px solid var(--border-color)',
           borderRadius: '8px', 
           padding: '1rem 1.25rem', 
           fontSize: '0.85rem', 

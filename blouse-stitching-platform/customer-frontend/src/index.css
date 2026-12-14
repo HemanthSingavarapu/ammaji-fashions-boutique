@@ -1017,6 +1017,14 @@ ul {
     visibility: visible;
   }
   #printable-invoice {
+    --bg-surface: #FFFFFF;
+    --bg-surface-elevated: #F7F7F7;
+    --text-main: #1A1A1A;
+    --text-muted: #555555;
+    --primary-color: #111111;
+    --border-color: #E5E5E5;
+    background: #FFFFFF !important;
+    color: #111111 !important;
     position: absolute;
     left: 0;
     top: 0;
