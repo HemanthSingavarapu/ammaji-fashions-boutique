@@ -314,7 +314,7 @@ _Sent via Ammaji Fashions Customer Portal_`;
         d => (d.category?.name || '').toLowerCase() === effectiveTab.toLowerCase()
       );
     }
-    return list.slice(0, 5);
+    return list.slice(0, 4);
   }, [liveDesigns, effectiveTab]);
 
   const handleQuickTrack = (e) => {
@@ -523,7 +523,7 @@ _Sent via Ammaji Fashions Customer Portal_`;
         </div>
       </section>
 
-      {/* 3. FEATURED BLOUSE DESIGNS WITH QUICK FILTER TABS (5 CARDS + VIEW ALL) */}
+      {/* 3. FEATURED BLOUSE DESIGNS WITH QUICK FILTER TABS (4 CARDS + VIEW ALL) */}
       <section style={{padding: '4rem 0', backgroundColor: 'var(--bg-color)', borderBottom: '1px solid var(--border-color)'}}>
         <div className="container">
           {capacityNotice?.enabled && capacityNotice?.message && (
@@ -576,7 +576,7 @@ _Sent via Ammaji Fashions Customer Portal_`;
 
           {!designsLoaded ? (
             <div className="hm-products-five">
-              {[0, 1, 2, 3, 4].map((sk) => (
+              {[0, 1, 2, 3].map((sk) => (
                 <div key={sk} className="hm-skeleton-card" aria-hidden="true">
                   <div className="hm-skeleton-img hm-shimmer" />
                   <div className="hm-skeleton-line hm-shimmer" style={{width: '45%', marginTop: '0.65rem'}} />
