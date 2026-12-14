@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   combineCityAndDistrict,
+  detectCurrentLocation,
   lookupPincodeDetails,
   splitCityAndDistrict
 } from '../utils/locationLookup';
+import { MapPinIcon } from './Icons';
 
 const EMPTY_FORM = {
-  label: 'Home',
+  label: '',
   name: '',
   mobile: '',
   houseNo: '',
@@ -37,8 +39,33 @@ export default function AddressForm({
   });
   const [error, setError] = useState('');
   const [lookingUpPin, setLookingUpPin] = useState(false);
+  const [detectingGps, setDetectingGps] = useState(false);
   const [pinStatus, setPinStatus] = useState(null);
   const lookupSeqRef = useRef(0);
+
+  const handleUseCurrentGps = async () => {
+    setError('');
+    setDetectingGps(true);
+    try {
+      const res = await detectCurrentLocation({ persistNavbar: false });
+      setForm((prev) => ({
+        ...prev,
+        houseNo: prev.houseNo.trim() || res.houseNo || prev.houseNo,
+        street: res.street || res.area || prev.street,
+        city: res.city || res.area || res.district || '',
+        district: res.district || '',
+        state: res.state || '',
+        pincode: res.pincode || prev.pincode
+      }));
+      if (res.msg) {
+        setPinStatus({ ok: true, msg: res.msg });
+      }
+    } catch (err) {
+      setError(err.message || 'Unable to detect your current location.');
+    } finally {
+      setDetectingGps(false);
+    }
+  };
 
   const fetchAndApplyPin = useCallback(async (cleanPin) => {
     const seq = ++lookupSeqRef.current;
@@ -135,31 +162,24 @@ export default function AddressForm({
         </div>
       )}
 
-      <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
-        <span style={{ fontSize: '0.76rem', fontWeight: 600, color: 'var(--text-muted)', marginRight: '0.25rem' }}>Address Type:</span>
-        {['Home', 'Work', 'Other'].map((tag) => {
-          const active = form.label === tag;
-          return (
-            <button
-              key={tag}
-              type="button"
-              onClick={() => setForm((prev) => ({ ...prev, label: tag }))}
-              style={{
-                padding: '0.3rem 0.75rem',
-                fontSize: '0.76rem',
-                fontWeight: 600,
-                borderRadius: '999px',
-                border: active ? '1px solid var(--primary-color)' : '1px solid var(--border-color)',
-                backgroundColor: active ? 'var(--btn-bg)' : 'var(--bg-surface)',
-                color: active ? 'var(--btn-text)' : 'var(--text-main)',
-                cursor: 'pointer'
-              }}
-            >
-              {tag}
-            </button>
-          );
-        })}
-      </div>
+      <button
+        type="button"
+        onClick={handleUseCurrentGps}
+        disabled={detectingGps || lookingUpPin}
+        className="btn btn-outline"
+        style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: '0.45rem',
+          padding: '0.55rem 0.9rem',
+          fontSize: '0.82rem',
+          width: '100%'
+        }}
+      >
+        <MapPinIcon size={15} />
+        <span>{detectingGps ? 'Detecting Current Location...' : 'Use My Current Location (GPS)'}</span>
+      </button>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.75rem' }}>
         <div>

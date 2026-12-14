@@ -42,7 +42,7 @@ def _seed_initial_address_if_empty(user: models.User, db: Session) -> List[model
             street = parts[1].strip()
         initial = models.UserAddress(
             userId=user.id,
-            label="Home",
+            label="",
             name=(user.name or "Customer").strip(),
             mobile=(user.mobile or "").strip(),
             houseNo=house_no,
@@ -92,7 +92,7 @@ def create_my_address(
 
     new_addr = models.UserAddress(
         userId=current_user.id,
-        label=(data.label or "Home").strip() or "Home",
+        label=(data.label or "").strip(),
         name=name_clean,
         mobile=mobile_clean,
         houseNo=(data.houseNo or "").strip(),
@@ -126,7 +126,7 @@ def update_my_address(
         raise HTTPException(status_code=404, detail="Address not found.")
 
     if data.label is not None:
-        addr.label = data.label.strip() or "Home"
+        addr.label = data.label.strip()
     if data.name is not None:
         if not data.name.strip():
             raise HTTPException(status_code=400, detail="Recipient name is required.")
@@ -200,16 +200,23 @@ def delete_my_address(
     db.delete(addr)
     db.commit()
 
-    if was_default:
-        replacement = (
-            db.query(models.UserAddress)
-            .filter(models.UserAddress.userId == current_user.id)
-            .order_by(models.UserAddress.id.desc())
-            .first()
-        )
-        if replacement:
+    replacement = (
+        db.query(models.UserAddress)
+        .filter(models.UserAddress.userId == current_user.id)
+        .order_by(models.UserAddress.isDefault.desc(), models.UserAddress.id.desc())
+        .first()
+    )
+    if replacement:
+        if was_default or not replacement.isDefault:
             replacement.isDefault = True
-            _sync_default_to_user_profile(current_user, replacement)
-            db.commit()
+        _sync_default_to_user_profile(current_user, replacement)
+        db.commit()
+    else:
+        # Clear legacy profile address fields so deleted last address is not re-seeded
+        current_user.address = ""
+        current_user.city = ""
+        current_user.state = ""
+        current_user.pincode = ""
+        db.commit()
 
     return Response(status_code=status.HTTP_200_OK)

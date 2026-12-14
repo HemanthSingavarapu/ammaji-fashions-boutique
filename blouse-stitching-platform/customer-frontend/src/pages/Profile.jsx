@@ -23,6 +23,7 @@ import {
   readSavedAddressesCache,
   writeSavedAddressesCache,
   selectDeliveryAddress,
+  syncAddressesAfterDelete,
   formatAddressLines
 } from '../utils/addressBook';
 import {
@@ -285,10 +286,12 @@ function Profile() {
     try {
       await api.delete(`/users/me/addresses/${addr.id}`);
       const listRes = await api.get('/users/me/addresses');
-      if (Array.isArray(listRes.data)) {
-        setAddresses(listRes.data);
-        writeSavedAddressesCache(userId, listRes.data);
-      }
+      const nextList = Array.isArray(listRes.data)
+        ? listRes.data.filter((item) => Number(item.id) !== Number(addr.id))
+        : addresses.filter((item) => Number(item.id) !== Number(addr.id));
+      setAddresses(nextList);
+      writeSavedAddressesCache(userId, nextList);
+      syncAddressesAfterDelete(userId, addr.id, nextList);
       showToast('Address removed.', 'success');
       await refreshUser?.();
     } catch (err) {
@@ -722,9 +725,6 @@ function Profile() {
                             <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.35rem'}}>
                               <div style={{display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap'}}>
                                 <strong style={{fontSize: '0.92rem', color: 'var(--text-main)'}}>{addr.name}</strong>
-                                <span style={{fontSize: '0.68rem', fontWeight: 700, padding: '0.12rem 0.45rem', borderRadius: '4px', backgroundColor: 'var(--bg-surface)', border: '1px solid var(--border-color)', color: 'var(--text-muted)', textTransform: 'uppercase'}}>
-                                  {addr.label || 'Home'}
-                                </span>
                                 {addr.isDefault && (
                                   <span style={{fontSize: '0.68rem', fontWeight: 700, padding: '0.12rem 0.5rem', borderRadius: '999px', backgroundColor: '#DCFCE7', color: '#166534'}}>
                                     Default

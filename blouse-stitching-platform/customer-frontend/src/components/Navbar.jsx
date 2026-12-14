@@ -13,10 +13,12 @@ import {
   readSavedAddressesCache,
   writeSavedAddressesCache,
   readSelectedAddressId,
+  clearSelectedAddressId,
   pickActiveAddress,
   selectDeliveryAddress,
   formatAddressLines
 } from '../utils/addressBook';
+import { combineCityAndDistrict } from '../utils/locationLookup';
 import api from '../services/api';
 import AddressForm from './AddressForm';
 import './Navbar.css';
@@ -48,6 +50,7 @@ function Navbar() {
   const [savedAddresses, setSavedAddresses] = useState(() => readSavedAddressesCache(user?.id));
   const [selectedAddressId, setSelectedAddressId] = useState(() => readSelectedAddressId(user?.id));
   const [showAddAddressInNav, setShowAddAddressInNav] = useState(false);
+  const [navAddressInitialValues, setNavAddressInitialValues] = useState(null);
   const [savingNavAddress, setSavingNavAddress] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [placeholderIdx, setPlaceholderIdx] = useState(0);
@@ -55,10 +58,17 @@ function Navbar() {
   useEffect(() => {
     const onLocationUpdated = (e) => {
       const loc = e?.detail;
-      if (loc?.label) setDeliveryCity(loc.label);
-      if (loc?.pincode) setNavPincode(loc.pincode);
-      if (loc?.msg) setPincodeResult({ ok: Boolean(loc.ok), msg: loc.msg });
-      if (loc?.addressId) setSelectedAddressId(loc.addressId);
+      if (!loc) {
+        setDeliveryCity('Add delivery location');
+        setNavPincode('');
+        setPincodeResult(null);
+        setSelectedAddressId(null);
+        return;
+      }
+      if (loc.label) setDeliveryCity(loc.label);
+      if (loc.pincode) setNavPincode(loc.pincode);
+      if (loc.msg) setPincodeResult({ ok: Boolean(loc.ok), msg: loc.msg, source: loc.source, gpsData: loc });
+      if (loc.addressId) setSelectedAddressId(loc.addressId);
     };
     const onAddressesUpdated = (e) => {
       if (user?.id && Array.isArray(e?.detail?.list)) {
@@ -68,6 +78,8 @@ function Navbar() {
     const onAddressSelected = (e) => {
       if (e?.detail?.address?.id) {
         setSelectedAddressId(e.detail.address.id);
+      } else if (e?.detail && e.detail.address === null) {
+        setSelectedAddressId(null);
       }
     };
     window.addEventListener('ammaji:location-updated', onLocationUpdated);
@@ -265,9 +277,18 @@ function Navbar() {
     setPincodeResult(null);
     try {
       const res = await detectCurrentLocation();
+      if (user?.id) {
+        clearSelectedAddressId(user.id);
+        setSelectedAddressId(null);
+      }
       if (res.pincode) setNavPincode(res.pincode);
       if (res.label) setDeliveryCity(res.label);
-      setPincodeResult({ ok: true, msg: res.msg });
+      setPincodeResult({
+        ok: true,
+        source: 'gps',
+        msg: res.msg,
+        gpsData: res
+      });
     } catch (err) {
       setPincodeResult({
         ok: false,
@@ -559,11 +580,21 @@ function Navbar() {
             {showAddAddressInNav && user ? (
               <div style={{ maxHeight: '62vh', overflowY: 'auto', paddingRight: '0.2rem' }}>
                 <AddressForm
-                  initialValues={{ name: user?.name || '', mobile: user?.mobile || '', pincode: navPincode || '', isDefault: savedAddresses.length === 0 }}
+                  initialValues={
+                    navAddressInitialValues || {
+                      name: user?.name || '',
+                      mobile: user?.mobile || '',
+                      pincode: navPincode || '',
+                      isDefault: savedAddresses.length === 0
+                    }
+                  }
                   submitLabel="Save & Deliver Here"
                   saving={savingNavAddress}
                   onSubmit={handleSaveNavNewAddress}
-                  onCancel={() => setShowAddAddressInNav(false)}
+                  onCancel={() => {
+                    setShowAddAddressInNav(false);
+                    setNavAddressInitialValues(null);
+                  }}
                 />
               </div>
             ) : (
@@ -591,12 +622,7 @@ function Navbar() {
                               }}
                             >
                               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap', marginBottom: '0.2rem' }}>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                                  <strong style={{ fontSize: '0.86rem' }}>{addr.name}</strong>
-                                  <span style={{ fontSize: '0.66rem', fontWeight: 700, padding: '0.1rem 0.4rem', borderRadius: '4px', border: '1px solid var(--border-color)', color: 'var(--text-muted)', textTransform: 'uppercase' }}>
-                                    {addr.label || 'Home'}
-                                  </span>
-                                </div>
+                                <strong style={{ fontSize: '0.86rem' }}>{addr.name}</strong>
                                 <span style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-muted)' }}>
                                   {addr.mobile}
                                 </span>
@@ -611,7 +637,10 @@ function Navbar() {
                     )}
                     <button
                       type="button"
-                      onClick={() => setShowAddAddressInNav(true)}
+                      onClick={() => {
+                        setNavAddressInitialValues(null);
+                        setShowAddAddressInNav(true);
+                      }}
                       className="btn btn-outline"
                       style={{ width: '100%', padding: '0.5rem 0.85rem', fontSize: '0.8rem', marginBottom: '0.65rem' }}
                     >
@@ -667,9 +696,42 @@ function Navbar() {
                     backgroundColor: pincodeResult.ok ? '#F0FDF4' : '#FEF2F2',
                     border: `1px solid ${pincodeResult.ok ? '#BBF7D0' : '#FECACA'}`,
                     color: pincodeResult.ok ? '#166534' : '#991B1B',
-                    fontSize: '0.85rem'
+                    fontSize: '0.85rem',
+                    borderRadius: '6px'
                   }}>
-                    {pincodeResult.msg}
+                    <div>{pincodeResult.msg}</div>
+                    {pincodeResult.ok && pincodeResult.source === 'gps' && user && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const g = pincodeResult.gpsData || {};
+                          setNavAddressInitialValues({
+                            name: user?.name || '',
+                            mobile: user?.mobile || '',
+                            houseNo: g.houseNo || '',
+                            street: g.street || g.area || '',
+                            city: combineCityAndDistrict(g.city || g.area || g.district, g.district),
+                            district: g.district || '',
+                            state: g.state || '',
+                            pincode: g.pincode || '',
+                            isDefault: savedAddresses.length === 0
+                          });
+                          setShowAddAddressInNav(true);
+                        }}
+                        className="btn btn-outline"
+                        style={{
+                          marginTop: '0.6rem',
+                          width: '100%',
+                          padding: '0.45rem 0.75rem',
+                          fontSize: '0.78rem',
+                          borderColor: '#166534',
+                          color: '#166534',
+                          backgroundColor: '#FFFFFF'
+                        }}
+                      >
+                        + Add House / Door No &amp; Save This Address
+                      </button>
+                    )}
                   </div>
                 )}
               </>

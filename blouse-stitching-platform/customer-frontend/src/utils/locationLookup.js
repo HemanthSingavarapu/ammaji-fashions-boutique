@@ -26,6 +26,14 @@ export function saveDeliveryLocation(loc) {
   } catch {}
 }
 
+export function clearSavedDeliveryLocation() {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.removeItem(DELIVERY_LOC_STORAGE_KEY);
+    window.dispatchEvent(new CustomEvent('ammaji:location-updated', { detail: null }));
+  } catch {}
+}
+
 const pincodeCache = new Map();
 
 function cleanPostalField(raw) {
@@ -208,10 +216,21 @@ async function reverseGeocodeFree(lat, lon) {
       const addr = data?.address || {};
       const pinMatch = String(addr.postcode || '').match(/\d{6}/);
       const area = addr.suburb || addr.neighbourhood || addr.locality || addr.village || '';
-      const district = addr.city || addr.town || addr.state_district || addr.county || '';
+      const road = addr.road || addr.residential || addr.pedestrian || '';
+      const street = [road, area].filter((v, idx, arr) => v && arr.indexOf(v) === idx).join(', ');
+      const city = addr.city || addr.town || addr.village || '';
+      const district = addr.state_district || addr.city || addr.town || addr.county || '';
       const state = addr.state || '';
-      if (pinMatch || district || area) {
-        return { pincode: pinMatch ? pinMatch[0] : '', area, district, state };
+      if (pinMatch || district || area || street) {
+        return {
+          pincode: pinMatch ? pinMatch[0] : '',
+          houseNo: addr.house_number || '',
+          street,
+          area,
+          city,
+          district,
+          state
+        };
       }
     }
   } catch {
@@ -227,50 +246,66 @@ async function reverseGeocodeFree(lat, lon) {
   }
   const data2 = await res2.json();
   const pinMatch2 = String(data2?.postcode || '').match(/\d{6}/);
+  const locality = data2?.locality || '';
+  const city2 = data2?.city || '';
   return {
     pincode: pinMatch2 ? pinMatch2[0] : '',
-    area: data2?.locality || '',
-    district: data2?.city || data2?.principalSubdivision || '',
+    houseNo: '',
+    street: locality,
+    area: locality,
+    city: city2 || locality,
+    district: city2 || data2?.principalSubdivision || '',
     state: data2?.principalSubdivision || ''
   };
 }
 
-export async function detectCurrentLocation() {
+export async function detectCurrentLocation(options = {}) {
+  const { persistNavbar = true } = options;
   const pos = await getBrowserPosition();
   const { latitude, longitude } = pos.coords;
   const geo = await reverseGeocodeFree(latitude, longitude);
 
   if (geo.pincode) {
-    const pinDetails = await lookupPincodeDetails(geo.pincode);
+    const pinDetails = await lookupPincodeDetails(geo.pincode, { persistNavbar: false });
     if (pinDetails.ok) {
       // Prefer street/suburb if richer than post office name
       const finalArea = geo.area || pinDetails.area;
+      const finalStreet = geo.street || finalArea || '';
+      const finalCity = pinDetails.city || geo.city || finalArea;
       const finalDistrict = pinDetails.district || geo.district;
       const finalState = pinDetails.state || geo.state;
       const loc = {
         ...pinDetails,
+        source: 'gps',
+        houseNo: geo.houseNo || '',
+        street: finalStreet,
         area: finalArea,
+        city: finalCity,
         district: finalDistrict,
         state: finalState,
-        label: buildNavbarLabel(geo.pincode, finalArea, finalDistrict),
-        msg: buildDeliveryMessage(geo.pincode, finalArea, finalDistrict, finalState)
+        label: buildNavbarLabel(geo.pincode, finalArea || finalCity, finalDistrict),
+        msg: buildDeliveryMessage(geo.pincode, finalArea, finalDistrict, finalState, finalCity)
       };
-      saveDeliveryLocation(loc);
+      if (persistNavbar) saveDeliveryLocation(loc);
       return loc;
     }
   }
 
-  const labelParts = [geo.area, geo.district].filter(Boolean);
+  const labelParts = [geo.area || geo.city, geo.district].filter(Boolean);
   const label = labelParts.length > 0 ? labelParts.join(', ') : (geo.state || 'Location detected');
   const partialLoc = {
     ok: true,
+    source: 'gps',
     pincode: geo.pincode || '',
+    houseNo: geo.houseNo || '',
+    street: geo.street || geo.area || '',
     area: geo.area || '',
+    city: geo.city || geo.area || geo.district || '',
     district: geo.district || '',
     state: geo.state || '',
     label,
-    msg: [geo.area, geo.district, geo.state].filter(Boolean).join(', ') || label
+    msg: [geo.area, geo.city, geo.district, geo.state].filter(Boolean).join(', ') || label
   };
-  saveDeliveryLocation(partialLoc);
+  if (persistNavbar) saveDeliveryLocation(partialLoc);
   return partialLoc;
 }

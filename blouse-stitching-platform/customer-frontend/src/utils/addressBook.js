@@ -1,4 +1,4 @@
-import { saveDeliveryLocation } from './locationLookup';
+import { clearSavedDeliveryLocation, readSavedDeliveryLocation, saveDeliveryLocation } from './locationLookup';
 
 export function readSavedAddressesCache(userId) {
   if (!userId || typeof window === 'undefined') return [];
@@ -17,6 +17,32 @@ export function writeSavedAddressesCache(userId, list) {
     localStorage.setItem(`ammaji_addresses_${userId}`, JSON.stringify(Array.isArray(list) ? list : []));
     window.dispatchEvent(new CustomEvent('ammaji:addresses-updated', { detail: { userId, list } }));
   } catch {}
+}
+
+export function clearSelectedAddressId(userId) {
+  if (!userId || typeof window === 'undefined') return;
+  try {
+    localStorage.removeItem(`ammaji_selected_address_id_${userId}`);
+  } catch {}
+}
+
+export function syncAddressesAfterDelete(userId, deletedId, remainingList) {
+  if (!userId || typeof window === 'undefined') return;
+  const list = Array.isArray(remainingList) ? remainingList : [];
+  const selectedId = readSelectedAddressId(userId);
+  const currentLoc = readSavedDeliveryLocation();
+  if (list.length === 0) {
+    clearSelectedAddressId(userId);
+    if (!currentLoc || currentLoc.source !== 'gps' || Number(currentLoc.addressId) === Number(deletedId)) {
+      clearSavedDeliveryLocation();
+    }
+    window.dispatchEvent(new CustomEvent('ammaji:selected-address-changed', { detail: { userId, address: null } }));
+    return;
+  }
+  if (Number(selectedId) === Number(deletedId) || Number(currentLoc?.addressId) === Number(deletedId)) {
+    const next = list.find((a) => a.isDefault) || list[0];
+    if (next) selectDeliveryAddress(userId, next);
+  }
 }
 
 export function readSelectedAddressId(userId) {
