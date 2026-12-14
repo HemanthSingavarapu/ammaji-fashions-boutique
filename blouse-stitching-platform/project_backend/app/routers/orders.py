@@ -1,4 +1,5 @@
-from datetime import datetime
+import re
+from datetime import datetime, timedelta
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status, Response
 from fastapi.responses import PlainTextResponse
@@ -8,6 +9,8 @@ from app.database import get_db
 from app import models, schemas
 from app.security import get_current_user, get_optional_current_user
 from app.pdf_service import generate_invoice_pdf, generate_job_card_pdf
+from app.realtime import notify_storefront
+from app.storefront_config import get_storefront_config
 
 router = APIRouter(prefix="/api/orders", tags=["orders"])
 
@@ -40,11 +43,23 @@ def create_order(
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Design not found")
         base_price = design.price
 
-    # Server-side tamper protection: total_amount cannot be less than catalog base price
-    if request.amount is not None and request.amount >= base_price:
+    # Server-side tamper protection: total_amount cannot be less than catalog base price + active addons
+    addon_total = 0.0
+    addon_names = []
+    if request.selectedAddonIds:
+        cfg = get_storefront_config(db)
+        addon_map = {a["id"]: a for a in cfg.get("addons", []) if a.get("active", True)}
+        for aid in request.selectedAddonIds:
+            addon_obj = addon_map.get(aid)
+            if addon_obj:
+                addon_total += float(addon_obj.get("price") or 0.0)
+                addon_names.append(f"{addon_obj['name']} (+₹{round(addon_obj['price'])})")
+
+    min_expected = base_price + addon_total
+    if request.amount is not None and request.amount >= min_expected:
         total_amount = float(request.amount)
     else:
-        total_amount = float(base_price)
+        total_amount = float(min_expected)
 
     # Strict server-side breakdown calculation
     effective_payment_type = request.paymentType if request.paymentType in ["ADVANCE_20", "FULL"] else "ADVANCE_20"
@@ -59,6 +74,8 @@ def create_order(
     s_notes = request.sampleBlouseNotes or ""
 
     special_inst = request.specialInstructions or ""
+    if addon_names and "ADD-ONS REQUESTED:" not in special_inst:
+        special_inst = f"ADD-ONS REQUESTED: {', '.join(addon_names)}\n{special_inst}".strip()
     if m_type == "SAMPLE_BLOUSE":
         sample_tag = "[FITTING METHOD: SAMPLE BLOUSE SENT BY CUSTOMER]"
         if s_notes:
@@ -241,6 +258,114 @@ def cancel_order(
         return get_order_query(db).filter(models.Order.id == order.id).first()
     else:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Order cannot be cancelled at this stage.")
+
+@router.post("/{id}/request-alteration", response_model=schemas.OrderResponse)
+def request_free_alteration(
+    id: int,
+    payload: schemas.AlterationRequestCreate,
+    current_user: models.User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    order = get_order_query(db).filter(
+        models.Order.id == id,
+        models.Order.userId == current_user.id
+    ).first()
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+    if order.orderStatus != "DELIVERED":
+        raise HTTPException(status_code=400, detail="Alteration requests are available after order delivery.")
+    if order.alterationStatus in ("REQUESTED", "IN_PROGRESS"):
+        raise HTTPException(status_code=400, detail="An alteration request is already active for this order.")
+
+    delivered_at = order.updatedAt or order.createdAt
+    if order.statusHistory:
+        for h in order.statusHistory:
+            if h.status == "DELIVERED" and h.createdAt:
+                delivered_at = h.createdAt
+                break
+    if delivered_at and (datetime.utcnow() - delivered_at) > timedelta(days=7):
+        raise HTTPException(status_code=400, detail="Free alteration window (7 days after delivery) has expired.")
+
+    issue_clean = (payload.issue or "").strip()
+    note_clean = (payload.note or "").strip()
+    if not issue_clean:
+        raise HTTPException(status_code=400, detail="Please select the alteration issue.")
+
+    order.alterationStatus = "REQUESTED"
+    order.alterationIssue = issue_clean
+    order.alterationNote = note_clean
+    order.alterationRequestedAt = datetime.utcnow()
+
+    history = models.OrderStatusHistory(
+        orderId=order.id,
+        status="DELIVERED",
+        comment=f"Free Alteration Requested: {issue_clean}{f' — {note_clean}' if note_clean else ''}",
+        updatedBy=current_user.name or "Customer"
+    )
+    db.add(history)
+    db.commit()
+    notify_storefront("orders")
+    return get_order_query(db).filter(models.Order.id == order.id).first()
+
+@router.post("/{id}/pay-balance", response_model=schemas.OrderResponse)
+def submit_balance_payment_utr(
+    id: int,
+    payload: schemas.BalanceUtrSubmitRequest,
+    current_user: models.User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    order = get_order_query(db).filter(
+        models.Order.id == id,
+        models.Order.userId == current_user.id
+    ).first()
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+    if order.orderStatus == "CANCELLED":
+        raise HTTPException(status_code=400, detail="Cannot pay balance for a cancelled order.")
+
+    bal_amt = float(order.balanceAmount or 0.0)
+    if bal_amt <= 0 or order.balancePaymentStatus == "PAID":
+        raise HTTPException(status_code=400, detail="No pending balance due on this order.")
+
+    raw_utr = (payload.utrNumber or "").strip()
+    clean_utr = re.sub(r'[^a-zA-Z0-9]', '', raw_utr).upper()
+    if not clean_utr or len(clean_utr) < 10 or len(clean_utr) > 22:
+        raise HTTPException(
+            status_code=400,
+            detail="A valid 10–22 character UPI Reference / UTR Number is required."
+        )
+
+    dup_payment = db.query(models.Payment).filter(
+        models.Payment.paymentReference == clean_utr,
+        models.Payment.status.in_(["UNDER_REVIEW", "SUCCESS"])
+    ).first()
+    if dup_payment or (order.transactionNumber and order.transactionNumber.upper() == clean_utr):
+        raise HTTPException(
+            status_code=400,
+            detail=f"This UTR ({clean_utr}) has already been used. Please enter your new balance payment UTR."
+        )
+
+    order.balancePaymentStatus = "UNDER_REVIEW"
+    order.balanceTransactionNumber = clean_utr
+
+    pay_row = models.Payment(
+        orderId=order.id,
+        amount=bal_amt,
+        paymentMethod="UPI_BALANCE",
+        paymentReference=clean_utr,
+        status="UNDER_REVIEW"
+    )
+    db.add(pay_row)
+    history = models.OrderStatusHistory(
+        orderId=order.id,
+        status=order.orderStatus,
+        comment=f"Customer submitted remaining balance payment (₹{round(bal_amt)}) with UTR: {clean_utr}. Awaiting verification.",
+        updatedBy=current_user.name or "Customer"
+    )
+    db.add(history)
+    db.commit()
+    notify_storefront("orders")
+    return get_order_query(db).filter(models.Order.id == order.id).first()
 
 @router.get("/{id}/invoice")
 def download_invoice(id: int, db: Session = Depends(get_db)):

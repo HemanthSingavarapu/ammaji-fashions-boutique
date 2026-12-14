@@ -42,6 +42,16 @@ import {
   formatOrderDeliveryAddress
 } from '../utils/addressBook';
 import AddressForm from '../components/AddressForm';
+import { AddonPreviewIllustration } from '../components/AddonPreviewGraphic';
+import { useStorefrontSync } from '../utils/realtime';
+
+const DEFAULT_FALLBACK_ADDONS = [
+  { id: 'tassels', name: 'Designer Tassels', price: 150, description: 'Handcrafted gold-bead & silk thread latkans tied to your back dori.', previewStyle: 'tassels', previewNote: 'Hand-beaded bridal silk latkans matching your saree border.', imageUrl: '', active: true },
+  { id: 'padded', name: 'Padded Cups', price: 250, description: 'Soft breathable contoured inner cups stitched seamlessly into the lining.', previewStyle: 'padded', previewNote: 'Smooth structured support without visible bra straps.', imageUrl: '', active: true },
+  { id: 'premiumLining', name: 'Premium Silk Lining', price: 200, description: 'Upgraded mulmul / silk-blend inner lining for rich drape & comfort.', previewStyle: 'lining', previewNote: 'Pre-washed skin-friendly inner fabric preventing irritation.', imageUrl: '', active: true },
+  { id: 'sareeFallPico', name: 'Saree Fall & Pico', price: 150, description: 'Matching cotton fall neatly stitched + clean pico edging on both saree ends.', previewStyle: 'fall_pico', previewNote: 'Invisible hand-hemming matched to your saree shade.', imageUrl: '', active: true },
+  { id: 'contrastPiping', name: 'Contrast Piping', price: 100, description: 'Crisp contrasting zari or silk piping around neckline, sleeves, and waist.', previewStyle: 'piping', previewNote: 'Clean cord piping framing the neck and sleeve edges.', imageUrl: '', active: true }
+];
 
 const COMPLETED_CHECKOUT_STORAGE_KEY = 'ammaji_completed_checkout_keys';
 
@@ -278,27 +288,39 @@ function Checkout() {
     }
   };
   
-  // Customizations
-  const [addons, setAddons] = useState({
-    tassels: false,
-    padded: false,
-    premiumLining: false
-  });
-  
-  const ADDON_PRICES = {
-    tassels: 150,
-    padded: 250,
-    premiumLining: 200
-  };
-  
+  // Admin-controlled Customizations & Capacity Notice
+  const [availableAddons, setAvailableAddons] = useState(DEFAULT_FALLBACK_ADDONS);
+  const [capacityNotice, setCapacityNotice] = useState({ enabled: false, title: '', message: '' });
+  const [addons, setAddons] = useState({});
+  const [previewAddon, setPreviewAddon] = useState(null);
+
+  const fetchStorefrontConfig = useCallback(() => {
+    api.get('/storefront-config')
+      .then((res) => {
+        if (Array.isArray(res.data?.addons)) {
+          setAvailableAddons(res.data.addons.filter((a) => a.active !== false));
+        }
+        if (res.data?.capacityNotice) {
+          setCapacityNotice(res.data.capacityNotice);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    fetchStorefrontConfig();
+  }, [fetchStorefrontConfig]);
+
+  useStorefrontSync(['settings'], fetchStorefrontConfig);
+
   // Courier charges are excluded from online stitching order total (billed at actuals with bill copy shared)
   const COURIER_RETURN_CHARGE = 0;
   const COURIER_BOUTIQUE_CHARGE = 0;
 
   // Real-time calculations (declared at top level)
-  const addonsTotal = (addons.tassels ? ADDON_PRICES.tassels : 0) + 
-                      (addons.padded ? ADDON_PRICES.padded : 0) + 
-                      (addons.premiumLining ? ADDON_PRICES.premiumLining : 0);
+  const selectedAddonItems = availableAddons.filter((item) => Boolean(addons[item.id]));
+  const selectedAddonIds = selectedAddonItems.map((item) => item.id);
+  const addonsTotal = selectedAddonItems.reduce((sum, item) => sum + Number(item.price || 0), 0);
 
   const designPrice = design ? Number(design.price || 0) : 0;
   const finalPayableAmount = designPrice + addonsTotal;
@@ -624,9 +646,9 @@ function Checkout() {
       finalAddress = `DELIVERY: ${formattedDelivery} | PICKUP: ${pickupAddress.trim()}`;
     }
     let finalInstructions = instructions;
-    const selectedAddons = Object.keys(addons).filter(key => addons[key]);
-    if (selectedAddons.length > 0) {
-      finalInstructions = `ADD-ONS REQUESTED: ${selectedAddons.join(', ')}\n` + finalInstructions;
+    if (selectedAddonItems.length > 0) {
+      const addonSummary = selectedAddonItems.map((a) => `${a.name} (+₹${Number(a.price || 0)})`).join(', ');
+      finalInstructions = `ADD-ONS REQUESTED: ${addonSummary}\n` + finalInstructions;
     }
     if (courierOption === 'BOUTIQUE') {
       finalInstructions = `PICKUP SLOT: ${pickupDay} - ${pickupSlot}\n` + finalInstructions;
@@ -667,7 +689,8 @@ function Checkout() {
       amount: finalPayableAmount,
       paymentType: paymentType,
       paidAmount: amountToPayToday,
-      balanceAmount: remainingAmount
+      balanceAmount: remainingAmount,
+      selectedAddonIds
     };
   };
 
@@ -963,6 +986,26 @@ function Checkout() {
         
         {step === 1 && (
           <div>
+            {capacityNotice?.enabled && capacityNotice?.message && (
+              <div style={{
+                marginBottom: '1.5rem',
+                padding: '0.9rem 1.15rem',
+                borderRadius: '8px',
+                backgroundColor: 'rgba(217, 119, 6, 0.12)',
+                border: '1px solid rgba(217, 119, 6, 0.4)',
+                color: 'var(--text-main)',
+                display: 'flex',
+                alignItems: 'flex-start',
+                gap: '0.65rem',
+                fontSize: '0.88rem'
+              }}>
+                <ClockIcon size={18} color="#D97706" />
+                <div>
+                  {capacityNotice.title && <strong style={{color: '#D97706', display: 'block', marginBottom: '0.15rem'}}>{capacityNotice.title}</strong>}
+                  <span>{capacityNotice.message}</span>
+                </div>
+              </div>
+            )}
             <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '2.5rem', paddingBottom: '1.5rem', borderBottom: '1px solid var(--border-color)', gap: '2rem', flexWrap: 'wrap'}}>
               <div style={{flex: '1', minWidth: '300px'}}>
                 <h3 style={{fontSize: '1.5rem', marginBottom: '0.5rem'}}>{design.name}</h3>
@@ -1694,31 +1737,72 @@ function Checkout() {
               </div>
             )}
 
-            {/* Customizations */}
-            <h4 style={{fontFamily: 'var(--font-sans)', fontSize: '1.2rem', color: 'var(--primary-color)', marginTop: '2.5rem', marginBottom: '1rem'}}>Premium Customizations (Optional)</h4>
-            <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', marginBottom: '2rem'}}>
-              <label htmlFor="addon-tassels" style={{display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', padding: '1rem', border: '1px solid var(--border-color)', borderRadius: '6px', backgroundColor: addons.tassels ? 'var(--bg-surface-elevated)' : 'transparent'}}>
-                <input id="addon-tassels" name="addonTassels" type="checkbox" checked={addons.tassels} onChange={e => setAddons({...addons, tassels: e.target.checked})} />
-                <div>
-                  <div style={{fontWeight: 'bold'}}>Designer Tassels</div>
-                  <div style={{fontSize: '0.85rem', color: 'var(--text-muted)'}}>+ ₹{ADDON_PRICES.tassels}</div>
+            {/* Admin-Configured Customizations & Previews */}
+            {availableAddons.length > 0 && (
+              <>
+                <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: '0.5rem', marginTop: '2.5rem', marginBottom: '1rem'}}>
+                  <h4 style={{fontFamily: 'var(--font-sans)', fontSize: '1.2rem', color: 'var(--primary-color)', margin: 0}}>
+                    Premium Customizations (Optional)
+                  </h4>
+                  <span style={{fontSize: '0.78rem', color: 'var(--text-muted)'}}>
+                    Tap Preview on any option to see finish details
+                  </span>
                 </div>
-              </label>
-              <label htmlFor="addon-padded" style={{display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', padding: '1rem', border: '1px solid var(--border-color)', borderRadius: '6px', backgroundColor: addons.padded ? 'var(--bg-surface-elevated)' : 'transparent'}}>
-                <input id="addon-padded" name="addonPadded" type="checkbox" checked={addons.padded} onChange={e => setAddons({...addons, padded: e.target.checked})} />
-                <div>
-                  <div style={{fontWeight: 'bold'}}>Padded Cups</div>
-                  <div style={{fontSize: '0.85rem', color: 'var(--text-muted)'}}>+ ₹{ADDON_PRICES.padded}</div>
+                <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem', marginBottom: '2rem'}}>
+                  {availableAddons.map((addon) => {
+                    const checked = Boolean(addons[addon.id]);
+                    return (
+                      <div
+                        key={addon.id}
+                        style={{
+                          padding: '1rem',
+                          border: checked ? '1.5px solid var(--primary-color)' : '1px solid var(--border-color)',
+                          borderRadius: '8px',
+                          backgroundColor: checked ? 'var(--cream-surface)' : 'var(--bg-surface)',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          justifyContent: 'space-between',
+                          gap: '0.7rem'
+                        }}
+                      >
+                        <label
+                          htmlFor={`addon-${addon.id}`}
+                          style={{display: 'flex', alignItems: 'flex-start', gap: '0.55rem', cursor: 'pointer'}}
+                        >
+                          <input
+                            id={`addon-${addon.id}`}
+                            name={`addon_${addon.id}`}
+                            type="checkbox"
+                            checked={checked}
+                            onChange={(e) => setAddons((prev) => ({ ...prev, [addon.id]: e.target.checked }))}
+                            style={{marginTop: '3px'}}
+                          />
+                          <div style={{flex: 1}}>
+                            <div style={{fontWeight: 700, color: 'var(--text-main)'}}>{addon.name}</div>
+                            <div style={{fontSize: '0.85rem', color: 'var(--gold-text)', fontWeight: 600}}>
+                              + ₹{Number(addon.price || 0)}
+                            </div>
+                            {addon.description && (
+                              <p style={{fontSize: '0.76rem', color: 'var(--text-muted)', margin: '0.25rem 0 0 0', lineHeight: 1.4}}>
+                                {addon.description}
+                              </p>
+                            )}
+                          </div>
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => setPreviewAddon(addon)}
+                          className="btn btn-outline"
+                          style={{padding: '0.32rem 0.65rem', fontSize: '0.74rem', alignSelf: 'flex-start'}}
+                        >
+                          See Preview →
+                        </button>
+                      </div>
+                    );
+                  })}
                 </div>
-              </label>
-              <label htmlFor="addon-premiumLining" style={{display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', padding: '1rem', border: '1px solid var(--border-color)', borderRadius: '6px', backgroundColor: addons.premiumLining ? 'var(--bg-surface-elevated)' : 'transparent'}}>
-                <input id="addon-premiumLining" name="addonPremiumLining" type="checkbox" checked={addons.premiumLining} onChange={e => setAddons({...addons, premiumLining: e.target.checked})} />
-                <div>
-                  <div style={{fontWeight: 'bold'}}>Premium Silk Lining</div>
-                  <div style={{fontSize: '0.85rem', color: 'var(--text-muted)'}}>+ ₹{ADDON_PRICES.premiumLining}</div>
-                </div>
-              </label>
-            </div>
+              </>
+            )}
 
             {/* Special Instructions & Quick Chips */}
             <div className="form-group">
@@ -2167,6 +2251,87 @@ function Checkout() {
         )}
 
       </div>
+
+      {previewAddon && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setPreviewAddon(null)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(0,0,0,0.65)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 4000,
+            padding: '1rem'
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: '420px',
+              maxWidth: '100%',
+              backgroundColor: 'var(--bg-surface)',
+              border: '1px solid var(--border-color)',
+              borderRadius: '10px',
+              padding: '1.5rem',
+              color: 'var(--text-main)',
+              boxShadow: '0 20px 44px rgba(0,0,0,0.3)'
+            }}
+          >
+            <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem'}}>
+              <div>
+                <h4 style={{margin: 0, fontFamily: 'var(--font-serif)', fontSize: '1.3rem'}}>{previewAddon.name}</h4>
+                <span style={{fontSize: '0.85rem', color: 'var(--gold-text)', fontWeight: 700}}>+ ₹{Number(previewAddon.price || 0)}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPreviewAddon(null)}
+                style={{background: 'none', border: 'none', fontSize: '1.15rem', cursor: 'pointer', color: 'var(--text-muted)'}}
+                aria-label="Close preview"
+              >
+                ✕
+              </button>
+            </div>
+
+            <AddonPreviewIllustration
+              previewStyle={previewAddon.previewStyle}
+              imageUrl={previewAddon.imageUrl}
+              name={previewAddon.name}
+            />
+
+            {(previewAddon.previewNote || previewAddon.description) && (
+              <p style={{fontSize: '0.88rem', color: 'var(--text-muted)', lineHeight: 1.5, marginTop: '0.9rem', marginBottom: '1.1rem'}}>
+                {previewAddon.previewNote || previewAddon.description}
+              </p>
+            )}
+
+            <div style={{display: 'flex', gap: '0.65rem'}}>
+              <button
+                type="button"
+                onClick={() => {
+                  setAddons((prev) => ({ ...prev, [previewAddon.id]: !prev[previewAddon.id] }));
+                  setPreviewAddon(null);
+                }}
+                className="btn btn-primary"
+                style={{flex: 1, padding: '0.65rem 1rem'}}
+              >
+                {addons[previewAddon.id] ? 'Remove from Order' : `Add (+ ₹${Number(previewAddon.price || 0)})`}
+              </button>
+              <button
+                type="button"
+                onClick={() => setPreviewAddon(null)}
+                className="btn btn-outline"
+                style={{padding: '0.65rem 1rem'}}
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -127,6 +127,7 @@ function Home() {
   const [wishlist, setWishlist] = useState([]);
   const [activeHomeTab, setActiveHomeTab] = useState('All');
   const [trackInput, setTrackInput] = useState('');
+  const [capacityNotice, setCapacityNotice] = useState({ enabled: false, title: '', message: '' });
 
   // FAQ Accordion State
   const [openFaq, setOpenFaq] = useState(0);
@@ -173,6 +174,14 @@ function Home() {
       })
       .catch(() => {})
       .finally(() => setDesignsLoaded(true));
+
+    api.get('/storefront-config')
+      .then(res => {
+        if (res.data?.capacityNotice) {
+          setCapacityNotice(res.data.capacityNotice);
+        }
+      })
+      .catch(() => {});
   }, []);
 
   // Fetch hero carousel, categories & designs directly from backend
@@ -180,8 +189,8 @@ function Home() {
     fetchStorefrontData();
   }, [fetchStorefrontData]);
 
-  // Real-time SSE updates whenever Admin modifies carousel, designs, or categories
-  useStorefrontSync(['carousel', 'designs', 'categories'], fetchStorefrontData);
+  // Real-time SSE updates whenever Admin modifies carousel, designs, categories, or settings
+  useStorefrontSync(['carousel', 'designs', 'categories', 'settings'], fetchStorefrontData);
 
   // Auto-advance backend carousel slides when multiple slides exist
   useEffect(() => {
@@ -517,6 +526,26 @@ _Sent via Ammaji Fashions Customer Portal_`;
       {/* 3. FEATURED BLOUSE DESIGNS WITH QUICK FILTER TABS (5 CARDS + VIEW ALL) */}
       <section style={{padding: '4rem 0', backgroundColor: 'var(--bg-color)', borderBottom: '1px solid var(--border-color)'}}>
         <div className="container">
+          {capacityNotice?.enabled && capacityNotice?.message && (
+            <div style={{
+              marginBottom: '1.75rem',
+              padding: '0.85rem 1.15rem',
+              borderRadius: '8px',
+              backgroundColor: 'rgba(217, 119, 6, 0.12)',
+              border: '1px solid rgba(217, 119, 6, 0.42)',
+              color: 'var(--text-main)',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.75rem',
+              fontSize: '0.88rem'
+            }}>
+              <ClockIcon size={18} color="#D97706" />
+              <div>
+                {capacityNotice.title && <strong style={{color: '#D97706', marginRight: '0.5rem'}}>{capacityNotice.title}:</strong>}
+                <span>{capacityNotice.message}</span>
+              </div>
+            </div>
+          )}
           <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '1.25rem', marginBottom: '2rem'}}>
             <div>
               <h2 style={{fontSize: '1.75rem', fontWeight: 600, color: 'var(--text-main)', margin: 0}}>

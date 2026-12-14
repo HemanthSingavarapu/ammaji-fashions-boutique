@@ -15,6 +15,7 @@ from app.security import get_current_admin
 from app.email_service import send_order_status_update
 from app.realtime import notify_storefront
 from app.upi_service import get_effective_upi_config
+from app.storefront_config import get_storefront_config, save_storefront_config
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 
@@ -619,3 +620,126 @@ def search_stock_photos(
         "totalResults": data.get("totalHits", len(photos)),
         "photos": photos
     }
+
+# --- Storefront Add-ons & Capacity Notice (Admin Configured) ---
+@router.get("/storefront-config", response_model=schemas.StorefrontConfigResponse)
+def get_admin_storefront_config(
+    admin: models.User = Depends(get_current_admin),
+    db: Session = Depends(get_db)
+):
+    return get_storefront_config(db)
+
+@router.put("/storefront-config", response_model=schemas.StorefrontConfigResponse)
+def update_admin_storefront_config(
+    payload: schemas.StorefrontConfigUpdate,
+    admin: models.User = Depends(get_current_admin),
+    db: Session = Depends(get_db)
+):
+    cfg = save_storefront_config(db, addons=payload.addons, capacity_notice=payload.capacityNotice)
+    notify_storefront("settings")
+    return cfg
+
+# --- Balance Payment Verification & Alteration Management ---
+@router.put("/orders/{id}/verify-balance", response_model=schemas.OrderResponse)
+def verify_balance_payment(
+    id: int,
+    admin: models.User = Depends(get_current_admin),
+    db: Session = Depends(get_db)
+):
+    order = db.query(models.Order).filter(models.Order.id == id).first()
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+    if order.orderStatus == "CANCELLED":
+        raise HTTPException(status_code=400, detail="Cannot verify balance payment for a cancelled order.")
+
+    bal_amt = float(order.balanceAmount or 0.0)
+    order.balancePaymentStatus = "PAID"
+    order.paidAmount = float(order.amount or 0.0)
+    order.balanceAmount = 0.0
+    order.balancePaidAt = datetime.utcnow()
+    if order.paymentStatus != "SUCCESS":
+        order.paymentStatus = "SUCCESS"
+
+    if order.balanceTransactionNumber:
+        pay_row = db.query(models.Payment).filter(
+            models.Payment.orderId == order.id,
+            models.Payment.paymentReference == order.balanceTransactionNumber
+        ).first()
+        if pay_row:
+            pay_row.status = "SUCCESS"
+            pay_row.verifiedBy = admin.email
+            pay_row.verifiedAt = datetime.utcnow()
+
+    history = models.OrderStatusHistory(
+        orderId=order.id,
+        status=order.orderStatus,
+        comment=f"Remaining balance ₹{round(bal_amt)} verified & confirmed by admin (UTR: {order.balanceTransactionNumber or 'N/A'}). Order is now 100% paid.",
+        updatedBy="Admin"
+    )
+    db.add(history)
+    db.commit()
+    notify_storefront("orders")
+    return get_order_query(db).filter(models.Order.id == id).first()
+
+@router.put("/orders/{id}/reject-balance", response_model=schemas.OrderResponse)
+def reject_balance_payment(
+    id: int,
+    reason: str = Query("Balance UTR reference not found in bank statement"),
+    admin: models.User = Depends(get_current_admin),
+    db: Session = Depends(get_db)
+):
+    order = db.query(models.Order).filter(models.Order.id == id).first()
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+
+    order.balancePaymentStatus = "REJECTED"
+    if order.balanceTransactionNumber:
+        pay_row = db.query(models.Payment).filter(
+            models.Payment.orderId == order.id,
+            models.Payment.paymentReference == order.balanceTransactionNumber
+        ).first()
+        if pay_row:
+            pay_row.status = "REJECTED"
+            pay_row.rejectionReason = reason
+            pay_row.verifiedBy = admin.email
+            pay_row.verifiedAt = datetime.utcnow()
+
+    history = models.OrderStatusHistory(
+        orderId=order.id,
+        status=order.orderStatus,
+        comment=f"Balance payment UTR rejected: {reason}. Please re-submit a valid UTR.",
+        updatedBy="Admin"
+    )
+    db.add(history)
+    db.commit()
+    notify_storefront("orders")
+    return get_order_query(db).filter(models.Order.id == id).first()
+
+@router.put("/orders/{id}/alteration-status", response_model=schemas.OrderResponse)
+def update_alteration_status(
+    id: int,
+    payload: schemas.AlterationStatusUpdate,
+    admin: models.User = Depends(get_current_admin),
+    db: Session = Depends(get_db)
+):
+    order = db.query(models.Order).filter(models.Order.id == id).first()
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+
+    next_st = (payload.status or "").strip().upper()
+    if next_st not in ("REQUESTED", "IN_PROGRESS", "COMPLETED"):
+        raise HTTPException(status_code=400, detail="Invalid alteration status.")
+
+    order.alterationStatus = next_st
+    note = (payload.comment or "").strip()
+    label = "Alteration Completed" if next_st == "COMPLETED" else ("Alteration In Progress" if next_st == "IN_PROGRESS" else "Alteration Requested")
+    history = models.OrderStatusHistory(
+        orderId=order.id,
+        status=order.orderStatus,
+        comment=note or f"{label} ({order.alterationIssue or 'Fit adjustment'}) updated by admin.",
+        updatedBy="Admin"
+    )
+    db.add(history)
+    db.commit()
+    notify_storefront("orders")
+    return get_order_query(db).filter(models.Order.id == id).first()

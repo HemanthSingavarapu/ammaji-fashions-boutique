@@ -4,7 +4,14 @@ import { MapPinIcon, RefreshIcon, DownloadIcon } from './Icons';
 import api from '../services/api';
 import { formatISTDateTime } from '../utils/dateTime';
 import { resolveMediaUrl } from '../utils/designImages';
-import { getReorderTarget, downloadOrderInvoicePdf } from '../utils/orderActions';
+import {
+  getReorderTarget,
+  downloadOrderInvoicePdf,
+  getOrderPaidAndBalance,
+  canPayRemainingBalance,
+  getAlterationEligibility
+} from '../utils/orderActions';
+import { PayBalanceModal, AlterationRequestModal } from './OrderActionModals';
 
 const STATUS_LABELS = {
   ORDER_PLACED: 'Order Placed',
@@ -34,6 +41,8 @@ function MinimalOrderCard({ order, onCancelClick, onError, onRefresh, compact = 
   const [retryUtr, setRetryUtr] = useState('');
   const [submittingUtr, setSubmittingUtr] = useState(false);
   const [utrFeedback, setUtrFeedback] = useState('');
+  const [showBalanceModal, setShowBalanceModal] = useState(false);
+  const [showAlterationModal, setShowAlterationModal] = useState(false);
 
   const isCancelled = order.orderStatus === 'CANCELLED';
   const canCancel = ['ORDER_PLACED', 'PAYMENT_UNDER_REVIEW', 'PAYMENT_CONFIRMED'].includes(order.orderStatus);
@@ -42,16 +51,9 @@ function MinimalOrderCard({ order, onCancelClick, onError, onRefresh, compact = 
     STATUS_LABELS[order.orderStatus] ||
     (order.orderStatus || '').replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 
-  const paidAmt =
-    order.paidAmount != null
-      ? order.paidAmount
-      : order.paymentType === 'ADVANCE_20'
-      ? Math.round(order.amount * 0.2)
-      : order.amount;
-  const balanceAmt =
-    order.balanceAmount != null
-      ? order.balanceAmount
-      : Math.max(0, (order.amount || 0) - paidAmt);
+  const { paidAmt, balanceAmt } = getOrderPaidAndBalance(order);
+  const showPayBalance = canPayRemainingBalance(order);
+  const altElig = getAlterationEligibility(order);
 
   const designTitle = order.design?.name || order.customDesignName || 'Custom Blouse';
   const designImg = resolveMediaUrl(
@@ -212,6 +214,41 @@ function MinimalOrderCard({ order, onCancelClick, onError, onRefresh, compact = 
           <RefreshIcon size={13} /> Reorder
         </button>
 
+        {showPayBalance && (
+          <button
+            type="button"
+            onClick={() => setShowBalanceModal(true)}
+            className="btn btn-primary"
+            style={{
+              padding: '0.42rem 0.9rem',
+              fontSize: '0.78rem',
+              backgroundColor: '#15803D',
+              borderColor: '#15803D',
+              color: '#FFFFFF',
+              fontWeight: 600
+            }}
+          >
+            Pay Balance (₹{balanceAmt})
+          </button>
+        )}
+
+        {altElig.eligible && (
+          <button
+            type="button"
+            onClick={() => setShowAlterationModal(true)}
+            className="btn btn-outline"
+            style={{
+              padding: '0.42rem 0.85rem',
+              fontSize: '0.78rem',
+              borderColor: '#0284C7',
+              color: '#0369A1',
+              fontWeight: 600
+            }}
+          >
+            Request Alteration
+          </button>
+        )}
+
         {canCancel && onCancelClick && (
           <button
             type="button"
@@ -305,6 +342,57 @@ function MinimalOrderCard({ order, onCancelClick, onError, onRefresh, compact = 
         </div>
       )}
 
+      {/* Balance UTR / Alteration Ticket Notices */}
+      {!isCancelled && order.balancePaymentStatus === 'UNDER_REVIEW' && (
+        <div
+          style={{
+            marginTop: '0.75rem',
+            padding: '0.55rem 0.8rem',
+            backgroundColor: '#FFFBEB',
+            border: '1px solid #FDE68A',
+            fontSize: '0.78rem',
+            color: '#92400E',
+            borderRadius: '6px'
+          }}
+        >
+          Balance payment UTR <strong style={{ fontFamily: 'monospace' }}>{order.balanceTransactionNumber}</strong> submitted — awaiting verification.
+        </div>
+      )}
+
+      {!isCancelled && order.balancePaymentStatus === 'REJECTED' && (
+        <div
+          style={{
+            marginTop: '0.75rem',
+            padding: '0.55rem 0.8rem',
+            backgroundColor: '#FEF2F2',
+            border: '1px solid #FECACA',
+            fontSize: '0.78rem',
+            color: '#991B1B',
+            borderRadius: '6px'
+          }}
+        >
+          Previous balance UTR was rejected. Please click <strong>Pay Balance</strong> to re-submit a valid UTR.
+        </div>
+      )}
+
+      {order.alterationStatus && (
+        <div
+          style={{
+            marginTop: '0.75rem',
+            padding: '0.55rem 0.8rem',
+            backgroundColor: order.alterationStatus === 'COMPLETED' ? '#F0FDF4' : '#EFF6FF',
+            border: `1px solid ${order.alterationStatus === 'COMPLETED' ? '#BBF7D0' : '#BFDBFE'}`,
+            fontSize: '0.78rem',
+            color: order.alterationStatus === 'COMPLETED' ? '#166534' : '#1E40AF',
+            borderRadius: '6px'
+          }}
+        >
+          <strong>Free Alteration ({order.alterationStatus.replace(/_/g, ' ')}):</strong>{' '}
+          {order.alterationIssue}
+          {order.alterationNote ? ` — ${order.alterationNote}` : ''}
+        </div>
+      )}
+
       {/* Compact Refund / Cancellation Note (only when cancelled) */}
       {isCancelled && order.paymentStatus === 'SUCCESS' && (
         <div
@@ -320,6 +408,23 @@ function MinimalOrderCard({ order, onCancelClick, onError, onRefresh, compact = 
           Refund of <strong>₹{paidAmt}</strong>:{' '}
           {order.refundStatus === 'REFUND_COMPLETED' ? 'Completed' : 'Processing (within 2 business days)'}.
         </div>
+      )}
+
+      {showBalanceModal && (
+        <PayBalanceModal
+          order={order}
+          onClose={() => setShowBalanceModal(false)}
+          onSuccess={() => onRefresh?.()}
+        />
+      )}
+
+      {showAlterationModal && (
+        <AlterationRequestModal
+          order={order}
+          daysLeft={altElig.daysLeft}
+          onClose={() => setShowAlterationModal(false)}
+          onSuccess={() => onRefresh?.()}
+        />
       )}
     </div>
   );

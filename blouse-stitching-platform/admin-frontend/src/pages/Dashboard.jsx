@@ -183,15 +183,15 @@ function Dashboard() {
 
         <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '0.85rem'}}>
           {[
-            { label: 'New / Waiting Cloth', count: stats.newOrders, color: '#6B21A8', bg: '#FAF5FF' },
-            { label: 'Cloth Received', count: stats.statusBreakdown['MATERIAL_RECEIVED'] || 0, color: '#1E40AF', bg: '#EFF6FF' },
-            { label: 'Cutting & Stitching', count: (stats.statusBreakdown['DESIGNING_IN_PROGRESS'] || 0) + (stats.statusBreakdown['STITCHING_IN_PROGRESS'] || 0), color: '#1E40AF', bg: '#EFF6FF' },
-            { label: 'Ready / Out', count: (stats.statusBreakdown['READY_FOR_DELIVERY'] || 0) + (stats.statusBreakdown['SHIPPED'] || 0), color: '#92400E', bg: '#FFFBEB' },
-            { label: 'Delivered', count: stats.completed, color: '#166534', bg: '#F0FDF4' }
+            { label: 'New / Waiting Cloth', count: stats.newOrders, color: '#A855F7', bg: 'rgba(168, 85, 247, 0.1)' },
+            { label: 'Cloth Received', count: stats.statusBreakdown['MATERIAL_RECEIVED'] || 0, color: '#3B82F6', bg: 'rgba(59, 130, 246, 0.1)' },
+            { label: 'Cutting & Stitching', count: (stats.statusBreakdown['DESIGNING_IN_PROGRESS'] || 0) + (stats.statusBreakdown['STITCHING_IN_PROGRESS'] || 0), color: '#2563EB', bg: 'rgba(37, 99, 235, 0.1)' },
+            { label: 'Ready / Out', count: (stats.statusBreakdown['READY_FOR_DELIVERY'] || 0) + (stats.statusBreakdown['SHIPPED'] || 0), color: '#D97706', bg: 'rgba(217, 119, 6, 0.12)' },
+            { label: 'Delivered', count: stats.completed, color: '#16A34A', bg: 'rgba(22, 163, 74, 0.12)' }
           ].map((stage, i) => (
-            <div key={i} style={{padding: '0.85rem 1rem', borderRadius: '8px', backgroundColor: stage.bg, border: '1px solid #E2E8F0'}}>
+            <div key={i} style={{padding: '0.85rem 1rem', borderRadius: '8px', backgroundColor: stage.bg, border: '1px solid var(--border)'}}>
               <div style={{fontSize: '1.4rem', fontWeight: 700, color: stage.color}}>{stage.count}</div>
-              <div style={{fontSize: '0.8rem', color: '#334155', fontWeight: 500, marginTop: '0.2rem'}}>{stage.label}</div>
+              <div style={{fontSize: '0.8rem', color: 'var(--text-main)', fontWeight: 500, marginTop: '0.2rem'}}>{stage.label}</div>
             </div>
           ))}
         </div>

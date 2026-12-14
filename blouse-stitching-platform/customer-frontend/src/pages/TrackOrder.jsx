@@ -13,6 +13,12 @@ import api from '../services/api';
 import { useToast } from '../context/ToastContext';
 import { useStorefrontSync } from '../utils/realtime';
 import { formatISTDateTime, formatISTDate } from '../utils/dateTime';
+import {
+  canPayRemainingBalance,
+  getAlterationEligibility,
+  getOrderPaidAndBalance
+} from '../utils/orderActions';
+import { PayBalanceModal, AlterationRequestModal } from '../components/OrderActionModals';
 
 function TrackOrder() {
   const location = useLocation();
@@ -25,6 +31,8 @@ function TrackOrder() {
   const [loading, setLoading] = useState(false);
   const [copied, setCopied] = useState(false);
   const [showStatusHistory, setShowStatusHistory] = useState(false);
+  const [showBalanceModal, setShowBalanceModal] = useState(false);
+  const [showAlterationModal, setShowAlterationModal] = useState(false);
   const { showToast } = useToast();
 
   const fetchTracking = async (idToTrack) => {
@@ -247,6 +255,75 @@ function TrackOrder() {
               </div>
             </div>
           </div>
+
+          {/* Remaining Balance Payment & Free Alteration Actions */}
+          {(() => {
+            const { balanceAmt } = getOrderPaidAndBalance(trackingData);
+            const showPayBal = canPayRemainingBalance(trackingData);
+            const altElig = getAlterationEligibility(trackingData);
+            const hasBanner =
+              showPayBal ||
+              altElig.eligible ||
+              trackingData.balancePaymentStatus === 'UNDER_REVIEW' ||
+              trackingData.balancePaymentStatus === 'REJECTED' ||
+              Boolean(trackingData.alterationStatus);
+            if (!hasBanner) return null;
+            return (
+              <div style={{
+                marginBottom: '2rem',
+                padding: '1.1rem 1.25rem',
+                borderRadius: '10px',
+                border: '1px solid var(--border-color)',
+                backgroundColor: 'var(--bg-surface-elevated)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '0.75rem'
+              }}>
+                {(showPayBal || altElig.eligible) && (
+                  <div style={{display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center'}}>
+                    {showPayBal && (
+                      <button
+                        type="button"
+                        onClick={() => setShowBalanceModal(true)}
+                        className="btn btn-primary"
+                        style={{backgroundColor: '#15803D', borderColor: '#15803D', color: '#FFFFFF', padding: '0.6rem 1.2rem', fontSize: '0.86rem'}}
+                      >
+                        Pay Remaining Balance (₹{balanceAmt})
+                      </button>
+                    )}
+                    {altElig.eligible && (
+                      <button
+                        type="button"
+                        onClick={() => setShowAlterationModal(true)}
+                        className="btn btn-outline"
+                        style={{borderColor: '#0284C7', color: '#0369A1', padding: '0.6rem 1.2rem', fontSize: '0.86rem', fontWeight: 600}}
+                      >
+                        Request Free Alteration ({altElig.daysLeft}d left)
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {trackingData.balancePaymentStatus === 'UNDER_REVIEW' && (
+                  <div style={{fontSize: '0.84rem', color: '#92400E', backgroundColor: '#FFFBEB', border: '1px solid #FDE68A', padding: '0.6rem 0.85rem', borderRadius: '6px'}}>
+                    Balance UTR <strong style={{fontFamily: 'monospace'}}>{trackingData.balanceTransactionNumber}</strong> submitted — awaiting studio verification.
+                  </div>
+                )}
+                {trackingData.balancePaymentStatus === 'REJECTED' && (
+                  <div style={{fontSize: '0.84rem', color: '#991B1B', backgroundColor: '#FEF2F2', border: '1px solid #FECACA', padding: '0.6rem 0.85rem', borderRadius: '6px'}}>
+                    Previous balance UTR was rejected. Please submit your correct UTR via <strong>Pay Remaining Balance</strong>.
+                  </div>
+                )}
+                {trackingData.alterationStatus && (
+                  <div style={{fontSize: '0.84rem', color: trackingData.alterationStatus === 'COMPLETED' ? '#166534' : '#1E40AF', backgroundColor: trackingData.alterationStatus === 'COMPLETED' ? '#F0FDF4' : '#EFF6FF', border: `1px solid ${trackingData.alterationStatus === 'COMPLETED' ? '#BBF7D0' : '#BFDBFE'}`, padding: '0.6rem 0.85rem', borderRadius: '6px'}}>
+                    <strong>Free Alteration Ticket ({trackingData.alterationStatus.replace(/_/g, ' ')}):</strong>{' '}
+                    {trackingData.alterationIssue}
+                    {trackingData.alterationNote ? ` — ${trackingData.alterationNote}` : ''}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
           
           {/* Cancellation Notice */}
           {trackingData.orderStatus === 'CANCELLED' && (
@@ -603,6 +680,29 @@ function TrackOrder() {
             </div>
           </div>
         </div>
+      )}
+
+      {showBalanceModal && trackingData && (
+        <PayBalanceModal
+          order={trackingData}
+          onClose={() => setShowBalanceModal(false)}
+          onSuccess={(updated) => {
+            if (updated) setTrackingData(updated);
+            showToast('Balance payment UTR submitted for verification!', 'success');
+          }}
+        />
+      )}
+
+      {showAlterationModal && trackingData && (
+        <AlterationRequestModal
+          order={trackingData}
+          daysLeft={getAlterationEligibility(trackingData).daysLeft}
+          onClose={() => setShowAlterationModal(false)}
+          onSuccess={(updated) => {
+            if (updated) setTrackingData(updated);
+            showToast('Alteration ticket submitted! Our tailor unit will reach out.', 'success');
+          }}
+        />
       )}
     </div>
   );

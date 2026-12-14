@@ -204,6 +204,7 @@ def get_upi_payment_info(
     orderId: Optional[int] = Query(None),
     amount: Optional[float] = Query(None),
     orderNumber: Optional[str] = Query(None),
+    mode: Optional[str] = Query(None),
     db: Session = Depends(get_db)
 ):
     target_amount = amount or 0.0
@@ -214,7 +215,10 @@ def get_upi_payment_info(
         if order:
             target_order_number = order.orderNumber
             if target_amount <= 0:
-                target_amount = order.paidAmount if (order.paidAmount and order.paidAmount > 0) else order.amount
+                if mode == "balance" and order.balanceAmount and order.balanceAmount > 0:
+                    target_amount = order.balanceAmount
+                else:
+                    target_amount = order.paidAmount if (order.paidAmount and order.paidAmount > 0) else order.amount
 
     upi_vpa, upi_payee_name, lock_amount, _ = get_effective_upi_config(db)
     return generate_upi_payment_info(

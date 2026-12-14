@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session, joinedload
 from app.database import get_db
 from app import models, schemas
 from app.realtime import storefront_event_stream, get_sync_state
+from app.storefront_config import get_storefront_config
 
 router = APIRouter(prefix="/api", tags=["catalogue"])
 
@@ -53,6 +54,14 @@ def get_carousel_slides(db: Session = Depends(get_db)):
         .order_by(models.CarouselSlide.displayOrder.asc(), models.CarouselSlide.id.asc())
         .all()
     )
+
+@router.get("/storefront-config", response_model=schemas.StorefrontConfigResponse)
+def get_public_storefront_config(db: Session = Depends(get_db)):
+    cfg = get_storefront_config(db)
+    return {
+        "addons": [a for a in cfg["addons"] if a.get("active", True)],
+        "capacityNotice": cfg["capacityNotice"],
+    }
 
 @router.get("/sync-version")
 def sync_version():

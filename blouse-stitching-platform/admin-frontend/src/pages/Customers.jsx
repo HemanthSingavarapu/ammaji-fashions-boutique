@@ -310,15 +310,15 @@ function Customers() {
             <div style={{padding: '1.5rem 0'}}>
               {/* Overview Metrics Cards */}
               <div style={{display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1rem', marginBottom: '1.5rem', textAlign: 'center'}}>
-                <div style={{background: '#F9FAFB', padding: '1rem', borderRadius: '6px', border: '1px solid #E5E7EB'}}>
+                <div style={{background: 'var(--surface-subtle)', padding: '1rem', borderRadius: '6px', border: '1px solid var(--border)'}}>
                   <div style={{fontSize: '0.75rem', color: 'var(--text-muted)'}}>TOTAL ORDERS</div>
                   <div style={{fontSize: '1.4rem', fontWeight: 'bold'}}>{selectedCustomer.metrics.orderCount}</div>
                 </div>
-                <div style={{background: '#F9FAFB', padding: '1rem', borderRadius: '6px', border: '1px solid #E5E7EB'}}>
+                <div style={{background: 'var(--surface-subtle)', padding: '1rem', borderRadius: '6px', border: '1px solid var(--border)'}}>
                   <div style={{fontSize: '0.75rem', color: 'var(--text-muted)'}}>LIFETIME SPEND</div>
                   <div style={{fontSize: '1.4rem', fontWeight: 'bold', color: 'var(--primary)'}}>₹{selectedCustomer.metrics.totalSpend.toLocaleString('en-IN')}</div>
                 </div>
-                <div style={{background: '#F9FAFB', padding: '1rem', borderRadius: '6px', border: '1px solid #E5E7EB'}}>
+                <div style={{background: 'var(--surface-subtle)', padding: '1rem', borderRadius: '6px', border: '1px solid var(--border)'}}>
                   <div style={{fontSize: '0.75rem', color: 'var(--text-muted)'}}>STATUS</div>
                   <div style={{fontSize: '1.1rem', fontWeight: 'bold', marginTop: '0.2rem'}}>
                     {selectedCustomer.metrics.totalSpend >= 5000 ? '👑 VIP' : 'Regular'}
@@ -327,7 +327,7 @@ function Customers() {
               </div>
 
               {/* Personal & Address Info */}
-              <div style={{marginBottom: '1.5rem', background: '#fff', border: '1px solid var(--border)', borderRadius: '6px', padding: '1rem'}}>
+              <div style={{marginBottom: '1.5rem', background: 'var(--card-bg)', border: '1px solid var(--border)', borderRadius: '6px', padding: '1rem'}}>
                 <h4 style={{fontSize: '0.95rem', marginBottom: '0.75rem', color: 'var(--text-main)'}}>Contact & Delivery Address</h4>
                 <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', fontSize: '0.85rem'}}>
                   <div><strong>Email:</strong> {selectedCustomer.email}</div>
@@ -346,7 +346,7 @@ function Customers() {
                 ) : (
                   <div style={{display: 'flex', flexDirection: 'column', gap: '0.5rem'}}>
                     {selectedCustomer.metrics.orders.map(o => (
-                      <div key={o.id} style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.75rem', background: '#F9FAFB', borderRadius: '6px', border: '1px solid #E5E7EB', fontSize: '0.85rem'}}>
+                      <div key={o.id} style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.75rem', background: 'var(--surface-subtle)', borderRadius: '6px', border: '1px solid var(--border)', fontSize: '0.85rem'}}>
                         <div>
                           <strong>{o.orderNumber}</strong> — {o.design?.name || o.customDesignName || 'Custom Blouse'}
                         </div>
@@ -436,7 +436,7 @@ function Customers() {
                 ⚠️
               </div>
               <div>
-                <h3 style={{margin: 0, fontSize: '1.2rem', color: '#111827'}}>Permanently Delete Customer?</h3>
+                <h3 style={{margin: 0, fontSize: '1.2rem', color: 'var(--text-main)'}}>Permanently Delete Customer?</h3>
                 <p style={{margin: '0.2rem 0 0 0', fontSize: '0.82rem', color: '#6B7280'}}>
                   This action is irreversible and deletes the user from the database.
                 </p>

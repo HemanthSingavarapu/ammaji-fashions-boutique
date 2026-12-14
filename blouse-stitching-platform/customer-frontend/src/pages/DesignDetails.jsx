@@ -28,6 +28,13 @@ function DesignDetails() {
   const [design, setDesign] = useState(null);
   const [selectedImage, setSelectedImage] = useState('');
   const [preparingOrder, setPreparingOrder] = useState(false);
+
+  // Fullscreen Pinch-to-Zoom Lightbox state
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [zoomScale, setZoomScale] = useState(1);
+  const [panOffset, setPanOffset] = useState({ x: 0, y: 0 });
+  const dragStartRef = useRef(null);
+  const pinchStartRef = useRef(null);
   
   // Pincode checker state
   const savedLoc = readSavedDeliveryLocation();
@@ -91,6 +98,90 @@ function DesignDetails() {
   }, [id, user, fetchDesignDetails]);
 
   useStorefrontSync(['designs', 'categories'], fetchDesignDetails);
+
+  useEffect(() => {
+    if (!lightboxOpen) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setLightboxOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [lightboxOpen]);
+
+  const openLightbox = () => {
+    setZoomScale(1);
+    setPanOffset({ x: 0, y: 0 });
+    setLightboxOpen(true);
+  };
+
+  const adjustZoom = (delta) => {
+    setZoomScale((prev) => {
+      const next = Math.min(3.5, Math.max(1, Number((prev + delta).toFixed(2))));
+      if (next === 1) setPanOffset({ x: 0, y: 0 });
+      return next;
+    });
+  };
+
+  const resetZoom = () => {
+    setZoomScale(1);
+    setPanOffset({ x: 0, y: 0 });
+  };
+
+  const handleTouchStart = (e) => {
+    if (e.touches.length === 2) {
+      const dx = e.touches[0].clientX - e.touches[1].clientX;
+      const dy = e.touches[0].clientY - e.touches[1].clientY;
+      pinchStartRef.current = { dist: Math.hypot(dx, dy), scale: zoomScale };
+      dragStartRef.current = null;
+    } else if (e.touches.length === 1 && zoomScale > 1) {
+      dragStartRef.current = {
+        x: e.touches[0].clientX - panOffset.x,
+        y: e.touches[0].clientY - panOffset.y
+      };
+    }
+  };
+
+  const handleTouchMove = (e) => {
+    if (e.touches.length === 2 && pinchStartRef.current) {
+      const dx = e.touches[0].clientX - e.touches[1].clientX;
+      const dy = e.touches[0].clientY - e.touches[1].clientY;
+      const dist = Math.hypot(dx, dy);
+      const nextScale = Math.min(
+        3.5,
+        Math.max(1, Number((pinchStartRef.current.scale * (dist / pinchStartRef.current.dist)).toFixed(2)))
+      );
+      setZoomScale(nextScale);
+      if (nextScale === 1) setPanOffset({ x: 0, y: 0 });
+    } else if (e.touches.length === 1 && zoomScale > 1 && dragStartRef.current) {
+      setPanOffset({
+        x: e.touches[0].clientX - dragStartRef.current.x,
+        y: e.touches[0].clientY - dragStartRef.current.y
+      });
+    }
+  };
+
+  const handleMouseDown = (e) => {
+    if (zoomScale <= 1) return;
+    dragStartRef.current = {
+      x: e.clientX - panOffset.x,
+      y: e.clientY - panOffset.y
+    };
+  };
+
+  const handleMouseMove = (e) => {
+    if (!dragStartRef.current || zoomScale <= 1) return;
+    setPanOffset({
+      x: e.clientX - dragStartRef.current.x,
+      y: e.clientY - dragStartRef.current.y
+    });
+  };
+
+  const handleMouseUp = () => {
+    dragStartRef.current = null;
+    pinchStartRef.current = null;
+  };
 
   const runDesignPincodeLookup = async (cleanPin) => {
     const seq = ++designPinSeqRef.current;
@@ -230,13 +321,37 @@ function DesignDetails() {
         
         {/* Left: Gallery Column */}
         <div>
-          <div className="dd-gallery-card">
+          <div className="dd-gallery-card" style={{ position: 'relative' }}>
             <img 
               src={selectedImage} 
               alt={design.name} 
               className="dd-main-img"
+              onClick={openLightbox}
+              style={{ cursor: 'zoom-in' }}
+              title="Click to inspect embroidery up close"
             />
             
+            <button
+              type="button"
+              onClick={openLightbox}
+              style={{
+                position: 'absolute',
+                bottom: '14px',
+                right: '14px',
+                background: 'rgba(17, 24, 39, 0.78)',
+                color: '#FFFFFF',
+                border: '1px solid rgba(255,255,255,0.22)',
+                borderRadius: '999px',
+                padding: '0.38rem 0.8rem',
+                fontSize: '0.76rem',
+                fontWeight: 600,
+                cursor: 'pointer',
+                backdropFilter: 'blur(4px)'
+              }}
+            >
+              🔍 Zoom
+            </button>
+
             {/* Wishlist Floating Button */}
             <button 
               onClick={handleToggleWishlist}
@@ -515,6 +630,131 @@ function DesignDetails() {
           </div>
         </div>
       </div>
+      {lightboxOpen && selectedImage && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Design Image Zoom Lightbox"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(6, 8, 15, 0.94)',
+            zIndex: 5000,
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+            padding: '1rem'
+          }}
+          onClick={handleMouseUp}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', zIndex: 2 }}>
+            <div style={{ color: '#F9FAFB', fontSize: '0.92rem', fontWeight: 600 }}>
+              {design.name} • Pinch or click + to inspect embroidery
+            </div>
+            <div style={{ display: 'flex', gap: '0.45rem', alignItems: 'center' }}>
+              <button
+                type="button"
+                onClick={() => adjustZoom(-0.5)}
+                disabled={zoomScale <= 1}
+                style={{ padding: '0.4rem 0.75rem', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.28)', background: 'rgba(255,255,255,0.1)', color: '#fff', cursor: zoomScale <= 1 ? 'not-allowed' : 'pointer', fontWeight: 700 }}
+              >
+                −
+              </button>
+              <span style={{ color: '#E5C158', fontSize: '0.82rem', fontWeight: 700, minWidth: '46px', textAlign: 'center' }}>
+                {Math.round(zoomScale * 100)}%
+              </span>
+              <button
+                type="button"
+                onClick={() => adjustZoom(0.5)}
+                disabled={zoomScale >= 3.5}
+                style={{ padding: '0.4rem 0.75rem', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.28)', background: 'rgba(255,255,255,0.1)', color: '#fff', cursor: zoomScale >= 3.5 ? 'not-allowed' : 'pointer', fontWeight: 700 }}
+              >
+                +
+              </button>
+              {zoomScale > 1 && (
+                <button
+                  type="button"
+                  onClick={resetZoom}
+                  style={{ padding: '0.4rem 0.7rem', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.28)', background: 'rgba(255,255,255,0.1)', color: '#fff', cursor: 'pointer', fontSize: '0.78rem' }}
+                >
+                  Reset
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setLightboxOpen(false)}
+                aria-label="Close zoom lightbox"
+                style={{ padding: '0.4rem 0.85rem', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.35)', background: '#DC2626', color: '#fff', cursor: 'pointer', fontWeight: 700 }}
+              >
+                ✕ Close
+              </button>
+            </div>
+          </div>
+
+          <div
+            onWheel={(e) => {
+              e.preventDefault();
+              adjustZoom(e.deltaY < 0 ? 0.25 : -0.25);
+            }}
+            onDoubleClick={() => (zoomScale > 1 ? resetZoom() : setZoomScale(2.2))}
+            onTouchStart={handleTouchStart}
+            onTouchMove={handleTouchMove}
+            onTouchEnd={handleMouseUp}
+            onMouseDown={handleMouseDown}
+            onMouseMove={handleMouseMove}
+            onMouseUp={handleMouseUp}
+            style={{
+              flex: 1,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              overflow: 'hidden',
+              touchAction: 'none',
+              cursor: zoomScale > 1 ? 'grab' : 'zoom-in',
+              userSelect: 'none'
+            }}
+          >
+            <img
+              src={selectedImage}
+              alt={design.name}
+              draggable={false}
+              style={{
+                maxWidth: '92vw',
+                maxHeight: '78vh',
+                objectFit: 'contain',
+                transform: `translate(${panOffset.x}px, ${panOffset.y}px) scale(${zoomScale})`,
+                transition: dragStartRef.current ? 'none' : 'transform 0.16s ease-out',
+                borderRadius: '4px'
+              }}
+            />
+          </div>
+
+          {galleryImages.length > 1 && (
+            <div style={{ display: 'flex', justifyContent: 'center', gap: '0.6rem', paddingTop: '0.5rem' }}>
+              {galleryImages.map((img, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => {
+                    setSelectedImage(img);
+                    resetZoom();
+                  }}
+                  style={{
+                    padding: 0,
+                    border: selectedImage === img ? '2px solid #E5C158' : '1px solid rgba(255,255,255,0.25)',
+                    borderRadius: '4px',
+                    overflow: 'hidden',
+                    background: 'none',
+                    cursor: 'pointer'
+                  }}
+                >
+                  <img src={img} alt={`Thumb ${idx + 1}`} style={{ width: '54px', height: '54px', objectFit: 'cover', display: 'block' }} />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

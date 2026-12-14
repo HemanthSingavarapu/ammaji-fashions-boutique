@@ -306,7 +306,7 @@ function Designs() {
           {stockResults.length > 0 && (
             <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(165px, 1fr))', gap: '0.85rem'}}>
               {stockResults.map((photo) => (
-                <div key={photo.id} style={{border: '1px solid var(--border)', borderRadius: '6px', overflow: 'hidden', background: '#fff', display: 'flex', flexDirection: 'column'}}>
+                <div key={photo.id} style={{border: '1px solid var(--border)', borderRadius: '6px', overflow: 'hidden', background: 'var(--surface-subtle)', display: 'flex', flexDirection: 'column'}}>
                   <img src={photo.thumbnail} alt={photo.alt} style={{width: '100%', height: '140px', objectFit: 'cover'}} />
                   <div style={{padding: '0.55rem', display: 'flex', flexDirection: 'column', gap: '0.4rem', flex: 1, justifyContent: 'space-between'}}>
                     <div style={{fontSize: '0.72rem', color: 'var(--text-muted)'}}>By {photo.photographer}</div>

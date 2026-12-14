@@ -169,8 +169,8 @@ function Login() {
           
           <button 
             type="submit" 
-            className="btn" 
-            style={{width: '100%', padding: '0.88rem', fontSize: '0.82rem', letterSpacing: '0.14em', textTransform: 'uppercase', fontWeight: 600, backgroundColor: '#111111', color: '#FFFFFF', border: '1px solid #111111', borderRadius: '0px', cursor: 'pointer'}}
+            className="btn btn-primary" 
+            style={{width: '100%', padding: '0.88rem', fontSize: '0.82rem', letterSpacing: '0.14em', textTransform: 'uppercase', fontWeight: 600, borderRadius: '0px', cursor: 'pointer'}}
             disabled={loading}
           >
             {loading ? 'Authenticating...' : 'Sign In to Dashboard'}
@@ -178,12 +178,12 @@ function Login() {
         </form>
 
         {/* Minimal Credentials Quick-Fill Footer */}
-        <div style={{marginTop: '1.35rem', paddingTop: '1rem', borderTop: '1px solid #EFEFEF', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.78rem', color: '#666666'}}>
-          <span>Default: <strong style={{color: '#111111'}}>admin@blouse.com</strong></span>
+        <div style={{marginTop: '1.35rem', paddingTop: '1rem', borderTop: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.78rem', color: 'var(--text-muted)'}}>
+          <span>Default: <strong style={{color: 'var(--text-main)'}}>admin@blouse.com</strong></span>
           <button 
             type="button" 
             onClick={handleFillCredentials}
-            style={{background: 'none', border: 'none', color: '#111111', textDecoration: 'underline', cursor: 'pointer', fontWeight: 600, padding: 0, fontSize: '0.78rem'}}
+            style={{background: 'none', border: 'none', color: 'var(--primary)', textDecoration: 'underline', cursor: 'pointer', fontWeight: 600, padding: 0, fontSize: '0.78rem'}}
           >
             Fill Credentials
           </button>

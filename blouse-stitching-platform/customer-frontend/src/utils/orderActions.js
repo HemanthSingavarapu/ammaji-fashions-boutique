@@ -55,3 +55,54 @@ export const downloadOrderInvoicePdf = async (api, order) => {
   link.remove();
   setTimeout(() => window.URL.revokeObjectURL(url), 1000);
 };
+
+export const getOrderPaidAndBalance = (order) => {
+  if (!order) return { paidAmt: 0, balanceAmt: 0 };
+  const paidAmt =
+    order.paidAmount != null
+      ? Number(order.paidAmount)
+      : order.paymentType === 'ADVANCE_20'
+      ? Math.round(Number(order.amount || 0) * 0.2)
+      : Number(order.amount || 0);
+  const balanceAmt =
+    order.balanceAmount != null
+      ? Number(order.balanceAmount)
+      : Math.max(0, Number(order.amount || 0) - paidAmt);
+  return { paidAmt, balanceAmt };
+};
+
+export const canPayRemainingBalance = (order) => {
+  if (!order || order.orderStatus === 'CANCELLED') return false;
+  const { balanceAmt } = getOrderPaidAndBalance(order);
+  if (balanceAmt <= 0 || order.balancePaymentStatus === 'PAID' || order.balancePaymentStatus === 'UNDER_REVIEW') {
+    return false;
+  }
+  return ['READY_FOR_DELIVERY', 'SHIPPED', 'DELIVERED'].includes(order.orderStatus);
+};
+
+export const getAlterationEligibility = (order) => {
+  if (!order || order.orderStatus !== 'DELIVERED') {
+    return { eligible: false, daysLeft: 0, status: order?.alterationStatus || null };
+  }
+  if (order.alterationStatus) {
+    return { eligible: false, daysLeft: 0, status: order.alterationStatus };
+  }
+  let deliveredAtStr = order.updatedAt || order.createdAt;
+  if (Array.isArray(order.statusHistory)) {
+    const deliveredHist = order.statusHistory.find((h) => h.status === 'DELIVERED' && h.createdAt);
+    if (deliveredHist?.createdAt) {
+      deliveredAtStr = deliveredHist.createdAt;
+    }
+  }
+  const ts = deliveredAtStr ? new Date(deliveredAtStr).getTime() : NaN;
+  if (Number.isNaN(ts)) {
+    return { eligible: true, daysLeft: 7, status: null };
+  }
+  const daysElapsed = (Date.now() - ts) / (1000 * 60 * 60 * 24);
+  const daysLeft = Math.max(0, Math.ceil(7 - daysElapsed));
+  return {
+    eligible: daysElapsed <= 7,
+    daysLeft,
+    status: null
+  };
+};

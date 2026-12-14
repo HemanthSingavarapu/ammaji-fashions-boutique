@@ -8,6 +8,7 @@ import {
   getNextStage,
   formatISTDateTime
 } from '../utils/orderStatus';
+import { resolveBackendAssetUrl } from '../utils/imageUpload';
 
 const NEW_STATUSES = ['ORDER_PLACED', 'PAYMENT_UNDER_REVIEW', 'PAYMENT_CONFIRMED', 'MATERIAL_AWAITING'];
 const STITCHING_STATUSES = ['MATERIAL_RECEIVED', 'DESIGNING_IN_PROGRESS', 'STITCHING_IN_PROGRESS', 'QUALITY_CHECK'];
@@ -42,6 +43,7 @@ function Orders() {
   // Order Details Modal
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [detailOrder, setDetailOrder] = useState(null);
+  const [jobSlipOrder, setJobSlipOrder] = useState(null);
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -166,35 +168,98 @@ function Orders() {
     }
   };
 
+  const handleVerifyBalance = async (orderId) => {
+    if (!window.confirm("Confirm remaining balance payment received in bank/UPI account?")) return;
+    try {
+      const res = await api.put(`/admin/orders/${orderId}/verify-balance`);
+      showToast('Remaining balance payment confirmed!');
+      fetchOrders();
+      if (detailOrder?.id === orderId && res.data) setDetailOrder(res.data);
+    } catch (err) {
+      alert("Failed to verify balance: " + (err.response?.data?.detail || err.message));
+    }
+  };
+
+  const handleRejectBalance = async (orderId) => {
+    const reason = window.prompt("Enter balance UTR rejection reason:", "Balance UTR not found in bank statement");
+    if (!reason) return;
+    try {
+      const res = await api.put(`/admin/orders/${orderId}/reject-balance?reason=${encodeURIComponent(reason)}`);
+      showToast('Balance UTR marked as rejected.');
+      fetchOrders();
+      if (detailOrder?.id === orderId && res.data) setDetailOrder(res.data);
+    } catch (err) {
+      alert("Failed to reject balance: " + (err.response?.data?.detail || err.message));
+    }
+  };
+
+  const handleUpdateAlteration = async (orderId, nextAltStatus) => {
+    try {
+      const res = await api.put(`/admin/orders/${orderId}/alteration-status`, { status: nextAltStatus });
+      showToast(`Alteration marked as ${nextAltStatus.replace(/_/g, ' ')}.`);
+      fetchOrders();
+      if (detailOrder?.id === orderId && res.data) setDetailOrder(res.data);
+    } catch (err) {
+      alert("Failed to update alteration status: " + (err.response?.data?.detail || err.message));
+    }
+  };
+
+  const csvCell = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+
   const exportToCSV = () => {
-    if (orders.length === 0) {
+    const listToExport = filteredOrders.length > 0 ? filteredOrders : orders;
+    if (listToExport.length === 0) {
       alert("No orders to export.");
       return;
     }
-    const headers = ["Order Number", "Customer Name", "Customer Email", "Customer Phone", "Design", "Amount (INR)", "Payment Status", "Order Status", "Date (IST)"];
-    const rows = orders.map(o => [
-      `"${o.orderNumber || ''}"`,
-      `"${o.user?.name || 'Customer'}"`,
-      `"${o.user?.email || ''}"`,
-      `"${o.user?.mobile || ''}"`,
-      `"${o.design?.name || o.customDesignName || 'Custom Blouse'}"`,
+    const headers = [
+      "Order Number",
+      "Recipient Name",
+      "Recipient Phone",
+      "Account Email",
+      "Delivery Address",
+      "Design",
+      "Total (INR)",
+      "Paid (INR)",
+      "Balance (INR)",
+      "Payment Status",
+      "Balance Status",
+      "Order Status",
+      "Alteration Status",
+      "Date (IST)"
+    ];
+    const rows = listToExport.map(o => [
+      csvCell(o.orderNumber || ''),
+      csvCell(o.recipientName || o.user?.name || 'Customer'),
+      csvCell(o.recipientMobile || o.user?.mobile || ''),
+      csvCell(o.user?.email || ''),
+      csvCell(o.deliveryAddress || ''),
+      csvCell(o.design?.name || o.customDesignName || 'Custom Blouse'),
       o.amount || 0,
-      `"${o.paymentStatus || 'PENDING'}"`,
-      `"${getStatusLabel(o.orderStatus)}"`,
-      `"${formatISTDateTime(o.createdAt)}"`
+      o.paidAmount || 0,
+      o.balanceAmount || 0,
+      csvCell(o.paymentStatus || 'PENDING'),
+      csvCell(o.balancePaymentStatus || (Number(o.balanceAmount || 0) === 0 ? 'PAID' : 'DUE')),
+      csvCell(getStatusLabel(o.orderStatus)),
+      csvCell(o.alterationStatus || 'NONE'),
+      csvCell(formatISTDateTime(o.createdAt))
     ]);
 
-    const csvContent = "data:text/csv;charset=utf-8," + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
-    const encodedUri = encodeURI(csvContent);
+    const csvText = '\uFEFF' + [headers.map(csvCell).join(','), ...rows.map(r => r.join(','))].join('\n');
+    const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8;' });
+    const url = window.URL.createObjectURL(blob);
     const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
+    link.setAttribute("href", url);
     link.setAttribute("download", `orders_export_${new Date().toISOString().slice(0, 10)}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    setTimeout(() => window.URL.revokeObjectURL(url), 1000);
   };
 
   const reviewCount = orders.filter(o => o.paymentStatus === 'UNDER_REVIEW').length;
+  const balanceReviewCount = orders.filter(o => o.balancePaymentStatus === 'UNDER_REVIEW').length;
+  const alterationCount = orders.filter(o => Boolean(o.alterationStatus)).length;
   const newCount = orders.filter(o => NEW_STATUSES.includes(o.orderStatus)).length;
   const stitchingCount = orders.filter(o => STITCHING_STATUSES.includes(o.orderStatus)).length;
   const readyCount = orders.filter(o => READY_STATUSES.includes(o.orderStatus)).length;
@@ -206,6 +271,8 @@ function Orders() {
     const matchesSearch = !q ||
       (order.orderNumber && order.orderNumber.toLowerCase().includes(q)) ||
       (order.transactionNumber && order.transactionNumber.toLowerCase().includes(q)) ||
+      (order.balanceTransactionNumber && order.balanceTransactionNumber.toLowerCase().includes(q)) ||
+      (order.recipientName && order.recipientName.toLowerCase().includes(q)) ||
       (order.user?.name && order.user.name.toLowerCase().includes(q)) ||
       (order.user?.mobile && order.user.mobile.includes(q)) ||
       ((order.design?.name || order.customDesignName || '').toLowerCase().includes(q));
@@ -213,6 +280,8 @@ function Orders() {
     if (!matchesSearch) return false;
     if (statusFilter === 'ALL') return true;
     if (statusFilter === 'REVIEW') return order.paymentStatus === 'UNDER_REVIEW';
+    if (statusFilter === 'BALANCE_REVIEW') return order.balancePaymentStatus === 'UNDER_REVIEW';
+    if (statusFilter === 'ALTERATIONS') return Boolean(order.alterationStatus);
     if (statusFilter === 'NEW') return NEW_STATUSES.includes(order.orderStatus);
     if (statusFilter === 'STITCHING') return STITCHING_STATUSES.includes(order.orderStatus);
     if (statusFilter === 'READY') return READY_STATUSES.includes(order.orderStatus);
@@ -288,6 +357,8 @@ function Orders() {
             {[
               { key: 'ALL', label: `All (${orders.length})` },
               ...(reviewCount > 0 ? [{ key: 'REVIEW', label: `Verify UTR (${reviewCount})`, urgent: true }] : []),
+              ...(balanceReviewCount > 0 ? [{ key: 'BALANCE_REVIEW', label: `Balance UTR (${balanceReviewCount})`, urgent: true }] : []),
+              ...(alterationCount > 0 ? [{ key: 'ALTERATIONS', label: `Alterations (${alterationCount})`, urgent: true }] : []),
               { key: 'NEW', label: `New (${newCount})` },
               { key: 'STITCHING', label: `In Stitching (${stitchingCount})` },
               { key: 'READY', label: `Ready / Out (${readyCount})` },
@@ -306,9 +377,9 @@ function Orders() {
                     : `1px solid ${tab.urgent ? '#F59E0B' : 'var(--border)'}`,
                   background: statusFilter === tab.key
                     ? (tab.urgent ? '#B45309' : 'var(--primary)')
-                    : (tab.urgent ? '#FEF3C7' : '#fff'),
+                    : (tab.urgent ? '#FEF3C7' : 'var(--card-bg)'),
                   color: statusFilter === tab.key
-                    ? '#fff'
+                    ? 'var(--primary-text)'
                     : (tab.urgent ? '#92400E' : 'var(--text-main)'),
                   cursor: 'pointer',
                   fontWeight: tab.urgent ? 700 : 500
@@ -364,7 +435,7 @@ function Orders() {
                             background: 'none',
                             border: 'none',
                             padding: 0,
-                            color: '#111827',
+                            color: 'var(--text-main)',
                             fontWeight: 700,
                             fontSize: '0.92rem',
                             cursor: 'pointer',
@@ -399,6 +470,11 @@ function Orders() {
                               Sample Blouse
                             </span>
                           )}
+                          {order.alterationStatus && (
+                            <span style={{fontSize: '0.7rem', background: order.alterationStatus === 'COMPLETED' ? '#DCFCE7' : '#DBEAFE', color: order.alterationStatus === 'COMPLETED' ? '#166534' : '#1E40AF', padding: '0.12rem 0.45rem', borderRadius: '4px', fontWeight: 700}}>
+                              Alteration: {order.alterationStatus.replace(/_/g, ' ')}
+                            </span>
+                          )}
                         </div>
                       </td>
 
@@ -410,7 +486,7 @@ function Orders() {
                           <div style={{marginTop: '3px'}}>
                             <span className="badge" style={{background: '#FEF3C7', color: '#92400E'}}>Review Needed</span>
                             {order.transactionNumber && (
-                              <div style={{fontSize: '0.7rem', fontFamily: 'monospace', color: '#92400E', marginTop: '2px'}}>
+                              <div style={{fontSize: '0.7rem', fontFamily: 'monospace', color: '#D97706', marginTop: '2px'}}>
                                 UTR: {order.transactionNumber}
                               </div>
                             )}
@@ -419,6 +495,11 @@ function Orders() {
                           <span className="badge badge-warning" style={{marginTop: '3px'}}>
                             {order.paymentStatus || 'Pending'}
                           </span>
+                        )}
+                        {order.balancePaymentStatus === 'UNDER_REVIEW' && (
+                          <div style={{marginTop: '3px'}}>
+                            <span className="badge" style={{background: '#FEF3C7', color: '#92400E'}}>Balance UTR</span>
+                          </div>
                         )}
                       </td>
 
@@ -465,7 +546,7 @@ function Orders() {
                                 }}
                               >
                                 {ORDER_STAGES.map(stage => (
-                                  <option key={stage.value} value={stage.value} style={{background: '#fff', color: '#111'}}>
+                                  <option key={stage.value} value={stage.value} style={{background: 'var(--card-bg)', color: 'var(--text-main)'}}>
                                     {stage.label}
                                   </option>
                                 ))}
@@ -520,6 +601,14 @@ function Orders() {
                             style={{padding: '0.35rem 0.65rem', fontSize: '0.78rem'}}
                           >
                             Details
+                          </button>
+                          <button 
+                            className="btn btn-outline" 
+                            onClick={() => setJobSlipOrder(order)}
+                            style={{padding: '0.35rem 0.65rem', fontSize: '0.78rem'}}
+                            title="Print tailor slip without price"
+                          >
+                            Tailor Slip
                           </button>
                           {!getLockedStatusReason(order.orderStatus) && (
                             <button 
@@ -594,7 +683,7 @@ function Orders() {
                     key={idx} 
                     type="button" 
                     onClick={() => setComment(txt)}
-                    style={{fontSize: '0.75rem', padding: '0.25rem 0.55rem', background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '6px', cursor: 'pointer'}}
+                    style={{fontSize: '0.75rem', padding: '0.25rem 0.55rem', background: 'var(--surface-subtle)', color: 'var(--text-main)', border: '1px solid var(--border)', borderRadius: '6px', cursor: 'pointer'}}
                   >
                     {txt}
                   </button>
@@ -698,10 +787,79 @@ function Orders() {
                 </div>
               )}
 
+              {detailOrder.balancePaymentStatus === 'UNDER_REVIEW' && (
+                <div style={{gridColumn: '1 / -1', background: '#FEFCE8', border: '1px solid #FEF08A', borderRadius: '6px', padding: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem'}}>
+                  <div>
+                    <div style={{fontWeight: 700, color: '#854D0E', fontSize: '0.95rem'}}>
+                      Remaining Balance Payment Review (₹{detailOrder.balanceAmount})
+                    </div>
+                    <div style={{fontSize: '0.85rem', color: '#A16207', marginTop: '0.2rem'}}>
+                      Balance UTR: <strong style={{fontFamily: 'monospace', fontSize: '1.05rem', color: '#1E3A8A'}}>{detailOrder.balanceTransactionNumber}</strong>
+                    </div>
+                  </div>
+                  <div style={{display: 'flex', gap: '0.5rem'}}>
+                    <button
+                      onClick={() => handleVerifyBalance(detailOrder.id)}
+                      className="btn btn-primary"
+                      style={{backgroundColor: '#16A34A', borderColor: '#16A34A', color: '#fff', padding: '0.45rem 0.9rem', fontSize: '0.82rem'}}
+                    >
+                      Approve Balance
+                    </button>
+                    <button
+                      onClick={() => handleRejectBalance(detailOrder.id)}
+                      className="btn btn-outline"
+                      style={{borderColor: '#DC2626', color: '#DC2626', padding: '0.45rem 0.9rem', fontSize: '0.82rem'}}
+                    >
+                      Reject
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {detailOrder.alterationStatus && (
+                <div style={{gridColumn: '1 / -1', background: 'var(--surface-subtle)', border: '1px solid var(--border)', borderRadius: '6px', padding: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem'}}>
+                  <div>
+                    <div style={{fontWeight: 700, color: 'var(--primary)', fontSize: '0.92rem'}}>
+                      Free Alteration Ticket: {detailOrder.alterationStatus.replace(/_/g, ' ')}
+                    </div>
+                    <div style={{fontSize: '0.85rem', color: 'var(--text-main)', marginTop: '0.2rem'}}>
+                      Issue: <strong>{detailOrder.alterationIssue}</strong>
+                    </div>
+                    {detailOrder.alterationNote && (
+                      <div style={{fontSize: '0.82rem', color: 'var(--text-muted)', marginTop: '0.15rem'}}>
+                        Note: {detailOrder.alterationNote}
+                      </div>
+                    )}
+                  </div>
+                  <div style={{display: 'flex', gap: '0.45rem', flexWrap: 'wrap'}}>
+                    {detailOrder.alterationStatus === 'REQUESTED' && (
+                      <button
+                        type="button"
+                        onClick={() => handleUpdateAlteration(detailOrder.id, 'IN_PROGRESS')}
+                        className="btn btn-outline"
+                        style={{padding: '0.4rem 0.85rem', fontSize: '0.8rem'}}
+                      >
+                        Start Alteration
+                      </button>
+                    )}
+                    {detailOrder.alterationStatus !== 'COMPLETED' && (
+                      <button
+                        type="button"
+                        onClick={() => handleUpdateAlteration(detailOrder.id, 'COMPLETED')}
+                        className="btn btn-primary"
+                        style={{backgroundColor: '#16A34A', borderColor: '#16A34A', color: '#fff', padding: '0.4rem 0.85rem', fontSize: '0.8rem'}}
+                      >
+                        Mark Alteration Done
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+
               <div style={{gridColumn: '1 / -1', borderTop: '1px solid var(--border)', paddingTop: '1rem'}}>
                 <div style={{fontSize: '0.8rem', color: 'var(--text-muted)'}}>DESIGN / PRODUCT</div>
                 <div style={{fontWeight: 600, marginTop: '0.2rem'}}>{detailOrder.design?.name || detailOrder.customDesignName || 'Custom Style'}</div>
-                {detailOrder.customDesignDetails && <p style={{fontSize: '0.85rem', color: '#555', marginTop: '0.25rem'}}>{detailOrder.customDesignDetails}</p>}
+                {detailOrder.customDesignDetails && <p style={{fontSize: '0.85rem', color: 'var(--text-muted)', marginTop: '0.25rem'}}>{detailOrder.customDesignDetails}</p>}
               </div>
 
               <div style={{gridColumn: '1 / -1'}}>
@@ -719,7 +877,7 @@ function Orders() {
                     </div>
                   </div>
                 ) : detailOrder.measurement && typeof detailOrder.measurement === 'object' ? (
-                  <div style={{background: '#F8FAFC', padding: '0.85rem 1rem', borderRadius: '6px', fontSize: '0.85rem', marginTop: '0.35rem', border: '1px solid #E2E8F0', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: '0.5rem'}}>
+                  <div style={{background: 'var(--surface-subtle)', padding: '0.85rem 1rem', borderRadius: '6px', fontSize: '0.85rem', marginTop: '0.35rem', border: '1px solid var(--border)', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: '0.5rem'}}>
                     {[
                       ['Bust', detailOrder.measurement.bust],
                       ['Waist', detailOrder.measurement.waist],
@@ -736,13 +894,13 @@ function Orders() {
                       </div>
                     ))}
                     {detailOrder.measurement.otherMeasurements && (
-                      <div style={{gridColumn: '1 / -1', marginTop: '0.25rem', color: '#475569'}}>
+                      <div style={{gridColumn: '1 / -1', marginTop: '0.25rem', color: 'var(--text-muted)'}}>
                         <strong>Notes:</strong> {detailOrder.measurement.otherMeasurements}
                       </div>
                     )}
                   </div>
                 ) : (
-                  <div style={{background: '#F8FAFC', padding: '0.75rem', borderRadius: '6px', fontSize: '0.85rem', marginTop: '0.35rem', border: '1px solid #E2E8F0'}}>
+                  <div style={{background: 'var(--surface-subtle)', padding: '0.75rem', borderRadius: '6px', fontSize: '0.85rem', marginTop: '0.35rem', border: '1px solid var(--border)'}}>
                     {detailOrder.measurement || 'Standard Size'}
                   </div>
                 )}
@@ -756,7 +914,7 @@ function Orders() {
                     {detailOrder.recipientMobile ? ` • ${detailOrder.recipientMobile}` : ''}
                   </div>
                 )}
-                <div style={{background: '#F9FAFB', padding: '0.75rem', borderRadius: '4px', fontSize: '0.85rem', marginTop: '0.35rem', border: '1px solid #E5E7EB'}}>
+                <div style={{background: 'var(--surface-subtle)', padding: '0.75rem', borderRadius: '4px', fontSize: '0.85rem', marginTop: '0.35rem', border: '1px solid var(--border)', color: 'var(--text-main)'}}>
                   {detailOrder.deliveryAddress || 'Address on file'}
                 </div>
               </div>
@@ -764,7 +922,7 @@ function Orders() {
               {detailOrder.specialInstructions && (
                 <div style={{gridColumn: '1 / -1'}}>
                   <div style={{fontSize: '0.8rem', color: 'var(--text-muted)'}}>SPECIAL CUSTOMIZATION NOTES</div>
-                  <div style={{background: '#FFFBEB', padding: '0.75rem', borderRadius: '4px', fontSize: '0.85rem', color: '#92400E', marginTop: '0.35rem', border: '1px solid #FDE68A'}}>
+                  <div style={{background: 'rgba(217, 119, 6, 0.12)', padding: '0.75rem', borderRadius: '4px', fontSize: '0.85rem', color: 'var(--text-main)', marginTop: '0.35rem', border: '1px solid rgba(217, 119, 6, 0.35)'}}>
                     {detailOrder.specialInstructions}
                   </div>
                 </div>
@@ -772,6 +930,17 @@ function Orders() {
             </div>
 
             <div style={{display: 'flex', justifyContent: 'flex-end', gap: '0.65rem', borderTop: '1px solid var(--border)', paddingTop: '1rem', flexWrap: 'wrap'}}>
+              <button
+                type="button"
+                className="btn btn-outline"
+                onClick={() => {
+                  const target = detailOrder;
+                  setShowDetailModal(false);
+                  setJobSlipOrder(target);
+                }}
+              >
+                Print Tailor Slip (No Price)
+              </button>
               <a 
                 href={`${api.defaults.baseURL || '/api'}/orders/${detailOrder.id}/job-card`}
                 target="_blank" 
@@ -803,6 +972,117 @@ function Orders() {
                 </button>
               )}
               <button className="btn btn-primary" onClick={() => setShowDetailModal(false)}>Close</button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* PRINTABLE TAILOR JOB SLIP MODAL (NO PRICES) */}
+      {jobSlipOrder && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setJobSlipOrder(null)}
+          style={{position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1200, padding: '1rem'}}
+        >
+          <div
+            id="tailor-job-slip-print-area"
+            className="card"
+            onClick={(e) => e.stopPropagation()}
+            style={{width: '620px', maxWidth: '100%', maxHeight: '90vh', overflowY: 'auto', margin: 0, backgroundColor: '#FFFFFF', color: '#111827'}}
+          >
+            <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '2px solid #111827', paddingBottom: '0.85rem', marginBottom: '1rem', gap: '1rem'}}>
+              <div>
+                <div style={{fontSize: '0.72rem', letterSpacing: '0.16em', textTransform: 'uppercase', color: '#B45309', fontWeight: 700}}>
+                  AMMAJI ATELIER • MASTER TAILOR JOB SLIP
+                </div>
+                <h2 style={{margin: '0.2rem 0 0 0', fontSize: '1.5rem', color: '#111827'}}>
+                  Order #{jobSlipOrder.orderNumber}
+                </h2>
+                <div style={{fontSize: '0.82rem', color: '#4B5563', marginTop: '0.2rem'}}>
+                  Placed: {formatISTDateTime(jobSlipOrder.createdAt)} • Customer: <strong>{jobSlipOrder.recipientName || jobSlipOrder.user?.name || 'Customer'}</strong>
+                </div>
+              </div>
+              {jobSlipOrder.design?.imageUrl && (
+                <img
+                  src={resolveBackendAssetUrl(jobSlipOrder.design.imageUrl)}
+                  alt={jobSlipOrder.design.name || 'Design'}
+                  style={{width: '88px', height: '108px', objectFit: 'cover', borderRadius: '6px', border: '1px solid #D1D5DB'}}
+                />
+              )}
+            </div>
+
+            <div style={{marginBottom: '1rem', padding: '0.75rem', backgroundColor: '#F9FAFB', borderRadius: '6px', border: '1px solid #E5E7EB'}}>
+              <div style={{fontSize: '0.72rem', textTransform: 'uppercase', color: '#6B7280', fontWeight: 700}}>DESIGN / STYLE</div>
+              <div style={{fontSize: '1.05rem', fontWeight: 700, color: '#111827', marginTop: '0.2rem'}}>
+                {jobSlipOrder.design?.name || jobSlipOrder.customDesignName || 'Custom Bespoke Blouse'}
+              </div>
+              {jobSlipOrder.customDesignDetails && (
+                <div style={{fontSize: '0.84rem', color: '#374151', marginTop: '0.25rem'}}>{jobSlipOrder.customDesignDetails}</div>
+              )}
+            </div>
+
+            <div style={{marginBottom: '1rem'}}>
+              <div style={{fontSize: '0.75rem', textTransform: 'uppercase', color: '#6B7280', fontWeight: 700, marginBottom: '0.4rem'}}>
+                MEASUREMENTS &amp; FITTING SPECS
+              </div>
+              {(jobSlipOrder.measurementType === 'SAMPLE_BLOUSE' || jobSlipOrder.specialInstructions?.includes('SAMPLE BLOUSE')) ? (
+                <div style={{padding: '0.85rem', backgroundColor: '#FFFBEB', border: '1px solid #FDE68A', borderRadius: '6px', color: '#92400E', fontSize: '0.88rem'}}>
+                  <strong>SAMPLE BLOUSE ATTACHED:</strong> Stitch to match sample garment measurements.
+                  {jobSlipOrder.sampleBlouseNotes && (
+                    <div style={{marginTop: '0.3rem'}}><strong>Notes:</strong> {jobSlipOrder.sampleBlouseNotes}</div>
+                  )}
+                </div>
+              ) : jobSlipOrder.measurement && typeof jobSlipOrder.measurement === 'object' ? (
+                <div style={{display: 'grid', gridTemplateColumns: 'repeat(4, minmax(100px, 1fr))', gap: '0.55rem'}}>
+                  {[
+                    ['Bust', jobSlipOrder.measurement.bust],
+                    ['Waist', jobSlipOrder.measurement.waist],
+                    ['Shoulder', jobSlipOrder.measurement.shoulder],
+                    ['Length', jobSlipOrder.measurement.blouseLength],
+                    ['Sleeve', jobSlipOrder.measurement.sleeveLength],
+                    ['Armhole', jobSlipOrder.measurement.armhole],
+                    ['Front Neck', jobSlipOrder.measurement.frontNeck],
+                    ['Back Neck', jobSlipOrder.measurement.backNeck]
+                  ].map(([lbl, val]) => (
+                    <div key={lbl} style={{padding: '0.5rem 0.65rem', border: '1px solid #D1D5DB', borderRadius: '5px', backgroundColor: '#FFFFFF'}}>
+                      <div style={{fontSize: '0.7rem', color: '#6B7280', textTransform: 'uppercase'}}>{lbl}</div>
+                      <div style={{fontSize: '1rem', fontWeight: 700, color: '#111827'}}>
+                        {val !== null && val !== undefined && val !== '' ? `${val}"` : '—'}
+                      </div>
+                    </div>
+                  ))}
+                  {jobSlipOrder.measurement.otherMeasurements && (
+                    <div style={{gridColumn: '1 / -1', padding: '0.55rem', backgroundColor: '#F9FAFB', border: '1px solid #E5E7EB', borderRadius: '5px', fontSize: '0.84rem', color: '#111827'}}>
+                      <strong>Additional Notes:</strong> {jobSlipOrder.measurement.otherMeasurements}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div style={{fontSize: '0.86rem', color: '#4B5563'}}>Standard fit profile</div>
+              )}
+            </div>
+
+            {jobSlipOrder.specialInstructions && (
+              <div style={{marginBottom: '1rem', padding: '0.8rem', backgroundColor: '#FFFBEB', border: '1px solid #FDE68A', borderRadius: '6px', color: '#78350F', fontSize: '0.86rem', whiteSpace: 'pre-line'}}>
+                <strong>Add-ons &amp; Tailoring Instructions:</strong>
+                <div style={{marginTop: '0.25rem'}}>{jobSlipOrder.specialInstructions}</div>
+              </div>
+            )}
+
+            {jobSlipOrder.alterationIssue && (
+              <div style={{marginBottom: '1rem', padding: '0.8rem', backgroundColor: '#EFF6FF', border: '1px solid #BFDBFE', borderRadius: '6px', color: '#1E3A8A', fontSize: '0.86rem'}}>
+                <strong>Alteration Ticket ({jobSlipOrder.alterationStatus}):</strong> {jobSlipOrder.alterationIssue}
+                {jobSlipOrder.alterationNote ? ` — ${jobSlipOrder.alterationNote}` : ''}
+              </div>
+            )}
+
+            <div className="no-print" style={{display: 'flex', justifyContent: 'flex-end', gap: '0.65rem', paddingTop: '0.85rem', borderTop: '1px solid #E5E7EB'}}>
+              <button type="button" onClick={() => window.print()} className="btn btn-primary">
+                Print Tailor Job Slip
+              </button>
+              <button type="button" onClick={() => setJobSlipOrder(null)} className="btn btn-outline" style={{backgroundColor: '#FFFFFF', color: '#111827', borderColor: '#D1D5DB'}}>
+                Close
+              </button>
             </div>
           </div>
         </div>

@@ -76,6 +76,13 @@ class Order(Base):
     sampleBlouseNotes = Column("sample_blouse_notes", Text, nullable=True)
     refundStatus = Column("refund_status", String(50), nullable=True)
     refundInitiatedAt = Column("refund_initiated_at", DateTime, nullable=True)
+    alterationStatus = Column("alteration_status", String(50), nullable=True)
+    alterationIssue = Column("alteration_issue", String(255), nullable=True)
+    alterationNote = Column("alteration_note", Text, nullable=True)
+    alterationRequestedAt = Column("alteration_requested_at", DateTime, nullable=True)
+    balancePaymentStatus = Column("balance_payment_status", String(50), nullable=True)
+    balanceTransactionNumber = Column("balance_transaction_number", String(100), nullable=True)
+    balancePaidAt = Column("balance_paid_at", DateTime, nullable=True)
     createdAt = Column("created_at", DateTime, default=datetime.utcnow)
     updatedAt = Column("updated_at", DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 

@@ -370,3 +370,29 @@ body {
     gap: 0.85rem;
   }
 }
+
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+  #tailor-job-slip-print-area,
+  #tailor-job-slip-print-area * {
+    visibility: visible !important;
+    color: #111827 !important;
+  }
+  #tailor-job-slip-print-area {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 1.5rem !important;
+    background: #FFFFFF !important;
+    box-shadow: none !important;
+    border: none !important;
+    overflow: visible !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+}

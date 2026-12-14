@@ -27,6 +27,16 @@ function Settings() {
   const [upiError, setUpiError] = useState('');
   const [savedSuccess, setSavedSuccess] = useState(false);
 
+  const [storefrontAddons, setStorefrontAddons] = useState([]);
+  const [capacityNotice, setCapacityNotice] = useState({
+    enabled: false,
+    title: 'Bridal Season Notice',
+    message: 'High wedding season demand — current blouse stitching turnaround is 7–8 days.'
+  });
+  const [storefrontSaving, setStorefrontSaving] = useState(false);
+  const [storefrontNotice, setStorefrontNotice] = useState('');
+  const [storefrontError, setStorefrontError] = useState('');
+
   useEffect(() => {
     const saved = localStorage.getItem('boutique_admin_settings');
     if (saved) {
@@ -42,7 +52,77 @@ function Settings() {
         if (res.data) setUpiConfig(res.data);
       })
       .catch(() => {});
+
+    api.get('/admin/storefront-config')
+      .then((res) => {
+        if (Array.isArray(res.data?.addons)) {
+          setStorefrontAddons(res.data.addons);
+        }
+        if (res.data?.capacityNotice) {
+          setCapacityNotice(res.data.capacityNotice);
+        }
+      })
+      .catch(() => {});
   }, []);
+
+  const handleSaveStorefrontConfig = async (e) => {
+    e.preventDefault();
+    setStorefrontSaving(true);
+    setStorefrontNotice('');
+    setStorefrontError('');
+    try {
+      const cleanedAddons = storefrontAddons
+        .filter((a) => (a.name || '').trim())
+        .map((a, idx) => ({
+          id: (a.id || `addon_${idx + 1}`).trim(),
+          name: (a.name || '').trim(),
+          price: Math.max(0, Number(a.price || 0)),
+          description: (a.description || '').trim(),
+          previewStyle: a.previewStyle || 'custom',
+          previewNote: (a.previewNote || '').trim(),
+          imageUrl: (a.imageUrl || '').trim(),
+          active: Boolean(a.active)
+        }));
+      const res = await api.put('/admin/storefront-config', {
+        addons: cleanedAddons,
+        capacityNotice
+      });
+      if (Array.isArray(res.data?.addons)) setStorefrontAddons(res.data.addons);
+      if (res.data?.capacityNotice) setCapacityNotice(res.data.capacityNotice);
+      setStorefrontNotice('Checkout add-ons and capacity notice updated live for customers!');
+      setTimeout(() => setStorefrontNotice(''), 4000);
+    } catch (err) {
+      setStorefrontError(err.response?.data?.detail || 'Failed to save storefront options.');
+    } finally {
+      setStorefrontSaving(false);
+    }
+  };
+
+  const handleAddonChange = (idx, field, val) => {
+    setStorefrontAddons((prev) =>
+      prev.map((item, i) => (i === idx ? { ...item, [field]: val } : item))
+    );
+  };
+
+  const handleAddNewAddon = () => {
+    setStorefrontAddons((prev) => [
+      ...prev,
+      {
+        id: `addon_${Date.now()}`,
+        name: 'New Stitching Add-on',
+        price: 150,
+        description: '',
+        previewStyle: 'custom',
+        previewNote: '',
+        imageUrl: '',
+        active: true
+      }
+    ]);
+  };
+
+  const handleDeleteAddon = (idx) => {
+    setStorefrontAddons((prev) => prev.filter((_, i) => i !== idx));
+  };
 
   const handleSaveUpi = async (e) => {
     e.preventDefault();
@@ -173,6 +253,161 @@ function Settings() {
             </button>
           </div>
         </div>
+      </form>
+
+      {/* Checkout Add-ons & Busy Capacity Notice (Live Storefront Control) */}
+      <form onSubmit={handleSaveStorefrontConfig} className="card" style={{marginBottom: '1.5rem'}}>
+        <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', borderBottom: '1px solid var(--border)', paddingBottom: '0.5rem', flexWrap: 'wrap', gap: '0.5rem'}}>
+          <h3 style={{fontSize: '1.1rem', margin: 0}}>
+            Checkout Add-ons &amp; Atelier Capacity Notice
+          </h3>
+          <button type="button" onClick={handleAddNewAddon} className="btn btn-outline" style={{padding: '0.35rem 0.75rem', fontSize: '0.78rem'}}>
+            + Add New Add-on
+          </button>
+        </div>
+
+        {storefrontNotice && (
+          <div style={{background: '#DCFCE7', color: '#166534', padding: '0.75rem 1rem', borderRadius: '6px', marginBottom: '1rem', fontSize: '0.86rem', fontWeight: 600, border: '1px solid #86EFAC'}}>
+            ✓ {storefrontNotice}
+          </div>
+        )}
+        {storefrontError && (
+          <div style={{background: '#FEE2E2', color: '#991B1B', padding: '0.75rem 1rem', borderRadius: '6px', marginBottom: '1rem', fontSize: '0.86rem', fontWeight: 600, border: '1px solid #FECACA'}}>
+            {storefrontError}
+          </div>
+        )}
+
+        <div style={{display: 'flex', flexDirection: 'column', gap: '0.85rem', marginBottom: '1.35rem'}}>
+          {storefrontAddons.map((addon, idx) => (
+            <div
+              key={addon.id || idx}
+              style={{
+                padding: '0.9rem',
+                borderRadius: '8px',
+                border: '1px solid var(--border)',
+                backgroundColor: 'var(--surface-subtle)'
+              }}
+            >
+              <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '0.65rem'}}>
+                <label style={{display: 'flex', alignItems: 'center', gap: '0.45rem', cursor: 'pointer', fontSize: '0.84rem', fontWeight: 600}}>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(addon.active)}
+                    onChange={(e) => handleAddonChange(idx, 'active', e.target.checked)}
+                  />
+                  <span>Active at Checkout</span>
+                </label>
+                <button
+                  type="button"
+                  onClick={() => handleDeleteAddon(idx)}
+                  className="btn btn-outline"
+                  style={{padding: '0.25rem 0.6rem', fontSize: '0.74rem', color: 'var(--danger)', borderColor: 'var(--danger)'}}
+                >
+                  Remove
+                </button>
+              </div>
+              <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '0.65rem'}}>
+                <div>
+                  <label style={{fontSize: '0.74rem', color: 'var(--text-muted)', display: 'block', marginBottom: '0.2rem'}}>Name</label>
+                  <input
+                    type="text"
+                    value={addon.name}
+                    onChange={(e) => handleAddonChange(idx, 'name', e.target.value)}
+                    style={{width: '100%', padding: '0.5rem', border: '1px solid var(--border)', borderRadius: '4px'}}
+                    required
+                  />
+                </div>
+                <div>
+                  <label style={{fontSize: '0.74rem', color: 'var(--text-muted)', display: 'block', marginBottom: '0.2rem'}}>Price (₹)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={addon.price}
+                    onChange={(e) => handleAddonChange(idx, 'price', Number(e.target.value))}
+                    style={{width: '100%', padding: '0.5rem', border: '1px solid var(--border)', borderRadius: '4px'}}
+                    required
+                  />
+                </div>
+                <div>
+                  <label style={{fontSize: '0.74rem', color: 'var(--text-muted)', display: 'block', marginBottom: '0.2rem'}}>Preview Illustration</label>
+                  <select
+                    value={addon.previewStyle || 'custom'}
+                    onChange={(e) => handleAddonChange(idx, 'previewStyle', e.target.value)}
+                    style={{width: '100%', padding: '0.5rem', border: '1px solid var(--border)', borderRadius: '4px'}}
+                  >
+                    <option value="tassels">Designer Tassels</option>
+                    <option value="padded">Padded Cups</option>
+                    <option value="lining">Silk Lining</option>
+                    <option value="fall_pico">Saree Fall &amp; Pico</option>
+                    <option value="piping">Contrast Piping</option>
+                    <option value="custom">Custom Sparkle</option>
+                  </select>
+                </div>
+                <div>
+                  <label style={{fontSize: '0.74rem', color: 'var(--text-muted)', display: 'block', marginBottom: '0.2rem'}}>Optional Preview Image URL</label>
+                  <input
+                    type="text"
+                    placeholder="https://... (optional)"
+                    value={addon.imageUrl || ''}
+                    onChange={(e) => handleAddonChange(idx, 'imageUrl', e.target.value)}
+                    style={{width: '100%', padding: '0.5rem', border: '1px solid var(--border)', borderRadius: '4px'}}
+                  />
+                </div>
+                <div style={{gridColumn: '1 / -1'}}>
+                  <label style={{fontSize: '0.74rem', color: 'var(--text-muted)', display: 'block', marginBottom: '0.2rem'}}>Short Description &amp; Preview Note</label>
+                  <input
+                    type="text"
+                    placeholder="Explain what this add-on looks like..."
+                    value={addon.description || ''}
+                    onChange={(e) => handleAddonChange(idx, 'description', e.target.value)}
+                    style={{width: '100%', padding: '0.5rem', border: '1px solid var(--border)', borderRadius: '4px'}}
+                  />
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div style={{borderTop: '1px solid var(--border)', paddingTop: '1rem', marginBottom: '1rem'}}>
+          <label style={{display: 'flex', alignItems: 'center', gap: '0.6rem', cursor: 'pointer', marginBottom: '0.75rem'}}>
+            <input
+              type="checkbox"
+              checked={Boolean(capacityNotice.enabled)}
+              onChange={(e) => setCapacityNotice({ ...capacityNotice, enabled: e.target.checked })}
+              style={{width: '17px', height: '17px'}}
+            />
+            <div>
+              <strong style={{fontSize: '0.9rem'}}>Show Busy / Wedding Capacity Turnaround Banner on Storefront</strong>
+              <p style={{fontSize: '0.78rem', color: 'var(--text-muted)', margin: 0}}>
+                Displays a clear notice on Home and Checkout when tailors have high bridal volume.
+              </p>
+            </div>
+          </label>
+          <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.75rem'}}>
+            <div>
+              <label style={{fontSize: '0.78rem', fontWeight: 500, display: 'block', marginBottom: '0.25rem'}}>Notice Title</label>
+              <input
+                type="text"
+                value={capacityNotice.title || ''}
+                onChange={(e) => setCapacityNotice({ ...capacityNotice, title: e.target.value })}
+                style={{width: '100%', padding: '0.55rem', border: '1px solid var(--border)', borderRadius: '4px'}}
+              />
+            </div>
+            <div>
+              <label style={{fontSize: '0.78rem', fontWeight: 500, display: 'block', marginBottom: '0.25rem'}}>Banner Message</label>
+              <input
+                type="text"
+                value={capacityNotice.message || ''}
+                onChange={(e) => setCapacityNotice({ ...capacityNotice, message: e.target.value })}
+                style={{width: '100%', padding: '0.55rem', border: '1px solid var(--border)', borderRadius: '4px'}}
+              />
+            </div>
+          </div>
+        </div>
+
+        <button type="submit" disabled={storefrontSaving} className="btn btn-primary" style={{padding: '0.65rem 1.4rem'}}>
+          {storefrontSaving ? 'Saving...' : 'Save Add-ons & Notice'}
+        </button>
       </form>
 
       <form onSubmit={handleSubmit} style={{display: 'flex', flexDirection: 'column', gap: '1.5rem'}}>

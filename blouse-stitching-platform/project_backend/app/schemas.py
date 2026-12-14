@@ -188,6 +188,7 @@ class OrderRequest(BaseModel):
     paidAmount: Optional[float] = None
     balanceAmount: Optional[float] = None
     transactionNumber: Optional[str] = None
+    selectedAddonIds: Optional[List[str]] = None
 
     @field_validator("designId", mode="before")
     @classmethod
@@ -232,6 +233,13 @@ class OrderResponse(BaseModel):
     sampleBlouseNotes: Optional[str] = None
     refundStatus: Optional[str] = None
     refundInitiatedAt: Optional[datetime] = None
+    alterationStatus: Optional[str] = None
+    alterationIssue: Optional[str] = None
+    alterationNote: Optional[str] = None
+    alterationRequestedAt: Optional[datetime] = None
+    balancePaymentStatus: Optional[str] = None
+    balanceTransactionNumber: Optional[str] = None
+    balancePaidAt: Optional[datetime] = None
     createdAt: Optional[datetime] = None
     updatedAt: Optional[datetime] = None
     user: Optional[UserResponse] = None
@@ -359,3 +367,37 @@ class UpiSettingsResponse(BaseModel):
 
 class StockApiKeyUpdate(BaseModel):
     apiKey: str
+
+class AlterationRequestCreate(BaseModel):
+    issue: str
+    note: Optional[str] = ""
+
+class AlterationStatusUpdate(BaseModel):
+    status: str
+    comment: Optional[str] = ""
+
+class BalanceUtrSubmitRequest(BaseModel):
+    utrNumber: str
+
+class CheckoutAddonItem(BaseModel):
+    id: str
+    name: str
+    price: float
+    description: Optional[str] = ""
+    previewStyle: Optional[str] = "custom"
+    previewNote: Optional[str] = ""
+    imageUrl: Optional[str] = ""
+    active: bool = True
+
+class CapacityNoticeConfig(BaseModel):
+    enabled: bool = False
+    title: Optional[str] = "Atelier Turnaround Notice"
+    message: Optional[str] = ""
+
+class StorefrontConfigResponse(BaseModel):
+    addons: List[CheckoutAddonItem]
+    capacityNotice: CapacityNoticeConfig
+
+class StorefrontConfigUpdate(BaseModel):
+    addons: Optional[List[CheckoutAddonItem]] = None
+    capacityNotice: Optional[CapacityNoticeConfig] = None
