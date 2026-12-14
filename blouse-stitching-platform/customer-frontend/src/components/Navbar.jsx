@@ -42,7 +42,21 @@ function Navbar() {
   const [showPincodeModal, setShowPincodeModal] = useState(false);
   const savedLocInit = readSavedDeliveryLocation();
   const [navPincode, setNavPincode] = useState(() => savedLocInit?.pincode || '');
-  const [pincodeResult, setPincodeResult] = useState(() => (savedLocInit?.msg ? { ok: true, msg: savedLocInit.msg } : null));
+  const [pincodeResult, setPincodeResult] = useState(() =>
+    savedLocInit?.msg
+      ? {
+          ok: true,
+          msg: savedLocInit.msg,
+          source: savedLocInit.source,
+          pincode: savedLocInit.pincode || '',
+          area: savedLocInit.area || '',
+          city: savedLocInit.city || savedLocInit.area || savedLocInit.district || '',
+          district: savedLocInit.district || '',
+          state: savedLocInit.state || '',
+          gpsData: savedLocInit
+        }
+      : null
+  );
   const [deliveryCity, setDeliveryCity] = useState(() => savedLocInit?.label || 'Add delivery location');
   const [checkingPincode, setCheckingPincode] = useState(false);
   const [detectingLocation, setDetectingLocation] = useState(false);
@@ -241,9 +255,12 @@ function Navbar() {
         setPincodeResult({
           ok: true,
           msg: res.msg,
+          pincode: res.pincode || pinToCheck,
+          area: res.area || '',
           city: res.city || res.area || res.district || '',
           district: res.district || '',
-          state: res.state || ''
+          state: res.state || '',
+          gpsData: res
         });
       } else {
         setPincodeResult({ ok: false, msg: res.msg });
@@ -599,53 +616,40 @@ function Navbar() {
               </div>
             ) : (
               <>
-                {user && (
+                {user && savedAddresses.length > 0 && (
                   <div style={{ marginBottom: '1rem' }}>
-                    {savedAddresses.length > 0 && (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem', maxHeight: '210px', overflowY: 'auto', marginBottom: '0.65rem' }}>
-                        {savedAddresses.map((addr) => {
-                          const isSelected = Number(selectedAddressId) === Number(addr.id);
-                          return (
-                            <button
-                              key={addr.id}
-                              type="button"
-                              onClick={() => handleSelectNavAddress(addr)}
-                              style={{
-                                textAlign: 'left',
-                                width: '100%',
-                                padding: '0.7rem 0.85rem',
-                                borderRadius: '6px',
-                                border: isSelected ? '1.5px solid var(--gold-text)' : '1px solid var(--border-color)',
-                                backgroundColor: isSelected ? 'var(--cream-surface)' : 'var(--bg-surface-elevated)',
-                                color: 'var(--text-main)',
-                                cursor: 'pointer'
-                              }}
-                            >
-                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap', marginBottom: '0.2rem' }}>
-                                <strong style={{ fontSize: '0.86rem' }}>{addr.name}</strong>
-                                <span style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-muted)' }}>
-                                  {addr.mobile}
-                                </span>
-                              </div>
-                              <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', lineHeight: 1.4 }}>
-                                {formatAddressLines(addr)}
-                              </div>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setNavAddressInitialValues(null);
-                        setShowAddAddressInNav(true);
-                      }}
-                      className="btn btn-outline"
-                      style={{ width: '100%', padding: '0.5rem 0.85rem', fontSize: '0.8rem', marginBottom: '0.65rem' }}
-                    >
-                      + Add New Address
-                    </button>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem', maxHeight: '210px', overflowY: 'auto' }}>
+                      {savedAddresses.map((addr) => {
+                        const isSelected = Number(selectedAddressId) === Number(addr.id);
+                        return (
+                          <button
+                            key={addr.id}
+                            type="button"
+                            onClick={() => handleSelectNavAddress(addr)}
+                            style={{
+                              textAlign: 'left',
+                              width: '100%',
+                              padding: '0.7rem 0.85rem',
+                              borderRadius: '6px',
+                              border: isSelected ? '1.5px solid var(--gold-text)' : '1px solid var(--border-color)',
+                              backgroundColor: isSelected ? 'var(--cream-surface)' : 'var(--bg-surface-elevated)',
+                              color: 'var(--text-main)',
+                              cursor: 'pointer'
+                            }}
+                          >
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap', marginBottom: '0.2rem' }}>
+                              <strong style={{ fontSize: '0.86rem' }}>{addr.name}</strong>
+                              <span style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-muted)' }}>
+                                {addr.mobile}
+                              </span>
+                            </div>
+                            <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', lineHeight: 1.4 }}>
+                              {formatAddressLines(addr)}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                 )}
 
@@ -700,11 +704,16 @@ function Navbar() {
                     borderRadius: '6px'
                   }}>
                     <div>{pincodeResult.msg}</div>
-                    {pincodeResult.ok && pincodeResult.source === 'gps' && user && (
+                    {pincodeResult.ok && (
                       <button
                         type="button"
                         onClick={() => {
-                          const g = pincodeResult.gpsData || {};
+                          if (!user) {
+                            setShowPincodeModal(false);
+                            navigate('/login?reason=checkout_auth');
+                            return;
+                          }
+                          const g = pincodeResult.gpsData || pincodeResult;
                           setNavAddressInitialValues({
                             name: user?.name || '',
                             mobile: user?.mobile || '',
@@ -713,23 +722,20 @@ function Navbar() {
                             city: combineCityAndDistrict(g.city || g.area || g.district, g.district),
                             district: g.district || '',
                             state: g.state || '',
-                            pincode: g.pincode || '',
+                            pincode: g.pincode || navPincode || '',
                             isDefault: savedAddresses.length === 0
                           });
                           setShowAddAddressInNav(true);
                         }}
-                        className="btn btn-outline"
+                        className="btn btn-primary"
                         style={{
-                          marginTop: '0.6rem',
+                          marginTop: '0.7rem',
                           width: '100%',
-                          padding: '0.45rem 0.75rem',
-                          fontSize: '0.78rem',
-                          borderColor: '#166534',
-                          color: '#166534',
-                          backgroundColor: '#FFFFFF'
+                          padding: '0.55rem 0.85rem',
+                          fontSize: '0.82rem'
                         }}
                       >
-                        + Add House / Door No &amp; Save This Address
+                        Add Address to Proceed
                       </button>
                     )}
                   </div>
