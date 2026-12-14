@@ -19,7 +19,7 @@ import {
   formatAddressLines
 } from '../utils/addressBook';
 import { combineCityAndDistrict } from '../utils/locationLookup';
-import api from '../services/api';
+import api, { getStoredToken } from '../services/api';
 import AddressForm from './AddressForm';
 import './Navbar.css';
 
@@ -107,7 +107,7 @@ function Navbar() {
   }, [user?.id]);
 
   useEffect(() => {
-    if (!user?.id) {
+    if (!user?.id || !getStoredToken()) {
       setSavedAddresses([]);
       setSelectedAddressId(null);
       return;

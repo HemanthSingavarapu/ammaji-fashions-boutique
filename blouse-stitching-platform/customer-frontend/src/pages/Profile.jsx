@@ -11,7 +11,7 @@ import {
 } from '../components/Icons';
 import MinimalOrderCard from '../components/MinimalOrderCard';
 import AddressForm from '../components/AddressForm';
-import api from '../services/api';
+import api, { getStoredToken } from '../services/api';
 import { useStorefrontSync } from '../utils/realtime';
 import {
   hasMeasurementValues,
@@ -212,7 +212,7 @@ function Profile() {
 
   const userId = user?.id;
   const fetchOrders = useCallback(() => {
-    if (userId) {
+    if (userId && getStoredToken()) {
       api.get('/orders/my-orders').then(res => setOrders(res.data)).catch(err => console.error(err));
       api.get('/users/me/measurements').then(res => {
         if (res.data && hasMeasurementValues(res.data)) {
@@ -231,15 +231,17 @@ function Profile() {
   }, [userId]);
 
   useEffect(() => {
-    if (userId) {
+    if (userId && getStoredToken()) {
       refreshUser?.();
       fetchOrders();
     }
   }, [userId, fetchOrders]);
 
   useStorefrontSync(['orders', 'users'], () => {
-    refreshUser?.();
-    fetchOrders();
+    if (userId && getStoredToken()) {
+      refreshUser?.();
+      fetchOrders();
+    }
   });
 
   const handleSaveAddress = async (formPayload) => {
@@ -420,7 +422,7 @@ function Profile() {
     setCancelling(false);
   };
 
-  if (!user) return <Navigate to="/login" />;
+  if (!user || !getStoredToken()) return <Navigate to="/login" />;
 
   const getStatusDisplay = (statusEnum) => {
     if (!statusEnum) return '';
@@ -1059,7 +1061,7 @@ function Profile() {
                   My Stitching Orders ({orders.length})
                 </h3>
                 <span style={{fontSize: '0.78rem', color: 'var(--text-muted)'}}>
-                  {orders.length > 0 ? `${activeCount} active • Click to view details` : 'No orders placed yet'}
+                  {orders.length > 0 ? `${activeOrdersCount} active • Click to view details` : 'No orders placed yet'}
                 </span>
               </div>
               <ChevronIcon open={showOrdersSection} />
