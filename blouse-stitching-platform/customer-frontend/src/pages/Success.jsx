@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useLocation, Link, useNavigate } from 'react-router-dom';
+import { useLocation, Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { 
   CheckCircleIcon, 
   HourglassIcon, 
@@ -16,18 +16,19 @@ import { formatISTDateTime } from '../utils/dateTime';
 function Success() {
   const location = useLocation();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const resolvedOrderNumber = searchParams.get('orderId') || location.state?.orderNumber;
   const preloadedOrder = location.state?.preloadedOrder || null;
   const [order, setOrder] = useState(preloadedOrder);
   const [loading, setLoading] = useState(!preloadedOrder);
 
   useEffect(() => {
-    const orderNumber = location.state?.orderNumber;
-    if (!orderNumber) {
-      navigate('/');
+    if (!resolvedOrderNumber) {
+      navigate('/', { replace: true });
       return;
     }
     
-    api.get(`/orders/track/${orderNumber}`)
+    api.get(`/orders/track/${resolvedOrderNumber}`)
       .then(res => {
         setOrder(res.data);
         setLoading(false);
@@ -36,7 +37,7 @@ function Success() {
         console.error(err);
         setLoading(false);
       });
-  }, [location, navigate]);
+  }, [resolvedOrderNumber, navigate]);
 
   if (loading) {
     return (
@@ -368,10 +369,13 @@ function Success() {
 
       </div>
 
-      {/* Bottom Back Button */}
-      <div style={{textAlign: 'center', marginTop: '2rem'}}>
-        <Link to="/profile" style={{color: 'var(--primary-color)', fontSize: '0.95rem', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.35rem'}}>
-          <ArrowLeftIcon size={14} /> Back to My Orders
+      {/* Bottom Back Navigation */}
+      <div style={{display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '1.5rem', flexWrap: 'wrap', marginTop: '2rem'}}>
+        <Link to="/" style={{color: 'var(--primary-color)', fontSize: '0.95rem', fontWeight: 600, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.35rem'}}>
+          <ArrowLeftIcon size={14} /> Back to Home
+        </Link>
+        <Link to="/orders" style={{color: 'var(--text-muted)', fontSize: '0.92rem', textDecoration: 'none'}}>
+          View My Orders →
         </Link>
       </div>
 

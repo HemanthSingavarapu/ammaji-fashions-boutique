@@ -176,7 +176,7 @@ function CustomStudio() {
   )}`;
 
   const handleBack = () => {
-    if (window.history.length > 1) {
+    if (window.history.state?.idx > 0) {
       navigate(-1);
     } else {
       navigate('/');

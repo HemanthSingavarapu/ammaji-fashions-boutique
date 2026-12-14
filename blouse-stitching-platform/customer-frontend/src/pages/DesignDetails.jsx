@@ -11,7 +11,8 @@ import {
   ClockIcon, 
   CreditCardIcon, 
   WhatsAppIcon, 
-  MapPinIcon 
+  MapPinIcon,
+  ArrowLeftIcon 
 } from '../components/Icons';
 import api from '../services/api';
 import { resolveMediaUrl } from '../utils/designImages';
@@ -156,14 +157,24 @@ function DesignDetails() {
   return (
     <div className="container section" style={{maxWidth: '1100px', margin: '0 auto', paddingBottom: '4rem'}}>
       
-      {/* Clean Breadcrumb */}
-      <nav style={{fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '1.5rem'}}>
-        <Link to="/" style={{color: 'var(--text-muted)', textDecoration: 'none'}}>Home</Link>
-        <span style={{margin: '0 0.5rem', opacity: 0.5}}>/</span>
-        <Link to="/catalogue" style={{color: 'var(--text-muted)', textDecoration: 'none'}}>Catalogue</Link>
-        <span style={{margin: '0 0.5rem', opacity: 0.5}}>/</span>
-        <span style={{color: 'var(--text-main)', fontWeight: 500}}>{design.name}</span>
-      </nav>
+      {/* Clean Back Button & Breadcrumb */}
+      <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1.5rem'}}>
+        <nav style={{fontSize: '0.85rem', color: 'var(--text-muted)'}}>
+          <Link to="/" style={{color: 'var(--text-muted)', textDecoration: 'none'}}>Home</Link>
+          <span style={{margin: '0 0.5rem', opacity: 0.5}}>/</span>
+          <Link to="/catalogue" style={{color: 'var(--text-muted)', textDecoration: 'none'}}>Catalogue</Link>
+          <span style={{margin: '0 0.5rem', opacity: 0.5}}>/</span>
+          <span style={{color: 'var(--text-main)', fontWeight: 500}}>{design.name}</span>
+        </nav>
+        <button
+          type="button"
+          onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate('/catalogue'))}
+          className="btn btn-outline"
+          style={{padding: '0.4rem 0.9rem', fontSize: '0.8rem', display: 'inline-flex', alignItems: 'center', gap: '0.35rem'}}
+        >
+          <ArrowLeftIcon size={14} /> Back
+        </button>
+      </div>
 
       {wishlistNotice && (
         <div style={{

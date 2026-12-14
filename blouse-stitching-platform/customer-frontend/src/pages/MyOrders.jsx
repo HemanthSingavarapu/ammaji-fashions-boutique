@@ -110,7 +110,7 @@ function MyOrders() {
       <div style={{ marginBottom: '2rem' }}>
         <button
           type="button"
-          onClick={() => navigate(-1)}
+          onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate('/'))}
           className="btn btn-outline"
           style={{
             padding: '0.45rem 1rem',

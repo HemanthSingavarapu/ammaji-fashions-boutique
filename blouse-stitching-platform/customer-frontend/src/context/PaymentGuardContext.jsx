@@ -29,8 +29,10 @@ export function PaymentGuardProvider({ children }) {
     if (!isActiveRef.current) {
       isActiveRef.current = true;
       setIsPaymentActive(true);
-      if (!pushedHistoryRef.current) {
+      if (!pushedHistoryRef.current && !window.history.state?.__paymentGuard) {
         window.history.pushState({ __paymentGuard: true }, '', window.location.href);
+        pushedHistoryRef.current = true;
+      } else if (window.history.state?.__paymentGuard) {
         pushedHistoryRef.current = true;
       }
     }

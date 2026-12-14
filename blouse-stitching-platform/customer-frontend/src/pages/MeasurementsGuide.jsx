@@ -20,7 +20,8 @@ export default function MeasurementsGuide() {
     <div className="container section" style={{maxWidth: '880px'}}>
       <div style={{marginBottom: '1rem'}}>
         <button 
-          onClick={() => navigate(-1)} 
+          type="button"
+          onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate('/'))} 
           className="btn btn-outline" 
           style={{padding: '0.45rem 1rem', fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', cursor: 'pointer'}}
         >

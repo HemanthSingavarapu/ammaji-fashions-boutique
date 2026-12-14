@@ -1,4 +1,4 @@
-import { useState, useContext, useEffect } from 'react';
+import { useState, useContext, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import { useParams, useNavigate, useLocation, Link } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import { usePaymentGuard } from '../context/PaymentGuardContext';
@@ -12,10 +12,39 @@ import {
   InfoIcon,
   CheckCircleIcon,
   AlertCircleIcon,
-  ReceiptIcon
+  ReceiptIcon,
+  ArrowLeftIcon
 } from '../components/Icons';
 import api from '../services/api';
 import { resolveMediaUrl } from '../utils/designImages';
+
+const COMPLETED_CHECKOUT_STORAGE_KEY = 'ammaji_completed_checkout_keys';
+
+function getCompletedCheckoutKeys() {
+  try {
+    const raw = sessionStorage.getItem(COMPLETED_CHECKOUT_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function isCheckoutKeyRetired(key) {
+  if (!key) return false;
+  return getCompletedCheckoutKeys().includes(key);
+}
+
+function markCheckoutKeysRetired(...keys) {
+  try {
+    const existing = getCompletedCheckoutKeys();
+    const merged = [...existing];
+    keys.forEach((k) => {
+      if (k && !merged.includes(k)) merged.push(k);
+    });
+    sessionStorage.setItem(COMPLETED_CHECKOUT_STORAGE_KEY, JSON.stringify(merged.slice(-30)));
+  } catch {}
+}
 
 function Checkout() {
   const { id } = useParams();
@@ -24,6 +53,17 @@ function Checkout() {
   const navigate = useNavigate();
   const location = useLocation();
   const customData = location.state;
+  const initialCheckoutKeyRef = useRef(location.key || `direct-${Date.now()}`);
+  const completedInThisMountRef = useRef(false);
+  const retiredOnEntry =
+    !completedInThisMountRef.current &&
+    (isCheckoutKeyRetired(location.key) || isCheckoutKeyRetired(initialCheckoutKeyRef.current));
+
+  useLayoutEffect(() => {
+    if (retiredOnEntry) {
+      navigate('/', { replace: true });
+    }
+  }, [retiredOnEntry, navigate]);
   
   const [step, setStep] = useState(1);
   const [design, setDesign] = useState(() => customData?.preloadedDesign || null);
@@ -348,15 +388,47 @@ function Checkout() {
     setStep(2);
   };
 
+  const goToInvoicePage = useCallback((outcome) => {
+    if (!outcome) return;
+    markCheckoutKeysRetired(initialCheckoutKeyRef.current, location.key);
+    if (id === 'custom') {
+      try {
+        sessionStorage.removeItem('custom_studio_draft');
+      } catch (e) {}
+    }
+    const hasGuardEntry = Boolean(window.history.state?.__paymentGuard);
+    const targetUrl = outcome.orderNumber
+      ? `/success?orderId=${encodeURIComponent(outcome.orderNumber)}`
+      : '/success';
+    navigate(targetUrl, {
+      state: { ...outcome.successState, fromCheckout: true },
+      replace: hasGuardEntry
+    });
+  }, [id, location.key, navigate]);
+
   useEffect(() => {
     if (paymentOutcome?.status !== 'success') return;
+    const onPopStateDuringSuccess = () => {
+      navigate('/', { replace: true });
+    };
+    window.addEventListener('popstate', onPopStateDuringSuccess);
     const timer = setTimeout(() => {
-      navigate('/success', { state: paymentOutcome.successState, replace: true });
+      goToInvoicePage(paymentOutcome);
     }, 3000);
-    return () => clearTimeout(timer);
-  }, [paymentOutcome, navigate]);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('popstate', onPopStateDuringSuccess);
+    };
+  }, [paymentOutcome, goToInvoicePage, navigate]);
 
   const completeSuccessfulPayment = (currentOrder, finalTxnNumber) => {
+    completedInThisMountRef.current = true;
+    markCheckoutKeysRetired(initialCheckoutKeyRef.current, location.key);
+    if (id === 'custom') {
+      try {
+        sessionStorage.removeItem('custom_studio_draft');
+      } catch (e) {}
+    }
     const isAdvance = paymentType === 'ADVANCE_20';
     const successState = {
       orderNumber: currentOrder.orderNumber,
@@ -457,6 +529,10 @@ function Checkout() {
     }
   };
 
+  if (retiredOnEntry) {
+    return null;
+  }
+
   if (customDraftMissing) {
     return (
       <div className="container section" style={{ textAlign: 'center', padding: '5rem 1rem' }}>
@@ -483,13 +559,25 @@ function Checkout() {
 
   return (
     <div className="container section" style={{maxWidth: '850px'}}>
+      {step === 1 && (
+        <div style={{marginBottom: '1rem'}}>
+          <button
+            type="button"
+            onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate('/catalogue'))}
+            className="btn btn-outline"
+            style={{padding: '0.4rem 0.9rem', fontSize: '0.82rem', display: 'inline-flex', alignItems: 'center', gap: '0.35rem'}}
+          >
+            <ArrowLeftIcon size={15} /> Back
+          </button>
+        </div>
+      )}
       <h2 className="section-title" style={{marginBottom: '2rem'}}>Complete Your Order</h2>
       
       {customData?.isReorder && (
         <div style={{
-          backgroundColor: '#FAF6ED',
-          border: '1px solid #E5D4A1',
-          color: '#785A12',
+          backgroundColor: 'var(--cream-surface)',
+          border: '1px solid var(--cream-border)',
+          color: 'var(--gold-text)',
           padding: '0.9rem 1.15rem',
           borderRadius: '6px',
           marginBottom: '1.5rem',
@@ -1169,7 +1257,7 @@ function Checkout() {
               <div>
                 <button
                   type="button"
-                  onClick={() => navigate('/success', { state: paymentOutcome.successState, replace: true })}
+                  onClick={() => goToInvoicePage(paymentOutcome)}
                   className="btn btn-primary"
                   style={{padding: '0.85rem 2rem', display: 'inline-flex', alignItems: 'center', gap: '0.45rem'}}
                 >
