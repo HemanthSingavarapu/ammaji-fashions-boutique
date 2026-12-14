@@ -4,7 +4,15 @@ export function readSavedDeliveryLocation() {
   if (typeof window === 'undefined') return null;
   try {
     const raw = localStorage.getItem(DELIVERY_LOC_STORAGE_KEY);
-    return raw ? JSON.parse(raw) : null;
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.ok) {
+      const cleanPlace = [parsed.area, parsed.district, parsed.state].filter(Boolean).join(', ');
+      if (cleanPlace) {
+        parsed.msg = cleanPlace;
+      }
+    }
+    return parsed;
   } catch {
     return null;
   }
@@ -20,10 +28,8 @@ export function saveDeliveryLocation(loc) {
 
 function buildDeliveryMessage(pin, area, district, state) {
   const place = [area, district, state].filter(Boolean).join(', ');
-  if (pin && pin.startsWith('530')) {
-    return `✓ Same-day Visakhapatnam Home Fabric Pickup & 4-day express stitching available${place ? ` in ${place}` : ''} (PIN ${pin}).`;
-  }
-  return `✓ Free Insured Home Fabric Pickup & 5–6 day delivery available${place ? ` in ${place}` : ''} (PIN ${pin}).`;
+  if (place) return place;
+  return pin ? `PIN ${pin}` : '';
 }
 
 function buildNavbarLabel(pin, area, district) {
@@ -174,11 +180,14 @@ export async function detectCurrentLocation() {
       // Prefer street/suburb if richer than post office name
       const finalArea = geo.area || pinDetails.area;
       const finalDistrict = pinDetails.district || geo.district;
+      const finalState = pinDetails.state || geo.state;
       const loc = {
         ...pinDetails,
         area: finalArea,
         district: finalDistrict,
-        label: buildNavbarLabel(geo.pincode, finalArea, finalDistrict)
+        state: finalState,
+        label: buildNavbarLabel(geo.pincode, finalArea, finalDistrict),
+        msg: buildDeliveryMessage(geo.pincode, finalArea, finalDistrict, finalState)
       };
       saveDeliveryLocation(loc);
       return loc;
@@ -194,7 +203,7 @@ export async function detectCurrentLocation() {
     district: geo.district || '',
     state: geo.state || '',
     label,
-    msg: `✓ Detected your location: ${[geo.area, geo.district, geo.state].filter(Boolean).join(', ')}. Enter your 6-digit PIN code above for exact pickup timing.`
+    msg: [geo.area, geo.district, geo.state].filter(Boolean).join(', ') || label
   };
   saveDeliveryLocation(partialLoc);
   return partialLoc;
