@@ -80,6 +80,8 @@ def create_order(
         courierOption=request.courierOption,
         paymentStatus="PENDING",
         orderStatus="ORDER_PLACED",
+        recipientName=(request.recipientName or current_user.name or "").strip() or None,
+        recipientMobile=(request.recipientMobile or current_user.mobile or "").strip() or None,
         deliveryAddress=request.deliveryAddress,
         specialInstructions=special_inst,
         measurementType=m_type,

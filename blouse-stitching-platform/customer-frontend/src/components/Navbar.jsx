@@ -9,6 +9,16 @@ import {
   lookupPincodeDetails,
   detectCurrentLocation
 } from '../utils/locationLookup';
+import {
+  readSavedAddressesCache,
+  writeSavedAddressesCache,
+  readSelectedAddressId,
+  pickActiveAddress,
+  selectDeliveryAddress,
+  formatAddressLines
+} from '../utils/addressBook';
+import api from '../services/api';
+import AddressForm from './AddressForm';
 import './Navbar.css';
 
 const SEARCH_PLACEHOLDERS = [
@@ -34,6 +44,10 @@ function Navbar() {
   const [deliveryCity, setDeliveryCity] = useState(() => savedLocInit?.label || 'Add delivery location');
   const [checkingPincode, setCheckingPincode] = useState(false);
   const [detectingLocation, setDetectingLocation] = useState(false);
+  const [savedAddresses, setSavedAddresses] = useState(() => readSavedAddressesCache(user?.id));
+  const [selectedAddressId, setSelectedAddressId] = useState(() => readSelectedAddressId(user?.id));
+  const [showAddAddressInNav, setShowAddAddressInNav] = useState(false);
+  const [savingNavAddress, setSavingNavAddress] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [placeholderIdx, setPlaceholderIdx] = useState(0);
 
@@ -43,10 +57,59 @@ function Navbar() {
       if (loc?.label) setDeliveryCity(loc.label);
       if (loc?.pincode) setNavPincode(loc.pincode);
       if (loc?.msg) setPincodeResult({ ok: Boolean(loc.ok), msg: loc.msg });
+      if (loc?.addressId) setSelectedAddressId(loc.addressId);
+    };
+    const onAddressesUpdated = (e) => {
+      if (user?.id && Array.isArray(e?.detail?.list)) {
+        setSavedAddresses(e.detail.list);
+      }
+    };
+    const onAddressSelected = (e) => {
+      if (e?.detail?.address?.id) {
+        setSelectedAddressId(e.detail.address.id);
+      }
     };
     window.addEventListener('ammaji:location-updated', onLocationUpdated);
-    return () => window.removeEventListener('ammaji:location-updated', onLocationUpdated);
-  }, []);
+    window.addEventListener('ammaji:addresses-updated', onAddressesUpdated);
+    window.addEventListener('ammaji:selected-address-changed', onAddressSelected);
+    return () => {
+      window.removeEventListener('ammaji:location-updated', onLocationUpdated);
+      window.removeEventListener('ammaji:addresses-updated', onAddressesUpdated);
+      window.removeEventListener('ammaji:selected-address-changed', onAddressSelected);
+    };
+  }, [user?.id]);
+
+  useEffect(() => {
+    if (!user?.id) {
+      setSavedAddresses([]);
+      setSelectedAddressId(null);
+      return;
+    }
+    const cachedList = readSavedAddressesCache(user.id);
+    if (cachedList.length > 0) {
+      setSavedAddresses(cachedList);
+      const active = pickActiveAddress(cachedList, user.id);
+      if (active && !readSavedDeliveryLocation()?.pincode) {
+        selectDeliveryAddress(user.id, active);
+        setSelectedAddressId(active.id);
+      }
+    }
+    api.get('/users/me/addresses')
+      .then((res) => {
+        if (Array.isArray(res.data)) {
+          setSavedAddresses(res.data);
+          writeSavedAddressesCache(user.id, res.data);
+          const active = pickActiveAddress(res.data, user.id);
+          if (active) {
+            setSelectedAddressId((prev) => prev || active.id);
+            if (!readSavedDeliveryLocation()?.label) {
+              selectDeliveryAddress(user.id, active);
+            }
+          }
+        }
+      })
+      .catch(() => {});
+  }, [user?.id]);
 
   useEffect(() => {
     const saved = readSavedDeliveryLocation();
@@ -84,8 +147,47 @@ function Navbar() {
 
   const handleOpenPincodeModal = () => {
     confirmBeforeLeaving(() => {
+      setShowAddAddressInNav(false);
       setShowPincodeModal(true);
+      if (user?.id) {
+        api.get('/users/me/addresses')
+          .then((res) => {
+            if (Array.isArray(res.data)) {
+              setSavedAddresses(res.data);
+              writeSavedAddressesCache(user.id, res.data);
+            }
+          })
+          .catch(() => {});
+      }
     });
+  };
+
+  const handleSelectNavAddress = (addr) => {
+    selectDeliveryAddress(user?.id, addr);
+    setSelectedAddressId(addr.id);
+    setShowPincodeModal(false);
+  };
+
+  const handleSaveNavNewAddress = async (formPayload) => {
+    setSavingNavAddress(true);
+    try {
+      const res = await api.post('/users/me/addresses', formPayload);
+      const listRes = await api.get('/users/me/addresses');
+      if (Array.isArray(listRes.data)) {
+        setSavedAddresses(listRes.data);
+        writeSavedAddressesCache(user?.id, listRes.data);
+      }
+      if (res.data) {
+        selectDeliveryAddress(user?.id, res.data);
+        setSelectedAddressId(res.data.id);
+      }
+      setShowAddAddressInNav(false);
+      setShowPincodeModal(false);
+    } catch (err) {
+      setPincodeResult({ ok: false, msg: err.response?.data?.detail || 'Failed to save address.' });
+    } finally {
+      setSavingNavAddress(false);
+    }
   };
 
   const closeMobileMenu = () => setIsMobileMenuOpen(false);
@@ -424,59 +526,126 @@ function Navbar() {
               Choose Your Location
             </h3>
             <p style={{fontSize: '0.88rem', color: 'var(--text-muted)', marginBottom: '1rem'}}>
-              Use GPS or enter your 6-digit PIN code.
+              {user ? 'Select a saved address, use GPS, or enter a 6-digit PIN.' : 'Use GPS or enter your 6-digit PIN code.'}
             </p>
-            <button
-              type="button"
-              onClick={handleDetectCurrentLocation}
-              disabled={detectingLocation || checkingPincode}
-              className="btn btn-outline"
-              style={{
-                width: '100%',
-                marginBottom: '1rem',
-                padding: '0.65rem 1rem',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '0.45rem',
-                fontSize: '0.86rem'
-              }}
-            >
-              <MapPinIcon size={15} />
-              <span>{detectingLocation ? 'Detecting GPS location...' : 'Use My Current Location (GPS)'}</span>
-            </button>
-            <form onSubmit={handleCheckNavPincode} style={{display: 'flex', gap: '0.5rem'}}>
-              <input
-                id="nav-pincode-input"
-                name="pincode"
-                aria-label="Enter 6-digit PIN code"
-                type="text"
-                className="form-control"
-                placeholder="e.g. 530016"
-                maxLength={6}
-                value={navPincode}
-                onChange={e => setNavPincode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-              />
-              <button
-                type="submit"
-                disabled={checkingPincode || detectingLocation}
-                className="btn btn-primary"
-                style={{whiteSpace: 'nowrap', padding: '0 1.4rem'}}
-              >
-                {checkingPincode ? 'Checking...' : 'Check'}
-              </button>
-            </form>
-            {pincodeResult && (
-              <div style={{
-                marginTop: '1rem',
-                padding: '0.85rem',
-                backgroundColor: pincodeResult.ok ? '#F0FDF4' : '#FEF2F2',
-                border: `1px solid ${pincodeResult.ok ? '#BBF7D0' : '#FECACA'}`,
-                color: pincodeResult.ok ? '#166534' : '#991B1B',
-                fontSize: '0.85rem'
-              }}>
-                {pincodeResult.msg}
+
+            {showAddAddressInNav && user ? (
+              <div style={{ maxHeight: '62vh', overflowY: 'auto', paddingRight: '0.2rem' }}>
+                <AddressForm
+                  initialValues={{ name: user?.name || '', mobile: user?.mobile || '', pincode: navPincode || '', isDefault: savedAddresses.length === 0 }}
+                  submitLabel="Save & Deliver Here"
+                  saving={savingNavAddress}
+                  onSubmit={handleSaveNavNewAddress}
+                  onCancel={() => setShowAddAddressInNav(false)}
+                />
               </div>
+            ) : (
+              <>
+                {user && (
+                  <div style={{ marginBottom: '1rem' }}>
+                    {savedAddresses.length > 0 && (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem', maxHeight: '210px', overflowY: 'auto', marginBottom: '0.65rem' }}>
+                        {savedAddresses.map((addr) => {
+                          const isSelected = Number(selectedAddressId) === Number(addr.id);
+                          return (
+                            <button
+                              key={addr.id}
+                              type="button"
+                              onClick={() => handleSelectNavAddress(addr)}
+                              style={{
+                                textAlign: 'left',
+                                width: '100%',
+                                padding: '0.7rem 0.85rem',
+                                borderRadius: '6px',
+                                border: isSelected ? '1.5px solid var(--gold-text)' : '1px solid var(--border-color)',
+                                backgroundColor: isSelected ? 'var(--cream-surface)' : 'var(--bg-surface-elevated)',
+                                color: 'var(--text-main)',
+                                cursor: 'pointer'
+                              }}
+                            >
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap', marginBottom: '0.2rem' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                                  <strong style={{ fontSize: '0.86rem' }}>{addr.name}</strong>
+                                  <span style={{ fontSize: '0.66rem', fontWeight: 700, padding: '0.1rem 0.4rem', borderRadius: '4px', border: '1px solid var(--border-color)', color: 'var(--text-muted)', textTransform: 'uppercase' }}>
+                                    {addr.label || 'Home'}
+                                  </span>
+                                </div>
+                                <span style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-muted)' }}>
+                                  {addr.mobile}
+                                </span>
+                              </div>
+                              <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', lineHeight: 1.4 }}>
+                                {formatAddressLines(addr)}
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setShowAddAddressInNav(true)}
+                      className="btn btn-outline"
+                      style={{ width: '100%', padding: '0.5rem 0.85rem', fontSize: '0.8rem', marginBottom: '0.65rem' }}
+                    >
+                      + Add New Address
+                    </button>
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  onClick={handleDetectCurrentLocation}
+                  disabled={detectingLocation || checkingPincode}
+                  className="btn btn-outline"
+                  style={{
+                    width: '100%',
+                    marginBottom: '0.85rem',
+                    padding: '0.6rem 1rem',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '0.45rem',
+                    fontSize: '0.84rem'
+                  }}
+                >
+                  <MapPinIcon size={15} />
+                  <span>{detectingLocation ? 'Detecting GPS location...' : 'Use My Current Location (GPS)'}</span>
+                </button>
+                <form onSubmit={handleCheckNavPincode} style={{display: 'flex', gap: '0.5rem'}}>
+                  <input
+                    id="nav-pincode-input"
+                    name="pincode"
+                    aria-label="Enter 6-digit PIN code"
+                    type="text"
+                    className="form-control"
+                    placeholder="e.g. 530016"
+                    maxLength={6}
+                    value={navPincode}
+                    onChange={e => setNavPincode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  />
+                  <button
+                    type="submit"
+                    disabled={checkingPincode || detectingLocation}
+                    className="btn btn-primary"
+                    style={{whiteSpace: 'nowrap', padding: '0 1.4rem'}}
+                  >
+                    {checkingPincode ? 'Checking...' : 'Check'}
+                  </button>
+                </form>
+                {pincodeResult && (
+                  <div style={{
+                    marginTop: '1rem',
+                    padding: '0.85rem',
+                    backgroundColor: pincodeResult.ok ? '#F0FDF4' : '#FEF2F2',
+                    border: `1px solid ${pincodeResult.ok ? '#BBF7D0' : '#FECACA'}`,
+                    color: pincodeResult.ok ? '#166534' : '#991B1B',
+                    fontSize: '0.85rem'
+                  }}>
+                    {pincodeResult.msg}
+                  </div>
+                )}
+              </>
             )}
           </div>
         </div>

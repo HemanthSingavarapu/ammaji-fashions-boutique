@@ -23,7 +23,16 @@ import {
   readSavedMeasurementsCache,
   writeSavedMeasurementsCache
 } from '../utils/measurementCache';
-import { readSavedDeliveryLocation } from '../utils/locationLookup';
+import { readSavedDeliveryLocation, lookupPincodeDetails } from '../utils/locationLookup';
+import {
+  readSavedAddressesCache,
+  writeSavedAddressesCache,
+  pickActiveAddress,
+  selectDeliveryAddress,
+  formatAddressLines,
+  formatOrderDeliveryAddress
+} from '../utils/addressBook';
+import AddressForm from '../components/AddressForm';
 
 const COMPLETED_CHECKOUT_STORAGE_KEY = 'ammaji_completed_checkout_keys';
 
@@ -213,11 +222,23 @@ function Checkout() {
       .finally(() => setLoadingProfileMeas(false));
   }, [userId, customData?.isReorder, applyProfileMeasurements]);
 
+  const [recipientName, setRecipientName] = useState('');
+  const [recipientMobile, setRecipientMobile] = useState('');
   const [houseNo, setHouseNo] = useState('');
   const [address, setAddress] = useState('');
+  const [city, setCity] = useState('');
+  const [stateName, setStateName] = useState('');
   const [pincode, setPincode] = useState('');
   const [pickupAddress, setPickupAddress] = useState('');
   const [differentPickup, setDifferentPickup] = useState(false);
+
+  const [savedAddresses, setSavedAddresses] = useState(() => readSavedAddressesCache(user?.id));
+  const [selectedCheckoutAddress, setSelectedCheckoutAddress] = useState(() =>
+    pickActiveAddress(readSavedAddressesCache(user?.id), user?.id)
+  );
+  const [showAddressPicker, setShowAddressPicker] = useState(false);
+  const [addressEditorMode, setAddressEditorMode] = useState(null); // null | 'add' | addrObj
+  const [savingCheckoutAddress, setSavingCheckoutAddress] = useState(false);
   
   // Doorstep Pickup Preferences
   const [pickupSlot, setPickupSlot] = useState('Morning (10:00 AM - 01:00 PM)');
@@ -270,24 +291,73 @@ function Checkout() {
   const amountToPayToday = paymentType === 'ADVANCE_20' ? advance20Amount : finalPayableAmount;
   const remainingAmount = finalPayableAmount - amountToPayToday;
 
-  // 1. ENFORCE AUTHENTICATION
+  const applyAddressToFields = useCallback((addr) => {
+    if (!addr) return;
+    setSelectedCheckoutAddress(addr);
+    setRecipientName(addr.name || user?.name || '');
+    setRecipientMobile(addr.mobile || user?.mobile || '');
+    setHouseNo(addr.houseNo || '');
+    setAddress(addr.street || '');
+    setCity(addr.city || '');
+    setStateName(addr.state || '');
+    setPincode(addr.pincode || '');
+    const combined = [addr.houseNo, addr.street, addr.city].filter(Boolean).join(', ');
+    if (combined) setPickupAddress(combined);
+  }, [user?.name, user?.mobile]);
+
+  // 1. ENFORCE AUTHENTICATION & LOAD SAVED ADDRESSES
   useEffect(() => {
     if (!user) {
       navigate('/login?reason=checkout_auth');
     } else {
-      const savedAddr = user.address || '';
-      const commaIdx = savedAddr.indexOf(',');
-      if (commaIdx > 0 && !houseNo) {
-        setHouseNo(savedAddr.slice(0, commaIdx).trim());
-        setAddress(savedAddr.slice(commaIdx + 1).trim());
+      setRecipientName(prev => prev || user.name || '');
+      setRecipientMobile(prev => prev || user.mobile || '');
+
+      const cachedAddrs = readSavedAddressesCache(user.id);
+      if (cachedAddrs.length > 0) {
+        setSavedAddresses(cachedAddrs);
+        const chosen = pickActiveAddress(cachedAddrs, user.id);
+        if (chosen) applyAddressToFields(chosen);
       } else {
-        setAddress(savedAddr);
+        const savedAddr = user.address || '';
+        const commaIdx = savedAddr.indexOf(',');
+        if (commaIdx > 0 && !houseNo) {
+          setHouseNo(savedAddr.slice(0, commaIdx).trim());
+          setAddress(savedAddr.slice(commaIdx + 1).trim());
+        } else {
+          setAddress(savedAddr);
+        }
+        setCity(user.city || '');
+        setStateName(user.state || '');
+        const savedNavLoc = readSavedDeliveryLocation();
+        setPincode(user.pincode || savedNavLoc?.pincode || '');
+        setPickupAddress(savedAddr);
       }
-      const savedNavLoc = readSavedDeliveryLocation();
-      setPincode(user.pincode || savedNavLoc?.pincode || '');
-      setPickupAddress(savedAddr);
+
+      api.get('/users/me/addresses')
+        .then(res => {
+          if (Array.isArray(res.data)) {
+            setSavedAddresses(res.data);
+            writeSavedAddressesCache(user.id, res.data);
+            if (res.data.length > 0) {
+              const chosen = pickActiveAddress(res.data, user.id);
+              if (chosen) applyAddressToFields(chosen);
+            }
+          }
+        })
+        .catch(() => {});
     }
-  }, [user, navigate]);
+  }, [user?.id, navigate, applyAddressToFields]);
+
+  useEffect(() => {
+    const onSelectedChange = (e) => {
+      if (e?.detail?.address) {
+        applyAddressToFields(e.detail.address);
+      }
+    };
+    window.addEventListener('ammaji:selected-address-changed', onSelectedChange);
+    return () => window.removeEventListener('ammaji:selected-address-changed', onSelectedChange);
+  }, [applyAddressToFields]);
 
   useEffect(() => {
     let timer;
@@ -381,8 +451,56 @@ function Checkout() {
     });
   };
 
+  const handleSaveCheckoutAddress = async (formPayload) => {
+    setSavingCheckoutAddress(true);
+    try {
+      let saved;
+      if (addressEditorMode && typeof addressEditorMode === 'object' && addressEditorMode.id) {
+        const res = await api.put(`/users/me/addresses/${addressEditorMode.id}`, formPayload);
+        saved = res.data;
+      } else {
+        const res = await api.post('/users/me/addresses', formPayload);
+        saved = res.data;
+      }
+      const listRes = await api.get('/users/me/addresses');
+      if (Array.isArray(listRes.data)) {
+        setSavedAddresses(listRes.data);
+        writeSavedAddressesCache(user?.id, listRes.data);
+      }
+      if (saved) {
+        applyAddressToFields(saved);
+        selectDeliveryAddress(user?.id, saved);
+      }
+      setAddressEditorMode(null);
+      setShowAddressPicker(false);
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Failed to save delivery address.');
+    } finally {
+      setSavingCheckoutAddress(false);
+    }
+  };
+
+  const handleSelectCheckoutAddress = (addr) => {
+    applyAddressToFields(addr);
+    selectDeliveryAddress(user?.id, addr);
+    setAddressEditorMode(null);
+    setShowAddressPicker(false);
+  };
+
   const buildOrderPayload = () => {
-    const formattedDelivery = `${houseNo.trim()}, ${address.trim()} - PIN: ${pincode.trim()}`;
+    const activeAddrObj = selectedCheckoutAddress
+      ? selectedCheckoutAddress
+      : {
+          name: recipientName.trim() || user?.name || 'Customer',
+          mobile: recipientMobile.trim() || user?.mobile || '',
+          houseNo: houseNo.trim(),
+          street: address.trim(),
+          city: city.trim(),
+          state: stateName.trim(),
+          pincode: pincode.trim()
+        };
+
+    const formattedDelivery = formatOrderDeliveryAddress(activeAddrObj);
     let finalAddress = formattedDelivery;
     if (courierOption === 'BOUTIQUE' && differentPickup && pickupAddress) {
       finalAddress = `DELIVERY: ${formattedDelivery} | PICKUP: ${pickupAddress.trim()}`;
@@ -420,6 +538,8 @@ function Checkout() {
       designId: parsedDesignId,
       customDesignName: id === 'custom' ? design?.name : null,
       customDesignDetails: id === 'custom' ? design?.description : null,
+      recipientName: (selectedCheckoutAddress?.name || recipientName || user?.name || '').trim() || null,
+      recipientMobile: (selectedCheckoutAddress?.mobile || recipientMobile || user?.mobile || '').trim() || null,
       deliveryAddress: finalAddress,
       specialInstructions: finalInstructions,
       measurementType: measurementType,
@@ -437,6 +557,27 @@ function Checkout() {
     const payload = buildOrderPayload();
     if (measurementType === 'CUSTOM' && hasMeasurementValues(payload.measurement)) {
       writeSavedMeasurementsCache(user?.id, payload.measurement);
+    }
+    // If customer had no saved addresses yet, persist this first address to their profile
+    if (user?.id && savedAddresses.length === 0 && !selectedCheckoutAddress && houseNo.trim() && address.trim() && /^\d{6}$/.test(pincode.trim())) {
+      try {
+        const addrRes = await api.post('/users/me/addresses', {
+          label: 'Home',
+          name: (recipientName || user?.name || 'Customer').trim(),
+          mobile: (recipientMobile || user?.mobile || '').trim(),
+          houseNo: houseNo.trim(),
+          street: address.trim(),
+          city: city.trim(),
+          state: stateName.trim(),
+          pincode: pincode.trim(),
+          isDefault: true
+        });
+        if (addrRes.data) {
+          setSavedAddresses([addrRes.data]);
+          writeSavedAddressesCache(user.id, [addrRes.data]);
+          selectDeliveryAddress(user.id, addrRes.data);
+        }
+      } catch {}
     }
     const res = await api.post('/orders', payload);
     setOrder(res.data);
@@ -463,23 +604,33 @@ function Checkout() {
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
-    
-    if (!houseNo.trim()) {
-      setError("Please enter House Number, Flat, or Building.");
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
-    }
 
-    if (!address.trim()) {
-      setError("Please enter Address (Locality, Street, Landmark).");
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
-    }
-
-    if (!/^[0-9]{6}$/.test(pincode.trim())) {
-      setError("Please enter a valid 6-digit Pincode.");
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
+    if (!selectedCheckoutAddress) {
+      if (!recipientName.trim()) {
+        setError("Please enter Recipient Name for delivery.");
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      if (recipientMobile.replace(/\D/g, '').length < 10) {
+        setError("Please enter a valid 10-digit Phone Number for delivery.");
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      if (!houseNo.trim()) {
+        setError("Please enter House Number, Flat, or Building.");
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      if (!address.trim()) {
+        setError("Please enter Address (Locality, Street, Landmark).");
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      if (!/^[0-9]{6}$/.test(pincode.trim())) {
+        setError("Please enter a valid 6-digit Pincode.");
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
     }
 
     // Do not create order in DB yet — order is only placed when user clicks Pay Now.
@@ -1075,61 +1226,244 @@ function Checkout() {
               </div>
             )}
             
-            <div style={{marginTop: '1.25rem', display: 'grid', gap: '1rem'}}>
-              <div>
-                <label htmlFor="checkout-house-no" className="form-label">
-                  HOUSE NUMBER, FLAT, BUILDING <span style={{color: 'red'}}>*</span>
-                </label>
-                <input
-                  id="checkout-house-no"
-                  name="houseNo"
-                  type="text"
-                  autoComplete="address-line1"
-                  className="form-control"
-                  value={houseNo}
-                  onChange={e => setHouseNo(e.target.value)}
-                  required
-                  placeholder="e.g. Flat 204, Sri Sai Residency, D.No 45-12-8"
-                />
-              </div>
+            {/* Delivery Address (Flipkart-style Selected Card + Change / Add Address) */}
+            <h4 style={{fontFamily: 'var(--font-sans)', fontSize: '1.2rem', color: 'var(--primary-color)', marginTop: '2.25rem', marginBottom: '1rem'}}>
+              Delivery Address
+            </h4>
 
-              <div style={{display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '1rem'}} className="responsive-form-grid">
-                <div>
-                  <label htmlFor="checkout-delivery-address" className="form-label">
-                    ADDRESS (LOCALITY, STREET, LANDMARK) <span style={{color: 'red'}}>*</span>
-                  </label>
-                  <textarea
-                    id="checkout-delivery-address"
-                    name="address"
-                    autoComplete="address-line2"
-                    className="form-control"
-                    rows="2"
-                    value={address}
-                    onChange={e => setAddress(e.target.value)}
-                    required
-                    placeholder="e.g. Main Road, Akkayyapalem, Visakhapatnam"
+            {selectedCheckoutAddress && !showAddressPicker ? (
+              <div style={{
+                border: '1.5px solid var(--cream-border)',
+                backgroundColor: 'var(--cream-surface)',
+                borderRadius: '10px',
+                padding: '1.15rem 1.25rem',
+                marginBottom: '1.25rem'
+              }}>
+                <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '1rem', flexWrap: 'wrap'}}>
+                  <div>
+                    <div style={{display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.35rem'}}>
+                      <span style={{fontSize: '0.78rem', color: 'var(--text-muted)', fontWeight: 600}}>Deliver to:</span>
+                      <strong style={{fontSize: '1rem', color: 'var(--text-main)'}}>{selectedCheckoutAddress.name}</strong>
+                      <span style={{fontSize: '0.68rem', fontWeight: 700, padding: '0.12rem 0.5rem', borderRadius: '4px', backgroundColor: 'var(--bg-surface)', border: '1px solid var(--border-color)', color: 'var(--text-muted)', textTransform: 'uppercase'}}>
+                        {selectedCheckoutAddress.label || 'Home'}
+                      </span>
+                      <span style={{fontSize: '0.88rem', fontWeight: 600, color: 'var(--text-main)'}}>
+                        • {selectedCheckoutAddress.mobile}
+                      </span>
+                    </div>
+                    <div style={{fontSize: '0.88rem', color: 'var(--text-muted)', lineHeight: 1.5}}>
+                      {formatAddressLines(selectedCheckoutAddress)}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAddressEditorMode(null);
+                      setShowAddressPicker(true);
+                    }}
+                    className="btn btn-outline"
+                    style={{padding: '0.45rem 1rem', fontSize: '0.82rem', flexShrink: 0}}
+                  >
+                    Change
+                  </button>
+                </div>
+              </div>
+            ) : savedAddresses.length > 0 && showAddressPicker ? (
+              <div style={{
+                border: '1px solid var(--border-color)',
+                backgroundColor: 'var(--bg-surface-elevated)',
+                borderRadius: '10px',
+                padding: '1.25rem',
+                marginBottom: '1.25rem'
+              }}>
+                <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem'}}>
+                  <strong style={{fontSize: '0.95rem', color: 'var(--text-main)'}}>Select Delivery Address</strong>
+                  {selectedCheckoutAddress && !addressEditorMode && (
+                    <button
+                      type="button"
+                      onClick={() => setShowAddressPicker(false)}
+                      className="btn btn-outline"
+                      style={{padding: '0.3rem 0.75rem', fontSize: '0.76rem'}}
+                    >
+                      Keep Current
+                    </button>
+                  )}
+                </div>
+
+                {addressEditorMode ? (
+                  <AddressForm
+                    initialValues={
+                      typeof addressEditorMode === 'object'
+                        ? addressEditorMode
+                        : { name: user?.name || '', mobile: user?.mobile || '', isDefault: false }
+                    }
+                    submitLabel={typeof addressEditorMode === 'object' ? 'Save & Deliver Here' : 'Save & Deliver Here'}
+                    saving={savingCheckoutAddress}
+                    onSubmit={handleSaveCheckoutAddress}
+                    onCancel={() => setAddressEditorMode(null)}
                   />
+                ) : (
+                  <div style={{display: 'flex', flexDirection: 'column', gap: '0.75rem'}}>
+                    {savedAddresses.map((addr) => {
+                      const active = selectedCheckoutAddress && Number(selectedCheckoutAddress.id) === Number(addr.id);
+                      return (
+                        <div
+                          key={addr.id}
+                          style={{
+                            border: active ? '1.5px solid var(--primary-color)' : '1px solid var(--border-color)',
+                            backgroundColor: 'var(--bg-surface)',
+                            borderRadius: '8px',
+                            padding: '0.95rem 1.1rem'
+                          }}
+                        >
+                          <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.75rem', flexWrap: 'wrap'}}>
+                            <div style={{flex: 1}}>
+                              <div style={{display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap', marginBottom: '0.25rem'}}>
+                                <strong style={{color: 'var(--text-main)'}}>{addr.name}</strong>
+                                <span style={{fontSize: '0.68rem', fontWeight: 700, padding: '0.1rem 0.45rem', borderRadius: '4px', border: '1px solid var(--border-color)', color: 'var(--text-muted)', textTransform: 'uppercase'}}>
+                                  {addr.label || 'Home'}
+                                </span>
+                                <span style={{fontSize: '0.84rem', fontWeight: 600, color: 'var(--text-main)'}}>{addr.mobile}</span>
+                              </div>
+                              <div style={{fontSize: '0.84rem', color: 'var(--text-muted)', lineHeight: 1.45}}>
+                                {formatAddressLines(addr)}
+                              </div>
+                            </div>
+                            <div style={{display: 'flex', gap: '0.45rem', flexWrap: 'wrap'}}>
+                              <button
+                                type="button"
+                                onClick={() => setAddressEditorMode(addr)}
+                                className="btn btn-outline"
+                                style={{padding: '0.35rem 0.7rem', fontSize: '0.76rem'}}
+                              >
+                                Edit
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleSelectCheckoutAddress(addr)}
+                                className="btn btn-primary"
+                                style={{padding: '0.35rem 0.85rem', fontSize: '0.76rem'}}
+                              >
+                                Deliver Here
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+
+                    <button
+                      type="button"
+                      onClick={() => setAddressEditorMode('add')}
+                      className="btn btn-outline"
+                      style={{width: '100%', padding: '0.6rem 1rem', fontSize: '0.84rem', marginTop: '0.2rem'}}
+                    >
+                      + Add a New Address
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div style={{marginTop: '0.5rem', display: 'grid', gap: '1rem'}}>
+                <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem'}}>
+                  <div>
+                    <label htmlFor="checkout-recipient-name" className="form-label">
+                      RECIPIENT NAME <span style={{color: 'red'}}>*</span>
+                    </label>
+                    <input
+                      id="checkout-recipient-name"
+                      name="recipientName"
+                      type="text"
+                      className="form-control"
+                      value={recipientName}
+                      onChange={e => setRecipientName(e.target.value)}
+                      required
+                      placeholder="Full name"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="checkout-recipient-mobile" className="form-label">
+                      CONTACT PHONE NUMBER <span style={{color: 'red'}}>*</span>
+                    </label>
+                    <input
+                      id="checkout-recipient-mobile"
+                      name="recipientMobile"
+                      type="tel"
+                      maxLength={10}
+                      className="form-control"
+                      value={recipientMobile}
+                      onChange={e => setRecipientMobile(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                      required
+                      placeholder="10-digit mobile number"
+                    />
+                  </div>
                 </div>
 
                 <div>
-                  <label htmlFor="checkout-pincode" className="form-label">
-                    PINCODE <span style={{color: 'red'}}>*</span>
+                  <label htmlFor="checkout-house-no" className="form-label">
+                    HOUSE NUMBER, FLAT, BUILDING <span style={{color: 'red'}}>*</span>
                   </label>
                   <input
-                    id="checkout-pincode"
-                    name="pincode"
+                    id="checkout-house-no"
+                    name="houseNo"
                     type="text"
-                    autoComplete="postal-code"
+                    autoComplete="address-line1"
                     className="form-control"
-                    maxLength={6}
-                    value={pincode}
-                    onChange={e => setPincode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    value={houseNo}
+                    onChange={e => setHouseNo(e.target.value)}
                     required
-                    placeholder="530016"
+                    placeholder="e.g. Flat 204, Sri Sai Residency, D.No 45-12-8"
                   />
                 </div>
+
+                <div style={{display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '1rem'}} className="responsive-form-grid">
+                  <div>
+                    <label htmlFor="checkout-delivery-address" className="form-label">
+                      ADDRESS (LOCALITY, STREET, LANDMARK) <span style={{color: 'red'}}>*</span>
+                    </label>
+                    <textarea
+                      id="checkout-delivery-address"
+                      name="address"
+                      autoComplete="address-line2"
+                      className="form-control"
+                      rows="2"
+                      value={address}
+                      onChange={e => setAddress(e.target.value)}
+                      required
+                      placeholder="e.g. Main Road, Akkayyapalem, Visakhapatnam"
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="checkout-pincode" className="form-label">
+                      PINCODE <span style={{color: 'red'}}>*</span>
+                    </label>
+                    <input
+                      id="checkout-pincode"
+                      name="pincode"
+                      type="text"
+                      autoComplete="postal-code"
+                      className="form-control"
+                      maxLength={6}
+                      value={pincode}
+                      onChange={async (e) => {
+                        const clean = e.target.value.replace(/\D/g, '').slice(0, 6);
+                        setPincode(clean);
+                        if (clean.length === 6) {
+                          const pinRes = await lookupPincodeDetails(clean);
+                          if (pinRes.ok) {
+                            setCity(prev => prev || pinRes.district || '');
+                            setStateName(prev => prev || pinRes.state || '');
+                          }
+                        }
+                      }}
+                      required
+                      placeholder="530016"
+                    />
+                  </div>
+                </div>
               </div>
-            </div>
+            )}
 
             {courierOption === 'BOUTIQUE' && (
               <div style={{marginBottom: '1.5rem'}}>

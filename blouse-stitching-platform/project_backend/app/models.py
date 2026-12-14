@@ -21,6 +21,7 @@ class User(Base):
 
     userMeasurement = relationship("UserMeasurement", back_populates="user", uselist=False, cascade="all, delete-orphan")
     sessions = relationship("UserSession", back_populates="user", cascade="all, delete-orphan")
+    addresses = relationship("UserAddress", back_populates="user", cascade="all, delete-orphan")
 
 class Category(Base):
     __tablename__ = "categories"
@@ -67,6 +68,8 @@ class Order(Base):
     transactionNumber = Column("transaction_number", String(100), nullable=True)
     paymentStatus = Column("payment_status", String(50), default="PENDING")
     orderStatus = Column("order_status", String(50), default="ORDER_PLACED")
+    recipientName = Column("recipient_name", String(255), nullable=True)
+    recipientMobile = Column("recipient_mobile", String(50), nullable=True)
     deliveryAddress = Column("delivery_address", Text, nullable=True)
     specialInstructions = Column("special_instructions", Text, nullable=True)
     measurementType = Column("measurement_type", String(50), default="CUSTOM") # "CUSTOM" or "SAMPLE_BLOUSE"
@@ -187,3 +190,22 @@ class StoreSetting(Base):
     key = Column(String(100), unique=True, nullable=False)
     value = Column(Text, nullable=True)
     updatedAt = Column("updated_at", DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+class UserAddress(Base):
+    __tablename__ = "user_addresses"
+
+    id = Column(Integer, primary_key=True, index=True)
+    userId = Column("user_id", Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    label = Column(String(50), default="Home")
+    name = Column(String(255), nullable=False)
+    mobile = Column(String(50), nullable=False)
+    houseNo = Column("house_no", String(255), nullable=True)
+    street = Column(String(500), nullable=True)
+    city = Column(String(100), nullable=True)
+    state = Column(String(100), nullable=True)
+    pincode = Column(String(20), nullable=False)
+    isDefault = Column("is_default", Boolean, default=False)
+    createdAt = Column("created_at", DateTime, default=datetime.utcnow)
+    updatedAt = Column("updated_at", DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    user = relationship("User", back_populates="addresses")

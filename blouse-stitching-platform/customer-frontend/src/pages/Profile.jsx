@@ -10,6 +10,7 @@ import {
   InfoIcon 
 } from '../components/Icons';
 import MinimalOrderCard from '../components/MinimalOrderCard';
+import AddressForm from '../components/AddressForm';
 import api from '../services/api';
 import { useStorefrontSync } from '../utils/realtime';
 import {
@@ -18,6 +19,12 @@ import {
   readSavedMeasurementsCache,
   writeSavedMeasurementsCache
 } from '../utils/measurementCache';
+import {
+  readSavedAddressesCache,
+  writeSavedAddressesCache,
+  selectDeliveryAddress,
+  formatAddressLines
+} from '../utils/addressBook';
 
 function Profile() {
   const { user, login, refreshUser } = useContext(AuthContext);
@@ -49,6 +56,10 @@ function Profile() {
   const [profileSavedMsg, setProfileSavedMsg] = useState('');
   const [profileError, setProfileError] = useState('');
   const [showMeasurements, setShowMeasurements] = useState(true);
+  const [addresses, setAddresses] = useState(() => readSavedAddressesCache(user?.id));
+  const [showAddresses, setShowAddresses] = useState(true);
+  const [addressFormMode, setAddressFormMode] = useState(null); // null | 'add' | addressObject
+  const [addressSaving, setAddressSaving] = useState(false);
 
   const startEditingProfile = () => {
     setProfileForm({
@@ -146,6 +157,12 @@ function Profile() {
           writeSavedMeasurementsCache(userId, normalized);
         }
       }).catch(() => {});
+      api.get('/users/me/addresses').then(res => {
+        if (Array.isArray(res.data)) {
+          setAddresses(res.data);
+          writeSavedAddressesCache(userId, res.data);
+        }
+      }).catch(() => {});
     }
   }, [userId]);
 
@@ -160,6 +177,65 @@ function Profile() {
     refreshUser?.();
     fetchOrders();
   });
+
+  const handleSaveAddress = async (formPayload) => {
+    setAddressSaving(true);
+    try {
+      if (addressFormMode && typeof addressFormMode === 'object' && addressFormMode.id) {
+        await api.put(`/users/me/addresses/${addressFormMode.id}`, formPayload);
+        showToast('Delivery address updated!', 'success');
+      } else {
+        const res = await api.post('/users/me/addresses', formPayload);
+        if (res.data && (formPayload.isDefault || addresses.length === 0)) {
+          selectDeliveryAddress(userId, res.data);
+        }
+        showToast('New delivery address added!', 'success');
+      }
+      const listRes = await api.get('/users/me/addresses');
+      if (Array.isArray(listRes.data)) {
+        setAddresses(listRes.data);
+        writeSavedAddressesCache(userId, listRes.data);
+      }
+      setAddressFormMode(null);
+      await refreshUser?.();
+    } catch (err) {
+      showToast(err.response?.data?.detail || 'Failed to save address.', 'warning');
+    } finally {
+      setAddressSaving(false);
+    }
+  };
+
+  const handleSetDefaultAddress = async (addr) => {
+    try {
+      await api.put(`/users/me/addresses/${addr.id}/default`);
+      const listRes = await api.get('/users/me/addresses');
+      if (Array.isArray(listRes.data)) {
+        setAddresses(listRes.data);
+        writeSavedAddressesCache(userId, listRes.data);
+      }
+      selectDeliveryAddress(userId, { ...addr, isDefault: true });
+      showToast(`Delivering to ${addr.name}`, 'success');
+      await refreshUser?.();
+    } catch (err) {
+      showToast(err.response?.data?.detail || 'Could not update default address.', 'warning');
+    }
+  };
+
+  const handleDeleteAddress = async (addr) => {
+    if (!window.confirm(`Remove saved address for ${addr.name}?`)) return;
+    try {
+      await api.delete(`/users/me/addresses/${addr.id}`);
+      const listRes = await api.get('/users/me/addresses');
+      if (Array.isArray(listRes.data)) {
+        setAddresses(listRes.data);
+        writeSavedAddressesCache(userId, listRes.data);
+      }
+      showToast('Address removed.', 'success');
+      await refreshUser?.();
+    } catch (err) {
+      showToast(err.response?.data?.detail || 'Failed to delete address.', 'warning');
+    }
+  };
 
   const hasSavedMeasurements = hasMeasurementValues(measurements);
 
@@ -487,6 +563,137 @@ function Profile() {
                       </button>
                     </div>
                   </form>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Saved Delivery Addresses Card */}
+          <div className="card" style={{padding: '1.25rem 1.75rem', marginBottom: '1.25rem', border: '1px solid var(--border-color)', backgroundColor: 'var(--bg-surface)'}}>
+            <button
+              type="button"
+              onClick={() => setShowAddresses(prev => !prev)}
+              aria-expanded={showAddresses}
+              style={{
+                width: '100%',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: '0.75rem',
+                background: 'none',
+                border: 'none',
+                padding: '0.25rem 0',
+                cursor: 'pointer',
+                textAlign: 'left',
+                color: 'var(--text-main)'
+              }}
+            >
+              <div>
+                <h3 style={{fontFamily: 'var(--font-serif)', margin: 0, fontSize: '1.2rem', color: 'var(--text-main)'}}>
+                  Saved Addresses ({addresses.length})
+                </h3>
+                <span style={{fontSize: '0.78rem', color: 'var(--text-muted)'}}>
+                  Manage multiple recipient names, phone numbers &amp; locations
+                </span>
+              </div>
+              <ChevronIcon open={showAddresses} />
+            </button>
+
+            {showAddresses && (
+              <div style={{marginTop: '1.15rem', paddingTop: '1rem', borderTop: '1px solid var(--border-color)'}}>
+                {addressFormMode ? (
+                  <AddressForm
+                    initialValues={
+                      typeof addressFormMode === 'object'
+                        ? addressFormMode
+                        : { name: user?.name || '', mobile: user?.mobile || '', isDefault: addresses.length === 0 }
+                    }
+                    submitLabel={typeof addressFormMode === 'object' ? 'Update Address' : 'Save New Address'}
+                    saving={addressSaving}
+                    onSubmit={handleSaveAddress}
+                    onCancel={() => setAddressFormMode(null)}
+                  />
+                ) : (
+                  <div>
+                    {addresses.length === 0 ? (
+                      <p style={{fontSize: '0.84rem', color: 'var(--text-muted)', marginBottom: '0.9rem'}}>
+                        No saved addresses yet. Add one with a recipient name and phone number for faster checkout.
+                      </p>
+                    ) : (
+                      <div style={{display: 'flex', flexDirection: 'column', gap: '0.75rem', marginBottom: '0.95rem'}}>
+                        {addresses.map((addr) => (
+                          <div
+                            key={addr.id}
+                            style={{
+                              border: addr.isDefault ? '1.5px solid var(--gold-text)' : '1px solid var(--border-color)',
+                              backgroundColor: addr.isDefault ? 'var(--cream-surface)' : 'var(--bg-surface-elevated)',
+                              borderRadius: '8px',
+                              padding: '0.85rem 0.95rem'
+                            }}
+                          >
+                            <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.35rem'}}>
+                              <div style={{display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap'}}>
+                                <strong style={{fontSize: '0.92rem', color: 'var(--text-main)'}}>{addr.name}</strong>
+                                <span style={{fontSize: '0.68rem', fontWeight: 700, padding: '0.12rem 0.45rem', borderRadius: '4px', backgroundColor: 'var(--bg-surface)', border: '1px solid var(--border-color)', color: 'var(--text-muted)', textTransform: 'uppercase'}}>
+                                  {addr.label || 'Home'}
+                                </span>
+                                {addr.isDefault && (
+                                  <span style={{fontSize: '0.68rem', fontWeight: 700, padding: '0.12rem 0.5rem', borderRadius: '999px', backgroundColor: '#DCFCE7', color: '#166534'}}>
+                                    Default
+                                  </span>
+                                )}
+                              </div>
+                              <span style={{fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-main)'}}>
+                                {addr.mobile}
+                              </span>
+                            </div>
+
+                            <div style={{fontSize: '0.82rem', color: 'var(--text-muted)', lineHeight: 1.45, marginBottom: '0.65rem'}}>
+                              {formatAddressLines(addr)}
+                            </div>
+
+                            <div style={{display: 'flex', gap: '0.5rem', flexWrap: 'wrap'}}>
+                              {!addr.isDefault && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleSetDefaultAddress(addr)}
+                                  className="btn btn-outline"
+                                  style={{padding: '0.28rem 0.65rem', fontSize: '0.74rem'}}
+                                >
+                                  Set Default
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => setAddressFormMode(addr)}
+                                className="btn btn-outline"
+                                style={{padding: '0.28rem 0.65rem', fontSize: '0.74rem'}}
+                              >
+                                Edit
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteAddress(addr)}
+                                className="btn btn-outline"
+                                style={{padding: '0.28rem 0.65rem', fontSize: '0.74rem', color: 'var(--error-color)', borderColor: 'var(--error-color)'}}
+                              >
+                                Delete
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => setAddressFormMode('add')}
+                      className="btn btn-primary"
+                      style={{width: '100%', padding: '0.62rem 1rem', fontSize: '0.84rem'}}
+                    >
+                      + Add New Address
+                    </button>
+                  </div>
                 )}
               </div>
             )}

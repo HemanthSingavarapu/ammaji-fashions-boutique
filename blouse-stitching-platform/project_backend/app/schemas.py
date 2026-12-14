@@ -175,6 +175,8 @@ class OrderRequest(BaseModel):
     designId: Optional[Union[int, str]] = None
     customDesignName: Optional[str] = None
     customDesignDetails: Optional[str] = None
+    recipientName: Optional[str] = None
+    recipientMobile: Optional[str] = None
     deliveryAddress: Optional[str] = None
     specialInstructions: Optional[str] = None
     measurementType: Optional[str] = "CUSTOM"
@@ -222,6 +224,8 @@ class OrderResponse(BaseModel):
     transactionNumber: Optional[str] = None
     paymentStatus: str
     orderStatus: str
+    recipientName: Optional[str] = None
+    recipientMobile: Optional[str] = None
     deliveryAddress: Optional[str] = None
     specialInstructions: Optional[str] = None
     measurementType: Optional[str] = "CUSTOM"
@@ -234,6 +238,44 @@ class OrderResponse(BaseModel):
     design: Optional[DesignResponse] = None
     measurement: Optional[MeasurementSchema] = None
     statusHistory: Optional[List[OrderStatusHistoryResponse]] = []
+
+    model_config = ConfigDict(from_attributes=True)
+
+class UserAddressCreate(BaseModel):
+    label: Optional[str] = "Home"
+    name: str
+    mobile: str
+    houseNo: Optional[str] = ""
+    street: Optional[str] = ""
+    city: Optional[str] = ""
+    state: Optional[str] = ""
+    pincode: str
+    isDefault: Optional[bool] = False
+
+class UserAddressUpdate(BaseModel):
+    label: Optional[str] = None
+    name: Optional[str] = None
+    mobile: Optional[str] = None
+    houseNo: Optional[str] = None
+    street: Optional[str] = None
+    city: Optional[str] = None
+    state: Optional[str] = None
+    pincode: Optional[str] = None
+    isDefault: Optional[bool] = None
+
+class UserAddressResponse(BaseModel):
+    id: int
+    userId: int
+    label: Optional[str] = "Home"
+    name: str
+    mobile: str
+    houseNo: Optional[str] = ""
+    street: Optional[str] = ""
+    city: Optional[str] = ""
+    state: Optional[str] = ""
+    pincode: str
+    isDefault: bool = False
+    createdAt: Optional[datetime] = None
 
     model_config = ConfigDict(from_attributes=True)
 

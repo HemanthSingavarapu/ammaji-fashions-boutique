@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from app.database import engine, Base, SessionLocal
 from app.config import settings
 from app.initial_data import seed_database, auto_migrate
-from app.routers import auth, catalogue, orders, measurements, wishlist, payments, admin
+from app.routers import auth, catalogue, orders, measurements, wishlist, payments, admin, addresses
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -74,6 +74,7 @@ app.include_router(auth.router)
 app.include_router(catalogue.router)
 app.include_router(orders.router)
 app.include_router(measurements.router)
+app.include_router(addresses.router)
 app.include_router(wishlist.router)
 app.include_router(payments.router)
 app.include_router(admin.router)

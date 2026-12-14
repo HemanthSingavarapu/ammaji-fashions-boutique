@@ -749,7 +749,13 @@ function Orders() {
               </div>
 
               <div style={{gridColumn: '1 / -1'}}>
-                <div style={{fontSize: '0.8rem', color: 'var(--text-muted)'}}>DELIVERY & PICKUP ADDRESS</div>
+                <div style={{fontSize: '0.8rem', color: 'var(--text-muted)'}}>DELIVERY &amp; PICKUP ADDRESS</div>
+                {(detailOrder.recipientName || detailOrder.recipientMobile) && (
+                  <div style={{fontSize: '0.86rem', fontWeight: 600, marginTop: '0.35rem', color: 'var(--text-main)'}}>
+                    Recipient: {detailOrder.recipientName || detailOrder.user?.name || 'Customer'}
+                    {detailOrder.recipientMobile ? ` • ${detailOrder.recipientMobile}` : ''}
+                  </div>
+                )}
                 <div style={{background: '#F9FAFB', padding: '0.75rem', borderRadius: '4px', fontSize: '0.85rem', marginTop: '0.35rem', border: '1px solid #E5E7EB'}}>
                   {detailOrder.deliveryAddress || 'Address on file'}
                 </div>
