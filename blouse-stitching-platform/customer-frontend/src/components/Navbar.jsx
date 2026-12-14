@@ -447,15 +447,6 @@ function Navbar() {
 
               {/* Mobile Drawer Footer */}
               <div className="mobile-drawer-footer">
-                <button
-                  type="button"
-                  onClick={toggleTheme}
-                  className="btn btn-outline"
-                  style={{width: '100%', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem'}}
-                >
-                  {isDark ? <SunIcon size={16} color="#D4AF37" /> : <MoonIcon size={16} />}
-                  <span>{isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}</span>
-                </button>
                 {user && (
                   <Link
                     to="/orders"
