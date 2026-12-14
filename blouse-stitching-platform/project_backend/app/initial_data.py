@@ -109,17 +109,20 @@ def seed_database(db: Session):
         db.commit()
         print("Default designs seeded successfully!")
 
-    # Clean up legacy initial seed image URLs (cupcake/broken Unsplash IDs) once without touching custom uploads
+    # Clean up legacy initial seed image URLs once (skip scanning large base64 data URLs)
     legacy_map = [
         ("1550617931", "/static/images/design-sweetheart-back.jpg"),
         ("1610030469983", "/static/images/design-bridal-maggam.jpg"),
         ("1583391733956", "/static/images/design-temple-silk.jpg"),
     ]
+    http_designs = db.query(models.Design).filter(models.Design.imageUrl.startswith("http")).all()
     updated_legacy = False
-    for fragment, replacement_path in legacy_map:
-        rows = db.query(models.Design).filter(models.Design.imageUrl.contains(fragment)).all()
-        for row in rows:
-            row.imageUrl = replacement_path
-            updated_legacy = True
+    for row in http_designs:
+        url = row.imageUrl or ""
+        for fragment, replacement_path in legacy_map:
+            if fragment in url:
+                row.imageUrl = replacement_path
+                updated_legacy = True
+                break
     if updated_legacy:
         db.commit()

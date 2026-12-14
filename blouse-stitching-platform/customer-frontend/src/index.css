@@ -999,12 +999,15 @@ ul {
   .lp-trending-grid {
     grid-template-columns: repeat(2, 1fr);
   }
-  .lp-products-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.85rem;
-  }
   .lp-category-row {
     grid-template-columns: repeat(4, minmax(130px, 1fr));
+  }
+}
+
+@media screen and (max-width: 760px) {
+  .lp-products-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem;
   }
 }
 

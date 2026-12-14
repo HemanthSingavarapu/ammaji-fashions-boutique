@@ -2,7 +2,6 @@ import os
 import json
 from datetime import datetime
 from sqlalchemy.orm import Session
-from sqlalchemy import func
 from app import models
 
 REGISTRY_PATH = os.path.join(os.path.dirname(__file__), "persistent_users.json")
@@ -34,16 +33,21 @@ def sync_persistent_users(db: Session):
     if not users_data:
         return
 
+    # Fetch all existing users in a single query instead of N round-trips on startup
+    existing_users_by_email = {
+        (u.email or "").strip().lower(): u
+        for u in db.query(models.User).all()
+        if u.email
+    }
+
+    has_changes = False
     for item in users_data:
         email = (item.get("email") or "").strip().lower()
         mobile = (item.get("mobile") or "").strip()
         if not email:
             continue
 
-        # Check by email first (unique primary identifier)
-        existing_user = db.query(models.User).filter(
-            func.lower(models.User.email) == email
-        ).first()
+        existing_user = existing_users_by_email.get(email)
 
         created_dt = None
         if item.get("createdAt"):
@@ -69,6 +73,7 @@ def sync_persistent_users(db: Session):
             db.add(new_user)
             db.commit()
             db.refresh(new_user)
+            existing_users_by_email[email] = new_user
             print(f"Restored persistent user into DB: {new_user.name} ({new_user.email})")
 
             # Check if user has measurements attached
@@ -90,21 +95,21 @@ def sync_persistent_users(db: Session):
                 db.commit()
         else:
             # Update missing fields if empty
-            updated = False
             if not existing_user.name and item.get("name"):
                 existing_user.name = item.get("name")
-                updated = True
+                has_changes = True
             if not existing_user.mobile and item.get("mobile"):
                 existing_user.mobile = item.get("mobile")
-                updated = True
+                has_changes = True
             if not existing_user.address and item.get("address"):
                 existing_user.address = item.get("address")
                 existing_user.city = item.get("city")
                 existing_user.state = item.get("state")
                 existing_user.pincode = item.get("pincode")
-                updated = True
-            if updated:
-                db.commit()
+                has_changes = True
+
+    if has_changes:
+        db.commit()
 
 def save_user_to_registry(user: models.User, password_hash: str = None):
     """
