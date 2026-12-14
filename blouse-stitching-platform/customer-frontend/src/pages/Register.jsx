@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import api from '../services/api';
+import SuccessCelebration from '../components/SuccessCelebration';
 
 function Register() {
   const navigate = useNavigate();
@@ -143,7 +144,7 @@ function Register() {
         }}
       >
         <div 
-          className="card" 
+          className="card ammaji-success-enter" 
           style={{
             maxWidth: '540px',
             width: '100%',
@@ -154,27 +155,8 @@ function Register() {
             boxShadow: '0 12px 30px rgba(0, 0, 0, 0.08)'
           }}
         >
-          {/* Green Checkmark Badge */}
-          <div 
-            style={{
-              width: '84px',
-              height: '84px',
-              margin: '0 auto 1.5rem',
-              borderRadius: '50%',
-              backgroundColor: '#ECFDF5',
-              border: '2px solid #10B981',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: '#059669',
-              boxShadow: '0 6px 16px rgba(16, 185, 129, 0.25)'
-            }}
-          >
-            <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
-              <polyline points="22 4 12 14.01 9 11.01"></polyline>
-            </svg>
-          </div>
+          {/* Animated Checkmark & Sparkle Celebration */}
+          <SuccessCelebration size={88} />
 
           <h2 
             style={{

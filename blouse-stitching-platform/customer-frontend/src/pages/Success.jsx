@@ -12,6 +12,7 @@ import {
 } from '../components/Icons';
 import api from '../services/api';
 import { formatISTDateTime } from '../utils/dateTime';
+import SuccessCelebration from '../components/SuccessCelebration';
 
 function Success() {
   const location = useLocation();
@@ -80,11 +81,11 @@ function Success() {
     <div className="section container" style={{maxWidth: '750px', paddingBottom: '4rem'}}>
       
       {/* Top Banner */}
-      <div style={{
+      <div className="ammaji-success-enter" style={{
         background: isUnderReview ? '#FEFCE8' : '#ECFDF5', 
         border: `1px solid ${isUnderReview ? '#FEF08A' : '#A7F3D0'}`, 
         borderRadius: '12px', 
-        padding: '1.25rem 1.75rem', 
+        padding: '1.35rem 1.75rem', 
         marginBottom: '1.75rem',
         display: 'flex',
         alignItems: 'center',
@@ -92,19 +93,9 @@ function Success() {
         flexWrap: 'wrap',
         gap: '1rem'
       }}>
-        <div style={{display: 'flex', alignItems: 'center', gap: '0.85rem'}}>
-          <div style={{
-            background: isUnderReview ? '#FEF3C7' : '#DCFCE7', 
-            color: isUnderReview ? '#854D0E' : '#065F46', 
-            borderRadius: '50%', 
-            width: '40px', 
-            height: '40px', 
-            display: 'flex', 
-            alignItems: 'center', 
-            justifyContent: 'center',
-            flexShrink: 0
-          }}>
-            {isUnderReview ? <HourglassIcon size={20} color="#854D0E" /> : <CheckCircleIcon size={20} color="#065F46" />}
+        <div style={{display: 'flex', alignItems: 'center', gap: '1rem'}}>
+          <div style={{flexShrink: 0}}>
+            <SuccessCelebration size={56} variant={isUnderReview ? 'review' : 'success'} noMargin />
           </div>
           <div>
             <h3 style={{margin: 0, color: isUnderReview ? '#854D0E' : '#065F46', fontSize: '1.25rem', fontWeight: 800}}>
