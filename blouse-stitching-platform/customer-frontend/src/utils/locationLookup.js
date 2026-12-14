@@ -1,0 +1,201 @@
+const DELIVERY_LOC_STORAGE_KEY = 'ammaji_delivery_location_v1';
+
+export function readSavedDeliveryLocation() {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(DELIVERY_LOC_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveDeliveryLocation(loc) {
+  if (typeof window === 'undefined' || !loc) return;
+  try {
+    localStorage.setItem(DELIVERY_LOC_STORAGE_KEY, JSON.stringify(loc));
+    window.dispatchEvent(new CustomEvent('ammaji:location-updated', { detail: loc }));
+  } catch {}
+}
+
+function buildDeliveryMessage(pin, area, district, state) {
+  const place = [area, district, state].filter(Boolean).join(', ');
+  if (pin && pin.startsWith('530')) {
+    return `✓ Same-day Visakhapatnam Home Fabric Pickup & 4-day express stitching available${place ? ` in ${place}` : ''} (PIN ${pin}).`;
+  }
+  return `✓ Free Insured Home Fabric Pickup & 5–6 day delivery available${place ? ` in ${place}` : ''} (PIN ${pin}).`;
+}
+
+function buildNavbarLabel(pin, area, district) {
+  if (area && district && area.toLowerCase() !== district.toLowerCase()) {
+    return `${area}, ${district}`;
+  }
+  if (district && pin) return `${district} (${pin})`;
+  if (area && pin) return `${area} (${pin})`;
+  return pin ? `PIN ${pin}` : 'Add delivery location';
+}
+
+export async function lookupPincodeDetails(rawPin) {
+  const pin = String(rawPin || '').replace(/\D/g, '').slice(0, 6);
+  if (pin.length !== 6) {
+    return { ok: false, msg: 'Please enter a valid 6-digit Indian PIN code.' };
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 5000);
+
+  try {
+    const res = await fetch(`https://api.postalpincode.in/pincode/${pin}`, {
+      signal: controller.signal
+    });
+    clearTimeout(timer);
+
+    if (res.ok) {
+      const data = await res.json();
+      const entry = Array.isArray(data) ? data[0] : null;
+      if (entry?.Status === 'Success' && Array.isArray(entry.PostOffice) && entry.PostOffice.length > 0) {
+        const primary = entry.PostOffice[0];
+        const area = (primary.Name || '').trim();
+        const district = (primary.District || '').trim();
+        const state = (primary.State || '').trim();
+        const loc = {
+          ok: true,
+          pincode: pin,
+          area,
+          district,
+          state,
+          label: buildNavbarLabel(pin, area, district),
+          msg: buildDeliveryMessage(pin, area, district, state)
+        };
+        saveDeliveryLocation(loc);
+        return loc;
+      }
+      if (entry?.Status === 'Error') {
+        return {
+          ok: false,
+          msg: `PIN code ${pin} was not found in India Post records. Please check the digits and try again.`
+        };
+      }
+    }
+  } catch {
+    clearTimeout(timer);
+    // Network timeout or offline: fall back gracefully below
+  }
+
+  const isVizag = pin.startsWith('530');
+  const fallbackLoc = {
+    ok: true,
+    pincode: pin,
+    area: '',
+    district: isVizag ? 'Visakhapatnam' : '',
+    state: isVizag ? 'Andhra Pradesh' : '',
+    label: isVizag ? `Visakhapatnam (${pin})` : `PIN ${pin}`,
+    msg: buildDeliveryMessage(pin, '', isVizag ? 'Visakhapatnam' : '', isVizag ? 'Andhra Pradesh' : '')
+  };
+  saveDeliveryLocation(fallbackLoc);
+  return fallbackLoc;
+}
+
+function getBrowserPosition() {
+  return new Promise((resolve, reject) => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      reject(new Error('Location detection is not supported in this browser.'));
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => resolve(pos),
+      (err) => {
+        if (err.code === 1) {
+          reject(new Error('Location permission denied. Please allow location access or enter your PIN code manually.'));
+        } else if (err.code === 2) {
+          reject(new Error('Location unavailable right now. Please enter your 6-digit PIN code manually.'));
+        } else {
+          reject(new Error('Location request timed out. Please enter your 6-digit PIN code manually.'));
+        }
+      },
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }
+    );
+  });
+}
+
+async function reverseGeocodeFree(lat, lon) {
+  // 1. Primary: OpenStreetMap Nominatim (free, no key)
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 6000);
+    const res = await fetch(
+      `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&addressdetails=1`,
+      {
+        signal: controller.signal,
+        headers: { Accept: 'application/json' }
+      }
+    );
+    clearTimeout(timer);
+    if (res.ok) {
+      const data = await res.json();
+      const addr = data?.address || {};
+      const pinMatch = String(addr.postcode || '').match(/\d{6}/);
+      const area = addr.suburb || addr.neighbourhood || addr.locality || addr.village || '';
+      const district = addr.city || addr.town || addr.state_district || addr.county || '';
+      const state = addr.state || '';
+      if (pinMatch || district || area) {
+        return { pincode: pinMatch ? pinMatch[0] : '', area, district, state };
+      }
+    }
+  } catch {
+    // Fallback below
+  }
+
+  // 2. Fallback: BigDataCloud client reverse geocoder (free, no key)
+  const res2 = await fetch(
+    `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}&localityLanguage=en`
+  );
+  if (!res2.ok) {
+    throw new Error('Could not resolve address from your GPS coordinates.');
+  }
+  const data2 = await res2.json();
+  const pinMatch2 = String(data2?.postcode || '').match(/\d{6}/);
+  return {
+    pincode: pinMatch2 ? pinMatch2[0] : '',
+    area: data2?.locality || '',
+    district: data2?.city || data2?.principalSubdivision || '',
+    state: data2?.principalSubdivision || ''
+  };
+}
+
+export async function detectCurrentLocation() {
+  const pos = await getBrowserPosition();
+  const { latitude, longitude } = pos.coords;
+  const geo = await reverseGeocodeFree(latitude, longitude);
+
+  if (geo.pincode) {
+    const pinDetails = await lookupPincodeDetails(geo.pincode);
+    if (pinDetails.ok) {
+      // Prefer street/suburb if richer than post office name
+      const finalArea = geo.area || pinDetails.area;
+      const finalDistrict = pinDetails.district || geo.district;
+      const loc = {
+        ...pinDetails,
+        area: finalArea,
+        district: finalDistrict,
+        label: buildNavbarLabel(geo.pincode, finalArea, finalDistrict)
+      };
+      saveDeliveryLocation(loc);
+      return loc;
+    }
+  }
+
+  const labelParts = [geo.area, geo.district].filter(Boolean);
+  const label = labelParts.length > 0 ? labelParts.join(', ') : (geo.state || 'Location detected');
+  const partialLoc = {
+    ok: true,
+    pincode: geo.pincode || '',
+    area: geo.area || '',
+    district: geo.district || '',
+    state: geo.state || '',
+    label,
+    msg: `✓ Detected your location: ${[geo.area, geo.district, geo.state].filter(Boolean).join(', ')}. Enter your 6-digit PIN code above for exact pickup timing.`
+  };
+  saveDeliveryLocation(partialLoc);
+  return partialLoc;
+}

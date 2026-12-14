@@ -23,6 +23,7 @@ import {
   readSavedMeasurementsCache,
   writeSavedMeasurementsCache
 } from '../utils/measurementCache';
+import { readSavedDeliveryLocation } from '../utils/locationLookup';
 
 const COMPLETED_CHECKOUT_STORAGE_KEY = 'ammaji_completed_checkout_keys';
 
@@ -282,7 +283,8 @@ function Checkout() {
       } else {
         setAddress(savedAddr);
       }
-      setPincode(user.pincode || '');
+      const savedNavLoc = readSavedDeliveryLocation();
+      setPincode(user.pincode || savedNavLoc?.pincode || '');
       setPickupAddress(savedAddr);
     }
   }, [user, navigate]);

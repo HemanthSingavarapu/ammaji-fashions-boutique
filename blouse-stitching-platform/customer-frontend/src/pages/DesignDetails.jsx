@@ -18,6 +18,7 @@ import api from '../services/api';
 import { resolveMediaUrl } from '../utils/designImages';
 import { useStorefrontSync } from '../utils/realtime';
 import { buildDesignWhatsAppUrl } from '../utils/whatsapp';
+import { readSavedDeliveryLocation, lookupPincodeDetails } from '../utils/locationLookup';
 
 function DesignDetails() {
   const { id } = useParams();
@@ -29,8 +30,12 @@ function DesignDetails() {
   const [preparingOrder, setPreparingOrder] = useState(false);
   
   // Pincode checker state
-  const [pincode, setPincode] = useState('');
-  const [deliveryResult, setDeliveryResult] = useState(null);
+  const savedLoc = readSavedDeliveryLocation();
+  const [pincode, setPincode] = useState(() => savedLoc?.pincode || '');
+  const [checkingPincode, setCheckingPincode] = useState(false);
+  const [deliveryResult, setDeliveryResult] = useState(() =>
+    savedLoc?.msg ? { success: true, message: savedLoc.msg } : null
+  );
 
   // Wishlist state
   const [isWishlisted, setIsWishlisted] = useState(false);
@@ -86,16 +91,20 @@ function DesignDetails() {
 
   useStorefrontSync(['designs', 'categories'], fetchDesignDetails);
 
-  const handleCheckPincode = (e) => {
+  const handleCheckPincode = async (e) => {
     e.preventDefault();
-    if (!/^\d{6}$/.test(pincode.trim())) {
+    const clean = pincode.trim();
+    if (!/^\d{6}$/.test(clean)) {
       setDeliveryResult({ success: false, message: 'Please enter a valid 6-digit Indian PIN code.' });
       return;
     }
-    setDeliveryResult({
-      success: true,
-      message: `✓ Doorstep fabric pickup & delivery available for PIN ${pincode}! (Estimated: 4-6 business days)`
-    });
+    setCheckingPincode(true);
+    try {
+      const res = await lookupPincodeDetails(clean);
+      setDeliveryResult({ success: Boolean(res.ok), message: res.msg });
+    } finally {
+      setCheckingPincode(false);
+    }
   };
 
   const handleToggleWishlist = () => {
@@ -464,10 +473,11 @@ function DesignDetails() {
               />
               <button 
                 type="submit" 
+                disabled={checkingPincode}
                 className="btn btn-outline" 
                 style={{padding: '0.55rem 1rem', fontSize: '0.85rem'}}
               >
-                Check
+                {checkingPincode ? 'Checking...' : 'Check'}
               </button>
             </form>
             {deliveryResult && (

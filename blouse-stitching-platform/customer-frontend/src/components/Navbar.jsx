@@ -4,6 +4,11 @@ import { AuthContext } from '../context/AuthContext';
 import { usePaymentGuard } from '../context/PaymentGuardContext';
 import { useTheme } from '../context/ThemeContext';
 import { UserIcon, HeartIcon, SearchIcon, MapPinIcon, PhoneIcon, AlertCircleIcon, SunIcon, MoonIcon } from './Icons';
+import {
+  readSavedDeliveryLocation,
+  lookupPincodeDetails,
+  detectCurrentLocation
+} from '../utils/locationLookup';
 import './Navbar.css';
 
 const SEARCH_PLACEHOLDERS = [
@@ -23,11 +28,39 @@ function Navbar() {
   const [showWishlistAuthModal, setShowWishlistAuthModal] = useState(false);
   const [showLogoutConfirmModal, setShowLogoutConfirmModal] = useState(false);
   const [showPincodeModal, setShowPincodeModal] = useState(false);
-  const [navPincode, setNavPincode] = useState('');
-  const [pincodeResult, setPincodeResult] = useState(null);
-  const [deliveryCity, setDeliveryCity] = useState('Add delivery location');
+  const savedLocInit = readSavedDeliveryLocation();
+  const [navPincode, setNavPincode] = useState(() => savedLocInit?.pincode || '');
+  const [pincodeResult, setPincodeResult] = useState(() => (savedLocInit?.msg ? { ok: true, msg: savedLocInit.msg } : null));
+  const [deliveryCity, setDeliveryCity] = useState(() => savedLocInit?.label || 'Add delivery location');
+  const [checkingPincode, setCheckingPincode] = useState(false);
+  const [detectingLocation, setDetectingLocation] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [placeholderIdx, setPlaceholderIdx] = useState(0);
+
+  useEffect(() => {
+    const onLocationUpdated = (e) => {
+      const loc = e?.detail;
+      if (loc?.label) setDeliveryCity(loc.label);
+      if (loc?.pincode) setNavPincode(loc.pincode);
+      if (loc?.msg) setPincodeResult({ ok: Boolean(loc.ok), msg: loc.msg });
+    };
+    window.addEventListener('ammaji:location-updated', onLocationUpdated);
+    return () => window.removeEventListener('ammaji:location-updated', onLocationUpdated);
+  }, []);
+
+  useEffect(() => {
+    const saved = readSavedDeliveryLocation();
+    if (!saved && user?.pincode && /^\d{6}$/.test(String(user.pincode).trim())) {
+      const pin = String(user.pincode).trim();
+      setNavPincode(pin);
+      lookupPincodeDetails(pin).then((res) => {
+        if (res.ok && res.label) {
+          setDeliveryCity(res.label);
+          setPincodeResult({ ok: true, msg: res.msg });
+        }
+      });
+    }
+  }, [user?.pincode]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -82,19 +115,37 @@ function Navbar() {
     });
   };
 
-  const handleCheckNavPincode = (e) => {
+  const handleCheckNavPincode = async (e) => {
     e.preventDefault();
-    const clean = navPincode.replace(/\D/g, '');
-    if (clean.length !== 6) {
-      setPincodeResult({ ok: false, msg: 'Please enter a valid 6-digit Indian PIN code.' });
-      return;
+    setCheckingPincode(true);
+    try {
+      const res = await lookupPincodeDetails(navPincode);
+      if (res.ok) {
+        setDeliveryCity(res.label);
+        setPincodeResult({ ok: true, msg: res.msg });
+      } else {
+        setPincodeResult({ ok: false, msg: res.msg });
+      }
+    } finally {
+      setCheckingPincode(false);
     }
-    if (clean.startsWith('530')) {
-      setDeliveryCity(`PIN ${clean} (Visakhapatnam)`);
-      setPincodeResult({ ok: true, msg: `Same-day Visakhapatnam Home Fabric Pickup & 4-day express stitching available at ${clean}.` });
-    } else {
-      setDeliveryCity(`PIN ${clean}`);
-      setPincodeResult({ ok: true, msg: `Free Insured Home Fabric Pickup & 5–6 day delivery across Andhra Pradesh & India available at ${clean}.` });
+  };
+
+  const handleDetectCurrentLocation = async () => {
+    setDetectingLocation(true);
+    setPincodeResult(null);
+    try {
+      const res = await detectCurrentLocation();
+      if (res.pincode) setNavPincode(res.pincode);
+      if (res.label) setDeliveryCity(res.label);
+      setPincodeResult({ ok: true, msg: res.msg });
+    } catch (err) {
+      setPincodeResult({
+        ok: false,
+        msg: err.message || 'Unable to detect your location. Please enter your 6-digit PIN code manually.'
+      });
+    } finally {
+      setDetectingLocation(false);
     }
   };
 
@@ -372,9 +423,28 @@ function Navbar() {
             <h3 style={{fontFamily: 'var(--font-serif)', fontSize: '1.6rem', marginBottom: '0.5rem', color: 'var(--text-main)'}}>
               Check Pickup &amp; Delivery in Your Area
             </h3>
-            <p style={{fontSize: '0.88rem', color: 'var(--text-muted)', marginBottom: '1.25rem'}}>
-              Enter your 6-digit PIN code to check home cloth pickup and delivery time.
+            <p style={{fontSize: '0.88rem', color: 'var(--text-muted)', marginBottom: '1rem'}}>
+              Detect your current GPS location or enter a 6-digit Indian PIN code to check home cloth pickup and delivery.
             </p>
+            <button
+              type="button"
+              onClick={handleDetectCurrentLocation}
+              disabled={detectingLocation || checkingPincode}
+              className="btn btn-outline"
+              style={{
+                width: '100%',
+                marginBottom: '1rem',
+                padding: '0.65rem 1rem',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '0.45rem',
+                fontSize: '0.86rem'
+              }}
+            >
+              <MapPinIcon size={15} />
+              <span>{detectingLocation ? 'Detecting GPS location...' : 'Use My Current Location (GPS)'}</span>
+            </button>
             <form onSubmit={handleCheckNavPincode} style={{display: 'flex', gap: '0.5rem'}}>
               <input
                 id="nav-pincode-input"
@@ -387,8 +457,13 @@ function Navbar() {
                 value={navPincode}
                 onChange={e => setNavPincode(e.target.value.replace(/\D/g, '').slice(0, 6))}
               />
-              <button type="submit" className="btn btn-primary" style={{whiteSpace: 'nowrap', padding: '0 1.4rem'}}>
-                Check
+              <button
+                type="submit"
+                disabled={checkingPincode || detectingLocation}
+                className="btn btn-primary"
+                style={{whiteSpace: 'nowrap', padding: '0 1.4rem'}}
+              >
+                {checkingPincode ? 'Checking...' : 'Check'}
               </button>
             </form>
             {pincodeResult && (
