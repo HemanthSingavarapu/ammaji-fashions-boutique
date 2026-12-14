@@ -368,16 +368,10 @@ function Navbar() {
                 </button>
               </>
             ) : (
-              <>
-                <Link to="/login" className="lp-util-item">
-                  <UserIcon size={13} />
-                  <span>Log In</span>
-                </Link>
-                <span className="lp-util-divider" />
-                <Link to="/register" className="lp-util-item" style={{color: '#D4AF37'}}>
-                  <span>Register</span>
-                </Link>
-              </>
+              <Link to="/login" className="lp-util-item" style={{color: '#D4AF37'}}>
+                <UserIcon size={13} />
+                <span>Join</span>
+              </Link>
             )}
             <span className="lp-util-divider" />
             <button
@@ -475,14 +469,9 @@ function Navbar() {
                     </button>
                   </div>
                 ) : (
-                  <div style={{display: 'flex', gap: '0.75rem', width: '100%'}}>
-                    <Link to="/login" className="btn btn-outline" onClick={closeMobileMenu} style={{flex: 1}}>
-                      Log In
-                    </Link>
-                    <Link to="/register" className="btn btn-primary" onClick={closeMobileMenu} style={{flex: 1}}>
-                      Register
-                    </Link>
-                  </div>
+                  <Link to="/login" className="btn btn-primary" onClick={closeMobileMenu} style={{width: '100%'}}>
+                    Join
+                  </Link>
                 )}
               </div>
             </nav>
