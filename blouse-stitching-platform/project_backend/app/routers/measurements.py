@@ -16,7 +16,34 @@ def get_measurements(
     if not current_user:
         return None
     measurement = db.query(models.UserMeasurement).filter(models.UserMeasurement.userId == current_user.id).first()
-    return measurement
+    if measurement:
+        return measurement
+
+    # Fallback: if no profile measurement row exists yet, read latest order's custom measurements
+    latest_order = (
+        db.query(models.Order)
+        .filter(
+            models.Order.userId == current_user.id,
+            models.Order.measurementType == "CUSTOM"
+        )
+        .order_by(models.Order.id.desc())
+        .first()
+    )
+    if latest_order and latest_order.measurement:
+        m = latest_order.measurement
+        return schemas.UserMeasurementSchema(
+            userId=current_user.id,
+            bust=m.bust,
+            waist=m.waist,
+            shoulder=m.shoulder,
+            blouseLength=m.blouseLength,
+            sleeveLength=m.sleeveLength,
+            armhole=m.armhole,
+            frontNeck=m.frontNeck,
+            backNeck=m.backNeck,
+            otherMeasurements=m.otherMeasurements
+        )
+    return None
 
 @router.post("", response_model=schemas.UserMeasurementSchema)
 def save_measurements(

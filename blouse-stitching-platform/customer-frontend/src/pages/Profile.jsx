@@ -12,6 +12,12 @@ import {
 import MinimalOrderCard from '../components/MinimalOrderCard';
 import api from '../services/api';
 import { useStorefrontSync } from '../utils/realtime';
+import {
+  hasMeasurementValues,
+  normalizeMeasurements,
+  readSavedMeasurementsCache,
+  writeSavedMeasurementsCache
+} from '../utils/measurementCache';
 
 function Profile() {
   const { user, login, refreshUser } = useContext(AuthContext);
@@ -22,8 +28,9 @@ function Profile() {
   const [cancellationNotice, setCancellationNotice] = useState(null);
   const [cancelling, setCancelling] = useState(false);
 
-  const [measurements, setMeasurements] = useState({
-    bust: '', waist: '', shoulder: '', blouseLength: '', sleeveLength: '', armhole: '', frontNeck: '', backNeck: '', otherMeasurements: ''
+  const [measurements, setMeasurements] = useState(() => {
+    const cached = readSavedMeasurementsCache(user?.id);
+    return normalizeMeasurements(cached);
   });
   const [measSaved, setMeasSaved] = useState(false);
   const [measSaving, setMeasSaving] = useState(false);
@@ -133,18 +140,10 @@ function Profile() {
     if (userId) {
       api.get('/orders/my-orders').then(res => setOrders(res.data)).catch(err => console.error(err));
       api.get('/users/me/measurements').then(res => {
-        if (res.data) {
-          setMeasurements({
-            bust: res.data.bust ?? '',
-            waist: res.data.waist ?? '',
-            shoulder: res.data.shoulder ?? '',
-            blouseLength: res.data.blouseLength ?? '',
-            sleeveLength: res.data.sleeveLength ?? '',
-            armhole: res.data.armhole ?? '',
-            frontNeck: res.data.frontNeck ?? '',
-            backNeck: res.data.backNeck ?? '',
-            otherMeasurements: res.data.otherMeasurements ?? ''
-          });
+        if (res.data && hasMeasurementValues(res.data)) {
+          const normalized = normalizeMeasurements(res.data);
+          setMeasurements(normalized);
+          writeSavedMeasurementsCache(userId, normalized);
         }
       }).catch(() => {});
     }
@@ -162,9 +161,7 @@ function Profile() {
     fetchOrders();
   });
 
-  const hasSavedMeasurements = [
-    'bust', 'waist', 'shoulder', 'blouseLength', 'sleeveLength', 'armhole', 'frontNeck', 'backNeck', 'otherMeasurements'
-  ].some((k) => measurements[k] !== null && measurements[k] !== undefined && String(measurements[k]).trim() !== '');
+  const hasSavedMeasurements = hasMeasurementValues(measurements);
 
   const saveMeasurements = (e) => {
     e.preventDefault();
@@ -182,19 +179,9 @@ function Profile() {
     };
     api.post('/users/me/measurements', payload)
        .then(res => {
-         if (res.data) {
-           setMeasurements({
-             bust: res.data.bust ?? '',
-             waist: res.data.waist ?? '',
-             shoulder: res.data.shoulder ?? '',
-             blouseLength: res.data.blouseLength ?? '',
-             sleeveLength: res.data.sleeveLength ?? '',
-             armhole: res.data.armhole ?? '',
-             frontNeck: res.data.frontNeck ?? '',
-             backNeck: res.data.backNeck ?? '',
-             otherMeasurements: res.data.otherMeasurements ?? ''
-           });
-         }
+         const savedObj = res.data && hasMeasurementValues(res.data) ? normalizeMeasurements(res.data) : normalizeMeasurements(payload);
+         setMeasurements(savedObj);
+         writeSavedMeasurementsCache(userId, savedObj);
          setMeasSaved(true);
          setIsEditingMeasurements(false);
          showToast('Measurements saved for future orders!', 'success');

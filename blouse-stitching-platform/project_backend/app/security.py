@@ -116,12 +116,11 @@ def get_optional_current_user(
 
         if user.role != "ADMIN":
             session_record = db.query(models.UserSession).filter(models.UserSession.token == token).first()
-            if not session_record:
-                return None
-            now = datetime.utcnow()
-            if not session_record.lastActive or (now - session_record.lastActive).total_seconds() > 60:
-                session_record.lastActive = now
-                db.commit()
+            if session_record:
+                now = datetime.utcnow()
+                if not session_record.lastActive or (now - session_record.lastActive).total_seconds() > 60:
+                    session_record.lastActive = now
+                    db.commit()
 
         return user
     except Exception:

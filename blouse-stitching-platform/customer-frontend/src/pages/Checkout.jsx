@@ -17,6 +17,12 @@ import {
 } from '../components/Icons';
 import api from '../services/api';
 import { resolveMediaUrl } from '../utils/designImages';
+import {
+  hasMeasurementValues,
+  normalizeMeasurements,
+  readSavedMeasurementsCache,
+  writeSavedMeasurementsCache
+} from '../utils/measurementCache';
 
 const COMPLETED_CHECKOUT_STORAGE_KEY = 'ammaji_completed_checkout_keys';
 
@@ -115,17 +121,33 @@ function Checkout() {
     }
   }, [id, customData]);
   
+  const initialProfileMeas = hasMeasurementValues(customData?.preloadedMeasurements)
+    ? customData.preloadedMeasurements
+    : readSavedMeasurementsCache(user?.id);
+
   const [measurement, setMeasurement] = useState(() => {
-    const pre = customData?.preloadedMeasurements;
+    if (customData?.isReorder && hasMeasurementValues(customData?.preloadedMeasurements)) {
+      const pre = customData.preloadedMeasurements;
+      return {
+        bust: pre?.bust ?? '',
+        waist: pre?.waist ?? '',
+        shoulder: pre?.shoulder ?? '',
+        blouseLength: pre?.blouseLength ?? '',
+        sleeveLength: pre?.sleeveLength ?? '',
+        armhole: pre?.armhole ?? '',
+        frontNeck: pre?.frontNeck ?? '',
+        backNeck: pre?.backNeck ?? ''
+      };
+    }
     return {
-      bust: pre?.bust ?? '',
-      waist: pre?.waist ?? '',
-      shoulder: pre?.shoulder ?? '',
-      blouseLength: pre?.blouseLength ?? '',
-      sleeveLength: pre?.sleeveLength ?? '',
-      armhole: pre?.armhole ?? '',
-      frontNeck: pre?.frontNeck ?? '',
-      backNeck: pre?.backNeck ?? ''
+      bust: initialProfileMeas?.bust ?? '',
+      waist: initialProfileMeas?.waist ?? '',
+      shoulder: initialProfileMeas?.shoulder ?? '',
+      blouseLength: initialProfileMeas?.blouseLength ?? '',
+      sleeveLength: initialProfileMeas?.sleeveLength ?? '',
+      armhole: initialProfileMeas?.armhole ?? '',
+      frontNeck: initialProfileMeas?.frontNeck ?? '',
+      backNeck: initialProfileMeas?.backNeck ?? ''
     };
   });
   const [measurementType, setMeasurementType] = useState(
@@ -134,27 +156,16 @@ function Checkout() {
   const [sampleBlouseNotes, setSampleBlouseNotes] = useState(
     () => customData?.preloadedSampleBlouseNotes || ''
   );
-  const [savedProfileMeasurements, setSavedProfileMeasurements] = useState(null);
+  const [savedProfileMeasurements, setSavedProfileMeasurements] = useState(() =>
+    hasMeasurementValues(initialProfileMeas) ? initialProfileMeas : null
+  );
   const [loadingProfileMeas, setLoadingProfileMeas] = useState(false);
-  const [appliedFromProfile, setAppliedFromProfile] = useState(false);
+  const [appliedFromProfile, setAppliedFromProfile] = useState(() =>
+    Boolean(!customData?.isReorder && hasMeasurementValues(initialProfileMeas))
+  );
   const [isModifyingMeasurements, setIsModifyingMeasurements] = useState(false);
   const [savingProfileMeas, setSavingProfileMeas] = useState(false);
   const [profileMeasNotice, setProfileMeasNotice] = useState('');
-
-  const hasMeasurementValues = (m) => {
-    if (!m || typeof m !== 'object') return false;
-    return [
-      'bust',
-      'waist',
-      'shoulder',
-      'blouseLength',
-      'sleeveLength',
-      'armhole',
-      'frontNeck',
-      'backNeck',
-      'otherMeasurements'
-    ].some((k) => m[k] !== null && m[k] !== undefined && String(m[k]).trim() !== '');
-  };
 
   const applyProfileMeasurements = useCallback((sourceMeas, overwriteAll = false) => {
     if (!sourceMeas) return;
@@ -175,24 +186,31 @@ function Checkout() {
     setAppliedFromProfile(true);
   }, []);
 
+  const userId = user?.id;
   useEffect(() => {
-    if (user) {
-      setLoadingProfileMeas(true);
-      api.get('/users/me/measurements')
-        .then(res => {
-          if (res.data && hasMeasurementValues(res.data)) {
-            setSavedProfileMeasurements(res.data);
-            if (!customData?.isReorder) {
-              applyProfileMeasurements(res.data, false);
-            }
-          } else {
-            setSavedProfileMeasurements(null);
-          }
-        })
-        .catch(() => {})
-        .finally(() => setLoadingProfileMeas(false));
+    if (!userId) return;
+    const cached = readSavedMeasurementsCache(userId);
+    if (cached) {
+      setSavedProfileMeasurements(cached);
+      if (!customData?.isReorder) {
+        applyProfileMeasurements(cached, false);
+      }
     }
-  }, [user, customData?.isReorder, applyProfileMeasurements]);
+    setLoadingProfileMeas(true);
+    api.get('/users/me/measurements')
+      .then(res => {
+        if (res.data && hasMeasurementValues(res.data)) {
+          const normalized = normalizeMeasurements(res.data);
+          setSavedProfileMeasurements(normalized);
+          writeSavedMeasurementsCache(userId, normalized);
+          if (!customData?.isReorder) {
+            applyProfileMeasurements(normalized, false);
+          }
+        }
+      })
+      .catch(() => {})
+      .finally(() => setLoadingProfileMeas(false));
+  }, [userId, customData?.isReorder, applyProfileMeasurements]);
 
   const [houseNo, setHouseNo] = useState('');
   const [address, setAddress] = useState('');
@@ -339,9 +357,9 @@ function Checkout() {
         otherMeasurements: savedProfileMeasurements?.otherMeasurements || null
       };
       const res = await api.post('/users/me/measurements', payload);
-      if (res.data) {
-        setSavedProfileMeasurements(res.data);
-      }
+      const savedObj = res.data && hasMeasurementValues(res.data) ? normalizeMeasurements(res.data) : normalizeMeasurements(payload);
+      setSavedProfileMeasurements(savedObj);
+      writeSavedMeasurementsCache(user?.id, savedObj);
       setAppliedFromProfile(true);
       setIsModifyingMeasurements(false);
       setProfileMeasNotice('✓ Saved changes to your profile measurements.');
@@ -415,6 +433,9 @@ function Checkout() {
 
   const createOrderCall = async () => {
     const payload = buildOrderPayload();
+    if (measurementType === 'CUSTOM' && hasMeasurementValues(payload.measurement)) {
+      writeSavedMeasurementsCache(user?.id, payload.measurement);
+    }
     const res = await api.post('/orders', payload);
     setOrder(res.data);
     return res.data;
