@@ -252,18 +252,27 @@ function Register() {
     );
   }
 
+  const passwordStrongEnough = formData.password.length >= 6;
+  const passwordsMatch =
+    Boolean(formData.confirmPassword) && formData.password === formData.confirmPassword;
+
   return (
     <div style={{backgroundColor: 'var(--bg-color)', minHeight: '78vh', padding: '3.25rem 1rem', display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
-      <div style={{width: '100%', maxWidth: '520px', backgroundColor: 'var(--bg-surface)', border: '1px solid var(--border-color)', padding: '2.5rem 2.25rem', boxShadow: 'var(--shadow-sm)'}}>
-        <div style={{textAlign: 'center', marginBottom: '1.75rem'}}>
-          <div style={{fontSize: '0.66rem', letterSpacing: '0.2em', textTransform: 'uppercase', color: '#C59B27', fontWeight: 700, marginBottom: '0.3rem'}}>
+      <div style={{width: '100%', maxWidth: '500px', backgroundColor: 'var(--bg-surface)', border: '1px solid var(--border-color)', padding: '2.65rem 2.25rem', boxShadow: 'var(--shadow-sm)'}}>
+        <div style={{textAlign: 'center', marginBottom: '1.85rem'}}>
+          <svg width="30" height="30" viewBox="0 0 28 28" fill="none" aria-hidden="true" style={{marginBottom: '0.65rem', color: 'var(--primary-color)'}}>
+            <polygon points="14,2 23,6 26,14 23,22 14,26 5,22 2,14 5,6" stroke="currentColor" strokeWidth="1.4" fill="var(--bg-surface)" />
+            <polygon points="14,4.5 21,7.5 23.5,14 21,20.5 14,23.5 7,20.5 4.5,14 7,7.5" stroke="#C59B27" strokeWidth="0.9" fill="none" />
+            <path d="M14 7.5 L9.5 19.5 M14 7.5 L18.5 19.5 M11 15.5 H17" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          <div style={{fontSize: '0.66rem', letterSpacing: '0.2em', textTransform: 'uppercase', color: 'var(--gold-text)', fontWeight: 700, marginBottom: '0.3rem'}}>
             AMMAJI FASHIONS
           </div>
           <h2 style={{fontFamily: 'var(--font-serif)', fontSize: '2rem', fontWeight: 600, color: 'var(--text-main)', margin: 0}}>
             Create Account
           </h2>
-          <p style={{color: 'var(--text-muted)', fontSize: '0.85rem', margin: '0.35rem 0 0 0'}}>
-            Quick signup — you can add delivery addresses anytime in Profile or Checkout.
+          <p style={{color: 'var(--text-muted)', fontSize: '0.86rem', margin: '0.35rem 0 0 0'}}>
+            Save your measurements, track orders, and customize your blouses
           </p>
         </div>
         {globalError && (
@@ -343,7 +352,36 @@ function Register() {
 
               <div>
                 <label htmlFor="reg-mobile" className="form-label">Mobile Number <span style={{color: 'red'}}>*</span></label>
-                <input id="reg-mobile" type="tel" className={`form-control ${formErrors.mobile ? 'input-error' : ''}`} name="mobile" autoComplete="tel" value={formData.mobile} onChange={handleChange} required placeholder="10-digit mobile" maxLength="10" />
+                <div style={{display: 'flex', alignItems: 'stretch'}}>
+                  <span
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      padding: '0 0.7rem',
+                      border: '1px solid var(--border-color)',
+                      borderRight: 'none',
+                      backgroundColor: 'var(--bg-surface-elevated)',
+                      color: 'var(--text-muted)',
+                      fontSize: '0.86rem',
+                      fontWeight: 600
+                    }}
+                  >
+                    +91
+                  </span>
+                  <input
+                    id="reg-mobile"
+                    type="tel"
+                    className={`form-control ${formErrors.mobile ? 'input-error' : ''}`}
+                    name="mobile"
+                    autoComplete="tel"
+                    value={formData.mobile}
+                    onChange={handleChange}
+                    required
+                    placeholder="10-digit mobile"
+                    maxLength="10"
+                    style={{flex: 1, minWidth: 0}}
+                  />
+                </div>
                 <ErrorMsg msg={formErrors.mobile} />
               </div>
             </div>
@@ -375,6 +413,11 @@ function Register() {
                   </button>
                 </div>
                 <ErrorMsg msg={formErrors.password} />
+                {!formErrors.password && passwordStrongEnough && (
+                  <div style={{color: '#15803D', fontSize: '0.78rem', fontWeight: 600, marginTop: '0.25rem'}}>
+                    ✓ Minimum length met
+                  </div>
+                )}
               </div>
 
               <div>
@@ -395,7 +438,7 @@ function Register() {
                   <button
                     type="button"
                     onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    style={{position: 'absolute', right: '10px', background: 'none', border: 'none', cursor: 'pointer', padding: '4px', display: 'flex', alignItems: 'center', color: '#6B7280'}}
+                    style={{position: 'absolute', right: '10px', background: 'none', border: 'none', cursor: 'pointer', padding: '4px', display: 'flex', alignItems: 'center', color: 'var(--text-muted)'}}
                     title={showConfirmPassword ? 'Hide password' : 'Show password'}
                     aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
                   >
@@ -403,6 +446,11 @@ function Register() {
                   </button>
                 </div>
                 <ErrorMsg msg={formErrors.confirmPassword} />
+                {!formErrors.confirmPassword && passwordsMatch && (
+                  <div style={{color: '#15803D', fontSize: '0.78rem', fontWeight: 600, marginTop: '0.25rem'}}>
+                    ✓ Passwords match
+                  </div>
+                )}
               </div>
             </div>
 
