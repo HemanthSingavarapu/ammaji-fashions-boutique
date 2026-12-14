@@ -37,20 +37,93 @@ const STUDIO_HIGHLIGHTS = [
   }
 ];
 
+const CACHE_KEYS = {
+  carousel: 'ammaji_cache_carousel_v1',
+  designs: 'ammaji_cache_designs_v1',
+  categories: 'ammaji_cache_categories_v1'
+};
+
+const INSTANT_DEFAULT_SLIDES = [
+  {
+    id: 'instant-1',
+    eyebrow: 'AMMAJI ATELIER • VISAKHAPATNAM',
+    title: 'Crafted by Hand, Perfected with Love',
+    subtitle: 'Bridal Maggam embroidery, pattu silk blouses, and custom tailoring stitched to your exact fit.',
+    ctaText: 'EXPLORE DESIGNS',
+    ctaLink: '/catalogue',
+    imageUrl: '/images/design-bridal-maggam.jpg'
+  },
+  {
+    id: 'instant-2',
+    eyebrow: 'BESPOKE SILK & ZARI',
+    title: 'Custom Necklines & Perfect Fit',
+    subtitle: 'Share your measurements online or send a fitting sample blouse via home pickup.',
+    ctaText: 'OPEN CUSTOM STUDIO',
+    ctaLink: '/studio',
+    imageUrl: '/images/design-temple-silk.jpg'
+  },
+  {
+    id: 'instant-3',
+    eyebrow: 'BRIDAL WORKMANSHIP',
+    title: 'Intricate Back Neck & Dori Detail',
+    subtitle: 'Hand-finished cotton lining, 2-inch margin, and 4–6 business day turnaround.',
+    ctaText: 'BROWSE DESIGNS',
+    ctaLink: '/catalogue',
+    imageUrl: '/images/design-sweetheart-back.jpg'
+  },
+  {
+    id: 'instant-4',
+    eyebrow: 'VELVET & FESTIVE WEAR',
+    title: 'Tailored For Every Occasion',
+    subtitle: 'Track every tailoring stage online from cloth pickup to doorstep delivery.',
+    ctaText: 'VIEW COLLECTION',
+    ctaLink: '/catalogue',
+    imageUrl: '/images/design-velvet-queen.jpg'
+  }
+];
+
+function readCachedList(key, fallback = []) {
+  if (typeof window === 'undefined') return fallback;
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) && parsed.length > 0 ? parsed : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function writeCachedList(key, value) {
+  if (typeof window === 'undefined' || !Array.isArray(value)) return;
+  try {
+    window.localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // ignore storage quota overflow for large base64 payloads
+  }
+}
+
 function Home() {
   const { user } = useContext(AuthContext);
   const { showToast } = useToast();
   const navigate = useNavigate();
   const touchStartXRef = useRef(null);
 
-  // Hero Carousel Slides, Categories & Designs fetched strictly from backend
+  // Instant-first Hero Carousel Slides, Categories & Designs (hydrated immediately from cache/bundled assets, then refreshed live)
   const [heroSlide, setHeroSlide] = useState(0);
-  const [carouselSlides, setCarouselSlides] = useState([]);
-  const [carouselLoaded, setCarouselLoaded] = useState(false);
+  const [carouselSlides, setCarouselSlides] = useState(() =>
+    readCachedList(CACHE_KEYS.carousel, INSTANT_DEFAULT_SLIDES)
+  );
 
-  const [liveDesigns, setLiveDesigns] = useState([]);
-  const [categories, setCategories] = useState([]);
-  const [designsLoaded, setDesignsLoaded] = useState(false);
+  const [liveDesigns, setLiveDesigns] = useState(() =>
+    readCachedList(CACHE_KEYS.designs, [])
+  );
+  const [categories, setCategories] = useState(() =>
+    readCachedList(CACHE_KEYS.categories, [])
+  );
+  const [designsLoaded, setDesignsLoaded] = useState(() =>
+    readCachedList(CACHE_KEYS.designs, []).length > 0
+  );
   const [wishlist, setWishlist] = useState([]);
   const [activeHomeTab, setActiveHomeTab] = useState('All');
   const [trackInput, setTrackInput] = useState('');
@@ -75,20 +148,28 @@ function Home() {
   const fetchStorefrontData = useCallback(() => {
     api.get('/carousel')
       .then(res => {
-        setCarouselSlides(Array.isArray(res.data) ? res.data : []);
+        if (Array.isArray(res.data) && res.data.length > 0) {
+          setCarouselSlides(res.data);
+          writeCachedList(CACHE_KEYS.carousel, res.data);
+        }
       })
-      .catch(() => {})
-      .finally(() => setCarouselLoaded(true));
+      .catch(() => {});
 
     api.get('/categories')
       .then(res => {
-        setCategories(Array.isArray(res.data) ? res.data : []);
+        if (Array.isArray(res.data)) {
+          setCategories(res.data);
+          writeCachedList(CACHE_KEYS.categories, res.data);
+        }
       })
       .catch(() => {});
 
     api.get('/designs')
       .then(res => {
-        setLiveDesigns(Array.isArray(res.data) ? res.data : []);
+        if (Array.isArray(res.data)) {
+          setLiveDesigns(res.data);
+          writeCachedList(CACHE_KEYS.designs, res.data);
+        }
       })
       .catch(() => {})
       .finally(() => setDesignsLoaded(true));
@@ -271,6 +352,9 @@ _Sent via Ammaji Fashions Customer Portal_`;
                     src={resolveMediaUrl(slide.imageUrl)}
                     alt={slide.title}
                     className="lp-hero-bg-img"
+                    loading="eager"
+                    fetchPriority={idx === 0 ? 'high' : 'auto'}
+                    decoding="async"
                   />
                   <div className={`lp-hero-scrim-dark ${alignLeft ? 'lp-hero-scrim-left' : ''}`} />
 
@@ -348,7 +432,7 @@ _Sent via Ammaji Fashions Customer Portal_`;
                   Ammaji Fashions • Visakhapatnam
                 </div>
                 <h1 className="lp-hero-heading" style={{color: '#FFFFFF'}}>
-                  {carouselLoaded ? 'Custom Bridal & Silk Blouse Stitching' : 'Loading...'}
+                  Custom Bridal &amp; Silk Blouse Stitching
                 </h1>
                 <p className="lp-hero-sub" style={{color: '#E5E5E5'}}>
                   Maggam embroidery, silk saree blouses, and custom fitting stitched to your size.

@@ -7,10 +7,20 @@ import api from '../services/api';
 import { useStorefrontSync } from '../utils/realtime';
 import DesignCard from '../components/DesignCard';
 
+function getCachedDesigns() {
+  try {
+    const raw = window.localStorage.getItem('ammaji_cache_designs_v1');
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
 function Catalogue() {
   const location = useLocation();
-  const [designs, setDesigns] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [designs, setDesigns] = useState(() => getCachedDesigns());
+  const [loading, setLoading] = useState(() => getCachedDesigns().length === 0);
   const [wishlist, setWishlist] = useState([]);
   const [wishlistNotice, setWishlistNotice] = useState('');
   const { user } = useContext(AuthContext);
@@ -57,17 +67,23 @@ function Catalogue() {
   };
 
   const fetchDesigns = useCallback((showLoader = false) => {
-    if (showLoader) setLoading(true);
+    if (showLoader && designs.length === 0) setLoading(true);
     api.get('/designs')
       .then(res => {
-        setDesigns(res.data || []);
+        const list = res.data || [];
+        setDesigns(list);
+        try {
+          window.localStorage.setItem('ammaji_cache_designs_v1', JSON.stringify(list));
+        } catch {
+          // ignore storage quota errors
+        }
         setLoading(false);
       })
       .catch(err => {
         console.error("Error fetching designs", err);
         setLoading(false);
       });
-  }, []);
+  }, [designs.length]);
 
   useEffect(() => {
     fetchDesigns(true);
