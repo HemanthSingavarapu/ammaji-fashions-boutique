@@ -26,6 +26,8 @@ function Profile() {
     bust: '', waist: '', shoulder: '', blouseLength: '', sleeveLength: '', armhole: '', frontNeck: '', backNeck: '', otherMeasurements: ''
   });
   const [measSaved, setMeasSaved] = useState(false);
+  const [measSaving, setMeasSaving] = useState(false);
+  const [isEditingMeasurements, setIsEditingMeasurements] = useState(false);
   const [showProfileDetails, setShowProfileDetails] = useState(false);
   const [isEditingProfile, setIsEditingProfile] = useState(false);
   const [profileForm, setProfileForm] = useState({
@@ -39,7 +41,7 @@ function Profile() {
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileSavedMsg, setProfileSavedMsg] = useState('');
   const [profileError, setProfileError] = useState('');
-  const [showMeasurements, setShowMeasurements] = useState(false);
+  const [showMeasurements, setShowMeasurements] = useState(true);
 
   const startEditingProfile = () => {
     setProfileForm({
@@ -131,7 +133,19 @@ function Profile() {
     if (userId) {
       api.get('/orders/my-orders').then(res => setOrders(res.data)).catch(err => console.error(err));
       api.get('/users/me/measurements').then(res => {
-        if (res.data) setMeasurements(prev => ({ ...prev, ...res.data }));
+        if (res.data) {
+          setMeasurements({
+            bust: res.data.bust ?? '',
+            waist: res.data.waist ?? '',
+            shoulder: res.data.shoulder ?? '',
+            blouseLength: res.data.blouseLength ?? '',
+            sleeveLength: res.data.sleeveLength ?? '',
+            armhole: res.data.armhole ?? '',
+            frontNeck: res.data.frontNeck ?? '',
+            backNeck: res.data.backNeck ?? '',
+            otherMeasurements: res.data.otherMeasurements ?? ''
+          });
+        }
       }).catch(() => {});
     }
   }, [userId]);
@@ -148,16 +162,49 @@ function Profile() {
     fetchOrders();
   });
 
+  const hasSavedMeasurements = [
+    'bust', 'waist', 'shoulder', 'blouseLength', 'sleeveLength', 'armhole', 'frontNeck', 'backNeck', 'otherMeasurements'
+  ].some((k) => measurements[k] !== null && measurements[k] !== undefined && String(measurements[k]).trim() !== '');
+
   const saveMeasurements = (e) => {
     e.preventDefault();
-    api.post('/users/me/measurements', measurements)
+    setMeasSaving(true);
+    const payload = {
+      bust: measurements.bust === '' ? null : Number(measurements.bust),
+      waist: measurements.waist === '' ? null : Number(measurements.waist),
+      shoulder: measurements.shoulder === '' ? null : Number(measurements.shoulder),
+      blouseLength: measurements.blouseLength === '' ? null : Number(measurements.blouseLength),
+      sleeveLength: measurements.sleeveLength === '' ? null : Number(measurements.sleeveLength),
+      armhole: measurements.armhole === '' ? null : Number(measurements.armhole),
+      frontNeck: measurements.frontNeck === '' ? null : Number(measurements.frontNeck),
+      backNeck: measurements.backNeck === '' ? null : Number(measurements.backNeck),
+      otherMeasurements: measurements.otherMeasurements?.trim() || null
+    };
+    api.post('/users/me/measurements', payload)
        .then(res => {
-         setMeasurements(res.data);
+         if (res.data) {
+           setMeasurements({
+             bust: res.data.bust ?? '',
+             waist: res.data.waist ?? '',
+             shoulder: res.data.shoulder ?? '',
+             blouseLength: res.data.blouseLength ?? '',
+             sleeveLength: res.data.sleeveLength ?? '',
+             armhole: res.data.armhole ?? '',
+             frontNeck: res.data.frontNeck ?? '',
+             backNeck: res.data.backNeck ?? '',
+             otherMeasurements: res.data.otherMeasurements ?? ''
+           });
+         }
          setMeasSaved(true);
+         setIsEditingMeasurements(false);
          showToast('Measurements saved for future orders!', 'success');
-         setTimeout(() => setMeasSaved(false), 3000);
+         setTimeout(() => setMeasSaved(false), 3500);
        })
-       .catch(err => console.error(err));
+       .catch(err => {
+         console.error(err);
+         showToast('Could not save measurements. Please try again.', 'warning');
+       })
+       .finally(() => setMeasSaving(false));
   };
 
   const handleConfirmCancel = async () => {
@@ -458,7 +505,7 @@ function Profile() {
             )}
           </div>
 
-          {/* Collapsible Saved Measurements Card (Hidden by Default) */}
+          {/* Saved Measurements Card */}
           <div className="card" style={{padding: '1.25rem 1.75rem', border: '1px solid var(--border-color)', backgroundColor: 'var(--bg-surface)'}}>
             <button
               type="button"
@@ -483,45 +530,121 @@ function Profile() {
                   Saved Measurements
                 </h3>
                 <span style={{fontSize: '0.78rem', color: 'var(--text-muted)'}}>
-                  {measurements.bust || measurements.waist
-                    ? `Bust ${measurements.bust || '—'}" • Waist ${measurements.waist || '—'}" (Click to edit)`
-                    : 'View or update your blouse fit (Inches)'}
+                  {hasSavedMeasurements
+                    ? `Bust ${measurements.bust || '—'}" • Waist ${measurements.waist || '—'}" • Saved for checkout`
+                    : 'Add your blouse fit (Inches)'}
                 </span>
               </div>
               <ChevronIcon open={showMeasurements} />
             </button>
 
             {showMeasurements && (
-              <div style={{marginTop: '1.25rem', paddingTop: '1.15rem', borderTop: '1px solid var(--border-color)'}}>
-                <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem'}}>
-                  <span style={{fontSize: '0.78rem', color: 'var(--text-muted)'}}>All sizes in inches</span>
-                  <Link to="/guide" style={{fontSize: '0.82rem', color: 'var(--gold-text)', fontWeight: 600, textDecoration: 'underline'}}>
-                    Measure Guide →
-                  </Link>
-                </div>
-
-                <form onSubmit={saveMeasurements} style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.85rem'}}>
-                  <div><label htmlFor="profile-bust" style={{fontSize:'0.78rem', fontWeight: 600}}>Bust</label><input id="profile-bust" name="bust" type="number" step="0.5" className="form-control" value={measurements.bust || ''} onChange={e=>setMeasurements({...measurements, bust: e.target.value})} placeholder="34" /></div>
-                  <div><label htmlFor="profile-waist" style={{fontSize:'0.78rem', fontWeight: 600}}>Waist</label><input id="profile-waist" name="waist" type="number" step="0.5" className="form-control" value={measurements.waist || ''} onChange={e=>setMeasurements({...measurements, waist: e.target.value})} placeholder="28" /></div>
-                  <div><label htmlFor="profile-shoulder" style={{fontSize:'0.78rem', fontWeight: 600}}>Shoulder</label><input id="profile-shoulder" name="shoulder" type="number" step="0.5" className="form-control" value={measurements.shoulder || ''} onChange={e=>setMeasurements({...measurements, shoulder: e.target.value})} placeholder="14.5" /></div>
-                  <div><label htmlFor="profile-blouseLength" style={{fontSize:'0.78rem', fontWeight: 600}}>Blouse Len</label><input id="profile-blouseLength" name="blouseLength" type="number" step="0.5" className="form-control" value={measurements.blouseLength || ''} onChange={e=>setMeasurements({...measurements, blouseLength: e.target.value})} placeholder="14" /></div>
-                  <div><label htmlFor="profile-sleeveLength" style={{fontSize:'0.78rem', fontWeight: 600}}>Sleeve Len</label><input id="profile-sleeveLength" name="sleeveLength" type="number" step="0.5" className="form-control" value={measurements.sleeveLength || ''} onChange={e=>setMeasurements({...measurements, sleeveLength: e.target.value})} placeholder="10.5" /></div>
-                  <div><label htmlFor="profile-armhole" style={{fontSize:'0.78rem', fontWeight: 600}}>Armhole</label><input id="profile-armhole" name="armhole" type="number" step="0.5" className="form-control" value={measurements.armhole || ''} onChange={e=>setMeasurements({...measurements, armhole: e.target.value})} placeholder="16" /></div>
-                  <div><label htmlFor="profile-frontNeck" style={{fontSize:'0.78rem', fontWeight: 600}}>Front Neck</label><input id="profile-frontNeck" name="frontNeck" type="number" step="0.5" className="form-control" value={measurements.frontNeck || ''} onChange={e=>setMeasurements({...measurements, frontNeck: e.target.value})} placeholder="6.5" /></div>
-                  <div><label htmlFor="profile-backNeck" style={{fontSize:'0.78rem', fontWeight: 600}}>Back Neck</label><input id="profile-backNeck" name="backNeck" type="number" step="0.5" className="form-control" value={measurements.backNeck || ''} onChange={e=>setMeasurements({...measurements, backNeck: e.target.value})} placeholder="9.5" /></div>
-
-                  <div style={{gridColumn: '1 / span 2'}}>
-                    <label htmlFor="profile-otherMeasurements" style={{fontSize:'0.78rem', fontWeight: 600}}>Special Fit Notes</label>
-                    <textarea id="profile-otherMeasurements" name="otherMeasurements" className="form-control" rows="2" placeholder="e.g. Broad shoulders, prefer 2-inch inner margin..." value={measurements.otherMeasurements || ''} onChange={e=>setMeasurements({...measurements, otherMeasurements: e.target.value})}></textarea>
+              <div style={{marginTop: '1.15rem', paddingTop: '1rem', borderTop: '1px solid var(--border-color)'}}>
+                {measSaved && (
+                  <div style={{backgroundColor: '#DCFCE7', border: '1px solid #BBF7D0', color: '#166534', padding: '0.55rem 0.85rem', borderRadius: '6px', fontSize: '0.82rem', fontWeight: 600, marginBottom: '0.9rem'}}>
+                    ✓ Measurements saved and ready for checkout!
                   </div>
+                )}
 
-                  <div style={{gridColumn: '1 / span 2'}}>
-                    <button type="submit" className="btn btn-primary" style={{width: '100%', padding: '0.7rem'}}>
-                      Save Measurements
+                {hasSavedMeasurements && !isEditingMeasurements ? (
+                  <div>
+                    <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem', flexWrap: 'wrap', gap: '0.5rem'}}>
+                      <span style={{fontSize: '0.78rem', color: 'var(--text-muted)'}}>All sizes in inches</span>
+                      <Link to="/guide" style={{fontSize: '0.8rem', color: 'var(--gold-text)', fontWeight: 600, textDecoration: 'underline'}}>
+                        Measure Guide →
+                      </Link>
+                    </div>
+
+                    <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.55rem', marginBottom: '0.9rem'}}>
+                      {[
+                        ['Bust', measurements.bust],
+                        ['Waist', measurements.waist],
+                        ['Shoulder', measurements.shoulder],
+                        ['Blouse Len', measurements.blouseLength],
+                        ['Sleeve Len', measurements.sleeveLength],
+                        ['Armhole', measurements.armhole],
+                        ['Front Neck', measurements.frontNeck],
+                        ['Back Neck', measurements.backNeck]
+                      ]
+                        .filter(([, val]) => val !== null && val !== undefined && String(val).trim() !== '')
+                        .map(([label, val]) => (
+                          <div
+                            key={label}
+                            style={{
+                              backgroundColor: 'var(--bg-surface-elevated)',
+                              border: '1px solid var(--border-color)',
+                              borderRadius: '6px',
+                              padding: '0.45rem 0.7rem',
+                              fontSize: '0.84rem',
+                              color: 'var(--text-main)'
+                            }}
+                          >
+                            <span style={{color: 'var(--text-muted)', fontSize: '0.74rem', display: 'block'}}>{label}</span>
+                            <strong>{val}&quot;</strong>
+                          </div>
+                        ))}
+                    </div>
+
+                    {measurements.otherMeasurements && (
+                      <div style={{backgroundColor: 'var(--bg-surface-elevated)', border: '1px solid var(--border-color)', borderRadius: '6px', padding: '0.55rem 0.75rem', fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '0.9rem'}}>
+                        <strong style={{color: 'var(--text-main)'}}>Fit Notes:</strong> {measurements.otherMeasurements}
+                      </div>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => setIsEditingMeasurements(true)}
+                      className="btn btn-outline"
+                      style={{width: '100%', padding: '0.6rem 1rem', fontSize: '0.84rem'}}
+                    >
+                      ✏️ Modify Measurements
                     </button>
-                    {measSaved && <span style={{color:'var(--success-color)', fontSize:'0.85rem', display:'block', marginTop:'0.5rem', textAlign:'center', fontWeight: 600}}>✓ Measurements saved successfully!</span>}
                   </div>
-                </form>
+                ) : (
+                  <div>
+                    <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem'}}>
+                      <span style={{fontSize: '0.78rem', color: 'var(--text-muted)'}}>All sizes in inches</span>
+                      <Link to="/guide" style={{fontSize: '0.82rem', color: 'var(--gold-text)', fontWeight: 600, textDecoration: 'underline'}}>
+                        Measure Guide →
+                      </Link>
+                    </div>
+
+                    <form onSubmit={saveMeasurements} style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.85rem'}}>
+                      <div><label htmlFor="profile-bust" style={{fontSize:'0.78rem', fontWeight: 600}}>Bust</label><input id="profile-bust" name="bust" type="number" step="0.5" className="form-control" value={measurements.bust || ''} onChange={e=>setMeasurements({...measurements, bust: e.target.value})} placeholder="34" /></div>
+                      <div><label htmlFor="profile-waist" style={{fontSize:'0.78rem', fontWeight: 600}}>Waist</label><input id="profile-waist" name="waist" type="number" step="0.5" className="form-control" value={measurements.waist || ''} onChange={e=>setMeasurements({...measurements, waist: e.target.value})} placeholder="28" /></div>
+                      <div><label htmlFor="profile-shoulder" style={{fontSize:'0.78rem', fontWeight: 600}}>Shoulder</label><input id="profile-shoulder" name="shoulder" type="number" step="0.5" className="form-control" value={measurements.shoulder || ''} onChange={e=>setMeasurements({...measurements, shoulder: e.target.value})} placeholder="14.5" /></div>
+                      <div><label htmlFor="profile-blouseLength" style={{fontSize:'0.78rem', fontWeight: 600}}>Blouse Len</label><input id="profile-blouseLength" name="blouseLength" type="number" step="0.5" className="form-control" value={measurements.blouseLength || ''} onChange={e=>setMeasurements({...measurements, blouseLength: e.target.value})} placeholder="14" /></div>
+                      <div><label htmlFor="profile-sleeveLength" style={{fontSize:'0.78rem', fontWeight: 600}}>Sleeve Len</label><input id="profile-sleeveLength" name="sleeveLength" type="number" step="0.5" className="form-control" value={measurements.sleeveLength || ''} onChange={e=>setMeasurements({...measurements, sleeveLength: e.target.value})} placeholder="10.5" /></div>
+                      <div><label htmlFor="profile-armhole" style={{fontSize:'0.78rem', fontWeight: 600}}>Armhole</label><input id="profile-armhole" name="armhole" type="number" step="0.5" className="form-control" value={measurements.armhole || ''} onChange={e=>setMeasurements({...measurements, armhole: e.target.value})} placeholder="16" /></div>
+                      <div><label htmlFor="profile-frontNeck" style={{fontSize:'0.78rem', fontWeight: 600}}>Front Neck</label><input id="profile-frontNeck" name="frontNeck" type="number" step="0.5" className="form-control" value={measurements.frontNeck || ''} onChange={e=>setMeasurements({...measurements, frontNeck: e.target.value})} placeholder="6.5" /></div>
+                      <div><label htmlFor="profile-backNeck" style={{fontSize:'0.78rem', fontWeight: 600}}>Back Neck</label><input id="profile-backNeck" name="backNeck" type="number" step="0.5" className="form-control" value={measurements.backNeck || ''} onChange={e=>setMeasurements({...measurements, backNeck: e.target.value})} placeholder="9.5" /></div>
+
+                      <div style={{gridColumn: '1 / span 2'}}>
+                        <label htmlFor="profile-otherMeasurements" style={{fontSize:'0.78rem', fontWeight: 600}}>Special Fit Notes</label>
+                        <textarea id="profile-otherMeasurements" name="otherMeasurements" className="form-control" rows="2" placeholder="e.g. Broad shoulders, prefer 2-inch inner margin..." value={measurements.otherMeasurements || ''} onChange={e=>setMeasurements({...measurements, otherMeasurements: e.target.value})}></textarea>
+                      </div>
+
+                      <div style={{gridColumn: '1 / span 2', display: 'flex', gap: '0.6rem'}}>
+                        <button type="submit" disabled={measSaving} className="btn btn-primary" style={{flex: 1, padding: '0.7rem'}}>
+                          {measSaving ? 'Saving...' : 'Save Measurements'}
+                        </button>
+                        {hasSavedMeasurements && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setIsEditingMeasurements(false);
+                              fetchOrders();
+                            }}
+                            className="btn btn-outline"
+                            style={{padding: '0.7rem 1rem'}}
+                          >
+                            Cancel
+                          </button>
+                        )}
+                      </div>
+                    </form>
+                  </div>
+                )}
               </div>
             )}
           </div>

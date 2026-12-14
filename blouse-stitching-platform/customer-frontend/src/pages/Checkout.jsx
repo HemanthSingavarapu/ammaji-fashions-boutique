@@ -137,6 +137,9 @@ function Checkout() {
   const [savedProfileMeasurements, setSavedProfileMeasurements] = useState(null);
   const [loadingProfileMeas, setLoadingProfileMeas] = useState(false);
   const [appliedFromProfile, setAppliedFromProfile] = useState(false);
+  const [isModifyingMeasurements, setIsModifyingMeasurements] = useState(false);
+  const [savingProfileMeas, setSavingProfileMeas] = useState(false);
+  const [profileMeasNotice, setProfileMeasNotice] = useState('');
 
   const hasMeasurementValues = (m) => {
     if (!m || typeof m !== 'object') return false;
@@ -320,6 +323,36 @@ function Checkout() {
     return () => clearPaymentGuard();
   }, [clearPaymentGuard]);
 
+  const handleSaveModifiedProfileMeasurements = async () => {
+    setSavingProfileMeas(true);
+    setProfileMeasNotice('');
+    try {
+      const payload = {
+        bust: measurement.bust === '' ? null : Number(measurement.bust),
+        waist: measurement.waist === '' ? null : Number(measurement.waist),
+        shoulder: measurement.shoulder === '' ? null : Number(measurement.shoulder),
+        blouseLength: measurement.blouseLength === '' ? null : Number(measurement.blouseLength),
+        sleeveLength: measurement.sleeveLength === '' ? null : Number(measurement.sleeveLength),
+        armhole: measurement.armhole === '' ? null : Number(measurement.armhole),
+        frontNeck: measurement.frontNeck === '' ? null : Number(measurement.frontNeck),
+        backNeck: measurement.backNeck === '' ? null : Number(measurement.backNeck),
+        otherMeasurements: savedProfileMeasurements?.otherMeasurements || null
+      };
+      const res = await api.post('/users/me/measurements', payload);
+      if (res.data) {
+        setSavedProfileMeasurements(res.data);
+      }
+      setAppliedFromProfile(true);
+      setIsModifyingMeasurements(false);
+      setProfileMeasNotice('✓ Saved changes to your profile measurements.');
+      setTimeout(() => setProfileMeasNotice(''), 3500);
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Failed to save measurements to your profile.');
+    } finally {
+      setSavingProfileMeas(false);
+    }
+  };
+
   const handleAddInstructionTag = (tag) => {
     setInstructions(prev => {
       if (!prev) return tag;
@@ -390,10 +423,16 @@ function Checkout() {
   const handleCreateOrder = async () => {
     setError('');
     // Basic validations
-    if (!measurement) {
-      setError("Please provide your measurements or select a standard size.");
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
+    if (measurementType === 'CUSTOM') {
+      const hasAnyValue = Object.values(measurement || {}).some(
+        (v) => v !== '' && v !== null && v !== undefined && !isNaN(Number(v))
+      );
+      if (!hasAnyValue) {
+        setIsModifyingMeasurements(true);
+        setError("Please enter your measurements or choose Sample Blouse for Fit.");
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
     }
     
     if (courierOption === 'BOUTIQUE' && differentPickup && !pickupAddress) {
@@ -808,15 +847,42 @@ function Checkout() {
                           </span>
                         )}
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => applyProfileMeasurements(savedProfileMeasurements, true)}
-                        className="btn btn-outline"
-                        style={{padding: '0.32rem 0.75rem', fontSize: '0.75rem'}}
-                      >
-                        Use Saved Profile Values
-                      </button>
+                      <div style={{display: 'flex', gap: '0.45rem', flexWrap: 'wrap'}}>
+                        <button
+                          type="button"
+                          onClick={() => setIsModifyingMeasurements((prev) => !prev)}
+                          className="btn btn-primary"
+                          style={{padding: '0.35rem 0.85rem', fontSize: '0.76rem'}}
+                        >
+                          {isModifyingMeasurements ? 'Hide Editor' : '✏️ Modify Measurements'}
+                        </button>
+                        {isModifyingMeasurements && (
+                          <button
+                            type="button"
+                            onClick={() => applyProfileMeasurements(savedProfileMeasurements, true)}
+                            className="btn btn-outline"
+                            style={{padding: '0.35rem 0.75rem', fontSize: '0.75rem'}}
+                          >
+                            Reset to Saved
+                          </button>
+                        )}
+                      </div>
                     </div>
+
+                    {profileMeasNotice && (
+                      <div style={{
+                        backgroundColor: '#DCFCE7',
+                        border: '1px solid #BBF7D0',
+                        color: '#166534',
+                        padding: '0.5rem 0.75rem',
+                        borderRadius: '6px',
+                        fontSize: '0.8rem',
+                        fontWeight: 600,
+                        marginBottom: '0.75rem'
+                      }}>
+                        {profileMeasNotice}
+                      </div>
+                    )}
 
                     <div style={{
                       display: 'grid',
@@ -825,14 +891,14 @@ function Checkout() {
                       fontSize: '0.82rem'
                     }}>
                       {[
-                        ['Bust', savedProfileMeasurements.bust],
-                        ['Waist', savedProfileMeasurements.waist],
-                        ['Shoulder', savedProfileMeasurements.shoulder],
-                        ['Blouse Len', savedProfileMeasurements.blouseLength],
-                        ['Sleeve Len', savedProfileMeasurements.sleeveLength],
-                        ['Armhole', savedProfileMeasurements.armhole],
-                        ['Front Neck', savedProfileMeasurements.frontNeck],
-                        ['Back Neck', savedProfileMeasurements.backNeck],
+                        ['Bust', measurement.bust !== '' && measurement.bust != null ? measurement.bust : savedProfileMeasurements.bust],
+                        ['Waist', measurement.waist !== '' && measurement.waist != null ? measurement.waist : savedProfileMeasurements.waist],
+                        ['Shoulder', measurement.shoulder !== '' && measurement.shoulder != null ? measurement.shoulder : savedProfileMeasurements.shoulder],
+                        ['Blouse Len', measurement.blouseLength !== '' && measurement.blouseLength != null ? measurement.blouseLength : savedProfileMeasurements.blouseLength],
+                        ['Sleeve Len', measurement.sleeveLength !== '' && measurement.sleeveLength != null ? measurement.sleeveLength : savedProfileMeasurements.sleeveLength],
+                        ['Armhole', measurement.armhole !== '' && measurement.armhole != null ? measurement.armhole : savedProfileMeasurements.armhole],
+                        ['Front Neck', measurement.frontNeck !== '' && measurement.frontNeck != null ? measurement.frontNeck : savedProfileMeasurements.frontNeck],
+                        ['Back Neck', measurement.backNeck !== '' && measurement.backNeck != null ? measurement.backNeck : savedProfileMeasurements.backNeck],
                       ]
                         .filter(([, val]) => val !== null && val !== undefined && val !== '')
                         .map(([label, val]) => (
@@ -880,23 +946,49 @@ function Checkout() {
                   </div>
                 )}
 
-                <div className="grid-3" style={{gridTemplateColumns: '1fr 1fr', gap: '1.5rem'}}>
-                  {Object.keys(measurement).map(key => (
-                    <div className="form-group" key={key} style={{marginBottom: '0'}}>
-                      <label htmlFor={`checkout-meas-${key}`} className="form-label" style={{textTransform: 'capitalize'}}>{key.replace(/([A-Z])/g, ' $1').trim()}</label>
-                      <input 
-                        id={`checkout-meas-${key}`}
-                        name={key}
-                        type="number" 
-                        step="0.5" 
-                        className="form-control" 
-                        value={measurement[key]} 
-                        onChange={e => setMeasurement({...measurement, [key]: e.target.value})} 
-                        required={measurementType === 'CUSTOM'} 
-                      />
+                {(!savedProfileMeasurements || isModifyingMeasurements) && (
+                  <div>
+                    <div className="grid-3" style={{gridTemplateColumns: '1fr 1fr', gap: '1.5rem'}}>
+                      {Object.keys(measurement).map(key => (
+                        <div className="form-group" key={key} style={{marginBottom: '0'}}>
+                          <label htmlFor={`checkout-meas-${key}`} className="form-label" style={{textTransform: 'capitalize'}}>{key.replace(/([A-Z])/g, ' $1').trim()}</label>
+                          <input 
+                            id={`checkout-meas-${key}`}
+                            name={key}
+                            type="number" 
+                            step="0.5" 
+                            className="form-control" 
+                            value={measurement[key]} 
+                            onChange={e => setMeasurement({...measurement, [key]: e.target.value})} 
+                            required={measurementType === 'CUSTOM'} 
+                          />
+                        </div>
+                      ))}
                     </div>
-                  ))}
-                </div>
+
+                    {savedProfileMeasurements && (
+                      <div style={{display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginTop: '1.15rem'}}>
+                        <button
+                          type="button"
+                          onClick={handleSaveModifiedProfileMeasurements}
+                          disabled={savingProfileMeas}
+                          className="btn btn-outline"
+                          style={{padding: '0.55rem 1.15rem', fontSize: '0.82rem'}}
+                        >
+                          {savingProfileMeas ? 'Saving to Profile...' : '💾 Save Updated Measurements to Profile'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setIsModifyingMeasurements(false)}
+                          className="btn btn-outline"
+                          style={{padding: '0.55rem 1rem', fontSize: '0.82rem'}}
+                        >
+                          Done
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             )}
 
