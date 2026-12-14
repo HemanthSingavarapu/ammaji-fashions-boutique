@@ -366,7 +366,7 @@ function TrackOrder() {
                         ? 'linear-gradient(180deg, #10B981, #059669)'
                         : isLineToActive
                           ? 'linear-gradient(180deg, #10B981 0%, #D97706 100%)'
-                          : '#E5E7EB',
+                          : 'var(--border-color)',
                       transition: 'background 0.4s ease',
                       overflow: 'hidden',
                       zIndex: 1
@@ -446,8 +446,8 @@ function TrackOrder() {
                       width: '28px',
                       height: '28px',
                       borderRadius: '50%',
-                      background: '#F3F4F6',
-                      border: '2px solid #D1D5DB',
+                      background: 'var(--bg-surface-elevated)',
+                      border: '2px solid var(--border-color)',
                       display: 'flex',
                       justifyContent: 'center',
                       alignItems: 'center',
@@ -465,7 +465,7 @@ function TrackOrder() {
                         fontFamily: 'var(--font-sans)', 
                         fontSize: '1.05rem', 
                         fontWeight: isActive ? 700 : (isCompleted ? 600 : 500),
-                        color: isCompleted ? 'var(--text-main)' : (isActive ? '#92400E' : 'var(--text-muted)')
+                        color: isCompleted ? 'var(--text-main)' : (isActive ? 'var(--gold-text)' : 'var(--text-muted)')
                       }}>
                         {step.label}
                       </h4>
@@ -496,12 +496,12 @@ function TrackOrder() {
                     )}
                   </div>
 
-                  <p style={{fontSize: '0.85rem', color: isCompleted ? 'var(--text-muted)' : (isActive ? '#78350F' : '#9CA3AF'), margin: '0.25rem 0 0 0'}}>
+                  <p style={{fontSize: '0.85rem', color: isCompleted ? 'var(--text-muted)' : (isActive ? 'var(--text-main)' : 'var(--text-muted)'), margin: '0.25rem 0 0 0'}}>
                     {step.desc}
                   </p>
                   
                   {isCompleted && historyItem?.comment && historyItem.comment !== "Payment successful. Order confirmed." && (
-                    <div style={{marginTop: '0.6rem', backgroundColor: '#F8FAFC', padding: '0.75rem 1rem', borderRadius: 'var(--radius-sm)', fontSize: '0.85rem', color: '#1E293B', borderLeft: '3px solid var(--primary-color)'}}>
+                    <div style={{marginTop: '0.6rem', backgroundColor: 'var(--bg-surface-elevated)', padding: '0.75rem 1rem', borderRadius: 'var(--radius-sm)', fontSize: '0.85rem', color: 'var(--text-main)', borderLeft: '3px solid var(--secondary-color)'}}>
                       <strong>Tailor Note:</strong> {historyItem.comment}
                     </div>
                   )}
