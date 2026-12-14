@@ -48,16 +48,16 @@ function DesignCard({ design, isWished = false, onToggleWishlist, wishlistTitle 
       <div className="lp-product-meta">
         <Link to={`/design/${design.id}`} style={{ textDecoration: 'none', color: 'inherit', display: 'block' }}>
           {design.category?.name && (
-            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '0.2rem' }}>
+            <div className="lp-product-cat-label">
               {design.category.name}
             </div>
           )}
-          <h3 className="lp-product-title" style={{ fontFamily: 'var(--font-sans)', fontSize: '1rem', fontWeight: 600 }}>
+          <h3 className="lp-product-title">
             {design.name}
           </h3>
         </Link>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginTop: '0.2rem' }}>
-          <Link to={`/design/${design.id}`} style={{ textDecoration: 'none', fontSize: '0.95rem', fontWeight: 700, color: 'var(--text-main)' }}>
+        <div className="lp-product-price-action">
+          <Link to={`/design/${design.id}`} className="lp-product-price-link">
             ₹{Number(design.price || 0).toLocaleString('en-IN')}
           </Link>
           <a
@@ -66,21 +66,9 @@ function DesignCard({ design, isWished = false, onToggleWishlist, wishlistTitle 
             rel="noreferrer"
             title={`Chat on WhatsApp about ${design.name}`}
             aria-label={`Chat on WhatsApp about ${design.name}`}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.25rem',
-              padding: '0.22rem 0.55rem',
-              borderRadius: '999px',
-              border: '1px solid #BBF7D0',
-              backgroundColor: '#F0FDF4',
-              color: '#15803D',
-              fontSize: '0.72rem',
-              fontWeight: 600,
-              textDecoration: 'none'
-            }}
+            className="lp-product-wa-chip"
           >
-            <WhatsAppIcon size={12} color="#15803D" /> Chat
+            <WhatsAppIcon size={12} color="#15803D" /> <span>Chat</span>
           </a>
         </div>
       </div>

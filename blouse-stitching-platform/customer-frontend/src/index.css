@@ -605,10 +605,10 @@ ul {
   background: linear-gradient(90deg, rgba(17,17,17,0.84) 0%, rgba(17,17,17,0.45) 55%, rgba(17,17,17,0.15) 100%);
 }
 
-/* 5. Exact Louis Philippe 2:3 Product Card */
+/* 5. Designs 3-Column Grid + Product Card */
 .lp-products-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1.5rem 1.25rem;
 }
 
@@ -690,15 +690,54 @@ ul {
   margin-bottom: 0.25rem;
 }
 
+.lp-product-cat-label {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin-bottom: 0.2rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .lp-product-title {
-  font-family: var(--font-serif);
-  font-size: 1.08rem;
+  font-family: var(--font-sans);
+  font-size: 1rem;
   font-weight: 600;
   color: var(--text-main);
   margin: 0 0 0.35rem 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.lp-product-price-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  margin-top: 0.2rem;
+  flex-wrap: wrap;
+}
+
+.lp-product-price-link {
+  text-decoration: none;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.lp-product-wa-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.22rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid #BBF7D0;
+  background-color: #F0FDF4;
+  color: #15803D;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-decoration: none;
 }
 
 .lp-product-price-row {
@@ -938,9 +977,12 @@ ul {
 }
 
 @media screen and (max-width: 1024px) {
-  .lp-trending-grid,
-  .lp-products-grid {
+  .lp-trending-grid {
     grid-template-columns: repeat(2, 1fr);
+  }
+  .lp-products-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
   }
   .lp-category-row {
     grid-template-columns: repeat(4, minmax(130px, 1fr));
@@ -986,10 +1028,37 @@ ul {
   }
 }
 
-@media screen and (max-width: 520px) {
-  .lp-trending-grid,
-  .lp-products-grid {
+@media screen and (max-width: 540px) {
+  .lp-trending-grid {
     grid-template-columns: 1fr;
+  }
+  .lp-products-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.65rem;
+  }
+  .lp-product-wishlist-btn {
+    width: 26px;
+    height: 26px;
+    top: 6px;
+    right: 6px;
+  }
+  .lp-product-meta {
+    padding: 0.5rem 0.1rem 0.25rem;
+  }
+  .lp-product-cat-label {
+    font-size: 0.64rem;
+    margin-bottom: 0.1rem;
+  }
+  .lp-product-title {
+    font-size: 0.78rem;
+    margin-bottom: 0.2rem;
+  }
+  .lp-product-price-link {
+    font-size: 0.78rem;
+  }
+  .lp-product-wa-chip {
+    padding: 0.15rem 0.38rem;
+    font-size: 0.64rem;
   }
 }
 
