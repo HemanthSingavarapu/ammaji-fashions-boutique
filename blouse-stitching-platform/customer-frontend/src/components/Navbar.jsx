@@ -418,13 +418,13 @@ function Navbar() {
               ✕
             </button>
             <div style={{fontSize: '0.7rem', letterSpacing: '0.16em', textTransform: 'uppercase', color: '#C59B27', fontWeight: 700, marginBottom: '0.35rem'}}>
-              HOME FABRIC PICKUP
+              DELIVERY LOCATION
             </div>
-            <h3 style={{fontFamily: 'var(--font-serif)', fontSize: '1.6rem', marginBottom: '0.5rem', color: 'var(--text-main)'}}>
-              Check Pickup &amp; Delivery in Your Area
+            <h3 style={{fontFamily: 'var(--font-serif)', fontSize: '1.5rem', marginBottom: '0.45rem', color: 'var(--text-main)'}}>
+              Choose Your Location
             </h3>
             <p style={{fontSize: '0.88rem', color: 'var(--text-muted)', marginBottom: '1rem'}}>
-              Detect your current GPS location or enter a 6-digit Indian PIN code to check home cloth pickup and delivery.
+              Use GPS or enter your 6-digit PIN code.
             </p>
             <button
               type="button"
