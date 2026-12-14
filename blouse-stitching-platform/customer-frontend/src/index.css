@@ -145,6 +145,42 @@ ul {
   color: var(--btn-text);
 }
 
+.success-outline-btn {
+  background-color: #FFFFFF;
+  border: 1px solid #1F2937;
+  color: #111111;
+  padding: 0.45rem 0.9rem;
+  font-size: 0.85rem;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.success-outline-btn:hover {
+  background-color: #111111;
+  border-color: #111111;
+  color: #FFFFFF;
+}
+
+.success-primary-btn {
+  background-color: #111111;
+  border: 1px solid #111111;
+  color: #FFFFFF;
+  padding: 0.45rem 1rem;
+  font-size: 0.85rem;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.success-primary-btn:hover {
+  background-color: #2C2C2C;
+  border-color: #2C2C2C;
+  color: #FFFFFF;
+}
+
 .btn-block {
   display: flex;
   width: 100%;

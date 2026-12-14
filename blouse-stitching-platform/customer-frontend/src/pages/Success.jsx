@@ -124,23 +124,21 @@ function Success() {
             href={`${api.defaults.baseURL || '/api'}/orders/${order.id}/invoice`} 
             target="_blank" 
             rel="noreferrer" 
-            className="btn btn-outline" 
-            style={{padding: '0.45rem 0.9rem', fontSize: '0.85rem', background: '#fff', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.35rem'}}
+            className="btn success-outline-btn"
           >
             <DownloadIcon size={14} /> PDF Invoice
           </a>
           <button 
+            type="button"
             onClick={() => window.print()} 
-            className="btn btn-outline" 
-            style={{padding: '0.45rem 0.9rem', fontSize: '0.85rem', background: '#fff', display: 'inline-flex', alignItems: 'center', gap: '0.35rem'}}
+            className="btn success-outline-btn"
           >
             <PrinterIcon size={14} /> Print
           </button>
           <Link 
             to="/track" 
-            className="btn btn-primary" 
+            className="btn success-primary-btn" 
             state={{ orderNumber: order.orderNumber }}
-            style={{padding: '0.45rem 1rem', fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', gap: '0.35rem'}}
           >
             Track Order <MapPinIcon size={14} />
           </Link>
