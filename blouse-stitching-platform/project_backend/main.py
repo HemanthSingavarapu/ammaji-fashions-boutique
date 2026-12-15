@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from app.database import engine, Base, SessionLocal
 from app.config import settings
 from app.initial_data import seed_database, auto_migrate
-from app.routers import auth, catalogue, orders, measurements, wishlist, payments, admin, addresses
+from app.routers import auth, catalogue, orders, measurements, wishlist, payments, admin, addresses, chat
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -78,6 +78,7 @@ app.include_router(addresses.router)
 app.include_router(wishlist.router)
 app.include_router(payments.router)
 app.include_router(admin.router)
+app.include_router(chat.router)
 
 # Serve backend static & uploaded images
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))

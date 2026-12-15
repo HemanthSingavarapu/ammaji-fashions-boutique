@@ -4,7 +4,7 @@ import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import Home from './pages/Home';
 import ScrollToTop from './components/ScrollToTop';
-import WhatsAppChat from './components/WhatsAppChat';
+import AtelierChatbot from './components/AtelierChatbot';
 import ServerWakeBanner from './components/ServerWakeBanner';
 import { AuthProvider } from './context/AuthContext';
 import { PaymentGuardProvider } from './context/PaymentGuardContext';
@@ -63,7 +63,7 @@ function App() {
                 </Routes>
               </Suspense>
             </main>
-            <WhatsAppChat />
+            <AtelierChatbot />
             <Footer />
           </div>
         </PaymentGuardProvider>
