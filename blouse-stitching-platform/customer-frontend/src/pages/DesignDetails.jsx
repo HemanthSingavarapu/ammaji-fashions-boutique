@@ -279,7 +279,7 @@ function DesignDetails() {
     <div className="container section" style={{maxWidth: '1100px', margin: '0 auto', paddingBottom: '4rem'}}>
       
       {/* Clean Back Button & Breadcrumb */}
-      <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1.5rem'}}>
+      <div style={{display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '0.65rem', marginBottom: '1.5rem'}}>
         <button
           type="button"
           onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate('/catalogue'))}
