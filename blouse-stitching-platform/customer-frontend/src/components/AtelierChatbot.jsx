@@ -1,31 +1,57 @@
 import { useState, useEffect, useRef, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
-import api from '../services/api';
+import api, { getStoredToken } from '../services/api';
 import { resolveMediaUrl } from '../utils/designImages';
 import { SparklesIcon, WhatsAppIcon, ArrowRightIcon } from './Icons';
 import './AtelierChatbot.css';
 
-const CHAT_STORAGE_KEY = 'ammaji_atelier_chat_v1';
+const CHAT_STORAGE_KEY = 'ammaji_atelier_chat_v2';
 const BOUTIQUE_WA_NUMBER = '918341085629';
 
 const DEFAULT_SUGGESTIONS = [
-  'Show designs under ₹1,500',
-  'Saree blouse pairing tips',
-  'How much cloth needed?',
+  'Show all designs',
+  'Designs under ₹1,500',
   'Track my order',
-  '7-day free alterations'
+  'Custom Studio & Add-ons',
+  'My measurements',
+  'How much cloth needed?'
 ];
+
+const STATUS_PROGRESS = {
+  ORDER_PLACED: 12,
+  PAYMENT_UNDER_REVIEW: 18,
+  PAYMENT_CONFIRMED: 25,
+  MATERIAL_AWAITING: 32,
+  MATERIAL_RECEIVED: 45,
+  DESIGNING_IN_PROGRESS: 58,
+  STITCHING_IN_PROGRESS: 72,
+  QUALITY_CHECK: 85,
+  READY_FOR_DELIVERY: 92,
+  SHIPPED: 96,
+  DELIVERED: 100,
+  CANCELLED: 0
+};
+
+function formatStatusLabel(status) {
+  return String(status || 'ORDER_PLACED')
+    .replace(/_/g, ' ')
+    .replace(/\b\w/g, (l) => l.toUpperCase());
+}
 
 function createWelcomeMessage(user) {
   const firstName = user?.name ? ` ${user.name.split(' ')[0]}` : '';
   return {
     id: 'welcome',
     role: 'assistant',
-    text: `Namaste${firstName}! I'm the **Ammaji Atelier Assistant**. Ask me to find blouse designs by budget or saree type, check cloth lengths, guide measurements, or track your order.`,
+    text: `Namaste${firstName}! I'm the **Ammaji Atelier Assistant**. Paste any **Order Number** to see full live status & payment details here, or ask for **designs**, **studio add-ons**, and **measurements**.`,
+    orders: [],
     designs: [],
+    categories: [],
+    addons: [],
+    measurements: null,
     actions: [
-      { label: 'Browse Designs', to: '/catalogue' },
+      { label: 'Browse All Designs', to: '/catalogue' },
       { label: 'Custom Studio', to: '/studio' }
     ],
     whatsappText: 'Hi Ammaji Fashions! I need help with a blouse design or stitching order.'
@@ -42,30 +68,165 @@ function renderFormattedText(text) {
   });
 }
 
-function buildLocalFallbackReply(text) {
-  const q = text.toLowerCase();
-  if (q.includes('cloth') || q.includes('meter')) {
+function normalizeOrderForCard(o) {
+  const latestNote = Array.isArray(o.statusHistory) && o.statusHistory.length > 0
+    ? o.statusHistory[0].comment
+    : null;
+  return {
+    id: o.id,
+    orderNumber: o.orderNumber,
+    designName: o.design?.name || o.customDesignName || 'Custom Blouse Design',
+    imageUrl: o.design?.imageUrl || null,
+    orderStatus: o.orderStatus,
+    statusLabel: formatStatusLabel(o.orderStatus),
+    progressPct: STATUS_PROGRESS[o.orderStatus] ?? 20,
+    amount: Number(o.amount || 0),
+    paidAmount: Number(o.paidAmount || 0),
+    balanceAmount: Number(o.balanceAmount || 0),
+    balancePaymentStatus: o.balancePaymentStatus,
+    courierOption: o.courierOption,
+    latestComment: latestNote
+  };
+}
+
+async function runDirectEndpointFallback(trimmed, user) {
+  const q = trimmed.toLowerCase();
+  const orderMatches = trimmed.toUpperCase().match(/#?([A-Z]{1,6}[-_]?\d{3,}[A-Z0-9-]*|\b\d{6,16}\b)/g) || [];
+  const wantsOrder =
+    orderMatches.length > 0 ||
+    ['order', 'track', 'status', 'delivery', 'balance'].some((k) => q.includes(k));
+
+  if (wantsOrder) {
+    if (orderMatches.length > 0) {
+      const code = orderMatches[0].replace(/^#/, '');
+      try {
+        const res = await api.get(`/orders/track/${encodeURIComponent(code)}`, { skipWakeTrack: true });
+        if (res.data) {
+          return {
+            text: `Here is the live status for **#${res.data.orderNumber}**:`,
+            orders: [normalizeOrderForCard(res.data)],
+            actions: [{ label: 'Open Track Order', to: `/track?orderId=${encodeURIComponent(res.data.orderNumber)}` }]
+          };
+        }
+      } catch {
+        return {
+          text: `I couldn't find an order matching **#${code}**. Please verify the exact order number.`,
+          actions: [{ label: 'Open Track Order', to: '/track' }]
+        };
+      }
+    }
+
+    if (user && getStoredToken()) {
+      try {
+        const res = await api.get('/orders/my-orders', { skipWakeTrack: true });
+        const list = Array.isArray(res.data) ? res.data.slice(0, 3) : [];
+        if (list.length > 0) {
+          return {
+            text: `Here are your latest **${list.length}** order${list.length > 1 ? 's' : ''}:`,
+            orders: list.map(normalizeOrderForCard),
+            actions: [{ label: 'My Orders', to: '/orders' }]
+          };
+        }
+      } catch {
+        // fall through
+      }
+    }
     return {
-      text: 'For **short sleeves or sleeveless**, **0.75–0.85m** is enough. For **elbow sleeves or bridal Maggam**, keep **1.0–1.25m** ready.',
+      text: 'Enter your **Order Number** (like `BL2026...`) right here, or sign in to view all your active orders.',
+      actions: [{ label: 'Open Track Order', to: '/track' }]
+    };
+  }
+
+  if (q.includes('addon') || q.includes('add-on') || q.includes('studio')) {
+    try {
+      const res = await api.get('/storefront-config', { skipWakeTrack: true });
+      const addons = Array.isArray(res.data?.addons) ? res.data.addons : [];
+      if (addons.length > 0) {
+        return {
+          text: 'Here are our live **Custom Studio** add-ons:',
+          addons,
+          actions: [{ label: 'Open Custom Studio', to: '/studio' }]
+        };
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  if (q.includes('measure') || q.includes('size')) {
+    if (user && getStoredToken()) {
+      try {
+        const res = await api.get('/users/me/measurements', { skipWakeTrack: true });
+        if (res.data) {
+          const map = {
+            Bust: res.data.bust,
+            Waist: res.data.waist,
+            Shoulder: res.data.shoulder,
+            'Blouse Length': res.data.blouseLength,
+            'Sleeve Length': res.data.sleeveLength,
+            Armhole: res.data.armhole,
+            'Front Neck': res.data.frontNeck,
+            'Back Neck': res.data.backNeck
+          };
+          const cleaned = Object.fromEntries(Object.entries(map).filter(([, v]) => v != null));
+          if (Object.keys(cleaned).length > 0) {
+            return {
+              text: 'Here are your **saved measurements** (in inches):',
+              measurements: cleaned,
+              actions: [{ label: 'Edit in Profile', to: '/profile' }]
+            };
+          }
+        }
+      } catch {
+        // ignore
+      }
+    }
+    return {
+      text: 'Save your 8-point measurements in Profile / Measurement Guide, or select **Send Sample Blouse with Pickup** at checkout.',
       actions: [{ label: 'Measurement Guide', to: '/guide' }]
     };
   }
-  if (q.includes('track') || q.includes('order')) {
-    return {
-      text: 'You can track your stitching progress anytime using your Order Number on the Track Order page.',
-      actions: [{ label: 'Track Order', to: '/track' }]
-    };
+
+  // Try fetching live designs directly for any design/budget/general query
+  try {
+    const res = await api.get('/designs', { skipWakeTrack: true });
+    let list = Array.isArray(res.data) ? res.data : [];
+    const budgetMatch = trimmed.match(/(?:under|below|within|₹|rs\.?)\s*(\d{3,5})/i);
+    if (budgetMatch) {
+      const cap = Number(budgetMatch[1]);
+      const filtered = list.filter((d) => Number(d.price || 0) <= cap);
+      if (filtered.length > 0) list = filtered;
+    }
+    const tokens = q.split(/\s+/).filter((w) => w.length > 2 && !['show', 'designs', 'design', 'blouse', 'under', 'all', 'find'].includes(w));
+    if (tokens.length > 0) {
+      const matched = list.filter((d) => {
+        const hay = `${d.name || ''} ${d.description || ''} ${d.category?.name || ''}`.toLowerCase();
+        return tokens.some((t) => hay.includes(t));
+      });
+      if (matched.length > 0) list = matched;
+    }
+    if (list.length > 0) {
+      return {
+        text: `Showing **${Math.min(6, list.length)}** blouse design${list.length > 1 ? 's' : ''} from our collection:`,
+        designs: list.slice(0, 6).map((d) => ({
+          id: d.id,
+          name: d.name,
+          description: (d.description || '').slice(0, 110),
+          price: Number(d.price || 0),
+          imageUrl: d.imageUrl,
+          categoryName: d.category?.name || null
+        })),
+        actions: [{ label: 'Browse Full Catalogue', to: '/catalogue' }]
+      };
+    }
+  } catch {
+    // ignore
   }
-  if (q.includes('alter')) {
-    return {
-      text: 'Every stitched blouse includes **7-day free alterations**. Open My Orders after delivery to request an adjustment.',
-      actions: [{ label: 'My Orders', to: '/orders' }]
-    };
-  }
+
   return {
-    text: 'I can help you browse blouse designs, open Custom Studio, check measurements, or connect directly with our tailor on WhatsApp.',
+    text: 'I can show blouse designs, check any Order Number, display Custom Studio add-ons, or connect you with our tailor on WhatsApp.',
     actions: [
-      { label: 'Browse Designs', to: '/catalogue' },
+      { label: 'Browse Catalogue', to: '/catalogue' },
       { label: 'Custom Studio', to: '/studio' }
     ]
   };
@@ -143,8 +304,12 @@ export default function AtelierChatbot() {
       const botMsg = {
         id: `a_${nextSeq()}`,
         role: 'assistant',
-        text: data.reply || 'How can I help with your blouse today?',
+        text: data.reply || 'Here is what I found:',
+        orders: Array.isArray(data.orders) ? data.orders : [],
         designs: Array.isArray(data.designs) ? data.designs : [],
+        categories: Array.isArray(data.categories) ? data.categories : [],
+        addons: Array.isArray(data.addons) ? data.addons : [],
+        measurements: data.measurements || null,
         actions: Array.isArray(data.actions) ? data.actions : [],
         whatsappText: data.whatsappText || `Hi Ammaji Fashions! I have a question: ${trimmed}`
       };
@@ -153,15 +318,19 @@ export default function AtelierChatbot() {
         setSuggestions(data.suggestions);
       }
     } catch {
-      const fallback = buildLocalFallbackReply(trimmed);
+      const fallback = await runDirectEndpointFallback(trimmed, user);
       setMessages((prev) => [
         ...prev,
         {
           id: `a_${nextSeq()}`,
           role: 'assistant',
           text: fallback.text,
-          designs: [],
-          actions: fallback.actions,
+          orders: fallback.orders || [],
+          designs: fallback.designs || [],
+          categories: fallback.categories || [],
+          addons: fallback.addons || [],
+          measurements: fallback.measurements || null,
+          actions: fallback.actions || [],
           whatsappText: `Hi Ammaji Fashions! I have a question: ${trimmed}`
         }
       ]);
@@ -203,7 +372,7 @@ export default function AtelierChatbot() {
                   Atelier Assistant
                 </div>
                 <div style={{fontSize: '0.7rem', color: 'rgba(245,242,235,0.72)'}}>
-                  Designs, cloth guide & order status
+                  Live designs, order tracker & guide
                 </div>
               </div>
             </div>
@@ -245,15 +414,109 @@ export default function AtelierChatbot() {
               <div key={msg.id} className={`atelier-msg-row ${msg.role}`}>
                 <div className="atelier-msg-bubble">{renderFormattedText(msg.text)}</div>
 
+                {/* Live Order Status Cards */}
+                {msg.orders && msg.orders.length > 0 && (
+                  <div className="atelier-chat-orders">
+                    {msg.orders.map((ord) => (
+                      <div key={ord.id || ord.orderNumber} className="atelier-chat-order-card">
+                        <div className="atelier-order-top">
+                          <span className="atelier-order-num">#{ord.orderNumber}</span>
+                          <span className="atelier-order-badge">{ord.statusLabel}</span>
+                        </div>
+
+                        <div className="atelier-order-progress-track" aria-hidden="true">
+                          <div
+                            className="atelier-order-progress-fill"
+                            style={{width: `${ord.progressPct || 15}%`}}
+                          />
+                        </div>
+
+                        <div className="atelier-order-mid">
+                          {ord.imageUrl && (
+                            <img
+                              src={resolveMediaUrl(ord.imageUrl)}
+                              alt={ord.designName}
+                              className="atelier-chat-design-thumb"
+                              style={{width: '44px', height: '44px'}}
+                            />
+                          )}
+                          <div style={{minWidth: 0, flex: 1}}>
+                            <div style={{fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-main)'}}>
+                              {ord.designName}
+                            </div>
+                            <div style={{fontSize: '0.73rem', color: 'var(--text-muted)'}}>
+                              {ord.courierOption === 'BOUTIQUE' ? 'Doorstep Pickup & Drop' : 'Self Cloth Drop'}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="atelier-order-meta">
+                          <div>
+                            <div style={{color: 'var(--text-muted)'}}>Total</div>
+                            <strong style={{color: 'var(--text-main)'}}>₹{ord.amount.toLocaleString('en-IN')}</strong>
+                          </div>
+                          <div>
+                            <div style={{color: 'var(--text-muted)'}}>Paid</div>
+                            <strong style={{color: 'var(--success-color)'}}>₹{ord.paidAmount.toLocaleString('en-IN')}</strong>
+                          </div>
+                          <div>
+                            <div style={{color: 'var(--text-muted)'}}>Balance</div>
+                            <strong style={{color: ord.balanceAmount > 0 && ord.balancePaymentStatus !== 'VERIFIED' ? 'var(--gold-text)' : 'var(--text-main)'}}>
+                              ₹{(ord.balancePaymentStatus === 'VERIFIED' ? 0 : ord.balanceAmount).toLocaleString('en-IN')}
+                            </strong>
+                          </div>
+                        </div>
+
+                        {ord.latestComment && (
+                          <div className="atelier-order-note">
+                            Note: {ord.latestComment}
+                          </div>
+                        )}
+
+                        <div className="atelier-order-btns">
+                          <button
+                            type="button"
+                            className="atelier-mini-btn primary"
+                            onClick={() => handleNavigate(`/track?orderId=${encodeURIComponent(ord.orderNumber)}`)}
+                          >
+                            Track Full Timeline →
+                          </button>
+                          {user && (
+                            <button
+                              type="button"
+                              className="atelier-mini-btn"
+                              onClick={() => handleNavigate('/orders')}
+                            >
+                              My Orders
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* Category Quick Filter Pills */}
+                {msg.categories && msg.categories.length > 0 && (
+                  <div className="atelier-chat-actions">
+                    {msg.categories.map((cat) => (
+                      <button
+                        key={cat}
+                        type="button"
+                        className="atelier-chat-chip"
+                        onClick={() => sendMessage(`Show ${cat} designs`)}
+                      >
+                        {cat}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {/* Live Design Cards */}
                 {msg.designs && msg.designs.length > 0 && (
                   <div className="atelier-chat-designs">
                     {msg.designs.map((design) => (
-                      <button
-                        key={design.id}
-                        type="button"
-                        className="atelier-chat-design-card"
-                        onClick={() => handleNavigate(`/design/${design.id}`)}
-                      >
+                      <div key={design.id} className="atelier-chat-design-card">
                         {design.imageUrl && (
                           <img
                             src={resolveMediaUrl(design.imageUrl)}
@@ -262,17 +525,67 @@ export default function AtelierChatbot() {
                           />
                         )}
                         <div style={{flex: 1, minWidth: 0}}>
-                          <div style={{fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-main)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis'}}>
-                            {design.name}
+                          <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '0.4rem'}}>
+                            <div style={{fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-main)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis'}}>
+                              {design.name}
+                            </div>
+                            <span style={{fontSize: '0.8rem', fontWeight: 700, color: 'var(--gold-text)', flexShrink: 0}}>
+                              ₹{Number(design.price || 0).toLocaleString('en-IN')}
+                            </span>
                           </div>
-                          <div style={{fontSize: '0.73rem', color: 'var(--text-muted)'}}>
+                          <div style={{fontSize: '0.72rem', color: 'var(--text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis'}}>
                             {design.categoryName || 'Bespoke Design'}
+                            {design.description ? ` • ${design.description}` : ''}
+                          </div>
+                          <div className="atelier-design-btns">
+                            <button
+                              type="button"
+                              className="atelier-mini-btn"
+                              onClick={() => handleNavigate(`/design/${design.id}`)}
+                            >
+                              View Design
+                            </button>
+                            <button
+                              type="button"
+                              className="atelier-mini-btn primary"
+                              onClick={() => handleNavigate(`/checkout/${design.id}`)}
+                            >
+                              Order Now
+                            </button>
                           </div>
                         </div>
-                        <div style={{fontSize: '0.82rem', fontWeight: 700, color: 'var(--gold-text)', flexShrink: 0}}>
-                          ₹{Number(design.price || 0).toLocaleString('en-IN')}
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* Live Custom Studio Add-ons */}
+                {msg.addons && msg.addons.length > 0 && (
+                  <div className="atelier-chat-addons">
+                    {msg.addons.map((addon, idx) => (
+                      <div key={addon.id || idx} className="atelier-chat-addon-row">
+                        <div style={{minWidth: 0}}>
+                          <strong style={{color: 'var(--text-main)'}}>{addon.name}</strong>
+                          {addon.description && (
+                            <div style={{fontSize: '0.71rem', color: 'var(--text-muted)'}}>{addon.description}</div>
+                          )}
                         </div>
-                      </button>
+                        <strong style={{color: 'var(--gold-text)', flexShrink: 0}}>
+                          +₹{Number(addon.price || 0).toLocaleString('en-IN')}
+                        </strong>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* Saved Measurements Grid */}
+                {msg.measurements && Object.keys(msg.measurements).length > 0 && (
+                  <div className="atelier-chat-meas-grid">
+                    {Object.entries(msg.measurements).map(([k, v]) => (
+                      <div key={k} style={{display: 'flex', justifyContent: 'space-between', gap: '0.4rem'}}>
+                        <span style={{color: 'var(--text-muted)'}}>{k}</span>
+                        <strong style={{color: 'var(--text-main)'}}>{v}&quot;</strong>
+                      </div>
                     ))}
                   </div>
                 )}
@@ -331,7 +644,7 @@ export default function AtelierChatbot() {
             <input
               type="text"
               className="atelier-chat-input"
-              placeholder="Ask about designs, cloth, orders..."
+              placeholder="Enter order # or ask for designs..."
               value={input}
               onChange={(e) => setInput(e.target.value)}
               maxLength={400}
