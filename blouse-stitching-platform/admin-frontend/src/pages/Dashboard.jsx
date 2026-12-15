@@ -100,9 +100,12 @@ function Dashboard() {
             Quick overview of new orders, tailoring work, and store sales.
           </p>
         </div>
-        <div style={{display: 'flex', gap: '0.75rem'}}>
+        <div style={{display: 'flex', gap: '0.75rem', flexWrap: 'wrap'}}>
           <Link to="/orders" className="btn btn-outline" style={{textDecoration: 'none'}}>
             Manage Orders
+          </Link>
+          <Link to="/custom-studio" className="btn btn-outline" style={{textDecoration: 'none'}}>
+            Custom Studio
           </Link>
           <Link to="/designs" className="btn btn-primary" style={{textDecoration: 'none'}}>
             + Add Design

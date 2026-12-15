@@ -7,6 +7,7 @@ import Login from './pages/Login';
 const Orders = lazy(() => import('./pages/Orders'));
 const Categories = lazy(() => import('./pages/Categories'));
 const Designs = lazy(() => import('./pages/Designs'));
+const CustomStudioAdmin = lazy(() => import('./pages/CustomStudioAdmin'));
 const Carousel = lazy(() => import('./pages/Carousel'));
 const Customers = lazy(() => import('./pages/Customers'));
 const Settings = lazy(() => import('./pages/Settings'));
@@ -67,6 +68,7 @@ function App() {
             <Route path="orders" element={<Orders />} />
             <Route path="categories" element={<Categories />} />
             <Route path="designs" element={<Designs />} />
+            <Route path="custom-studio" element={<CustomStudioAdmin />} />
             <Route path="carousel" element={<Carousel />} />
             <Route path="customers" element={<Customers />} />
             <Route path="settings" element={<Settings />} />

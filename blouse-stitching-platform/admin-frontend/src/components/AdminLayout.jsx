@@ -13,6 +13,8 @@ const NavIcon = ({ name }) => {
       return <svg {...props}><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" /></svg>;
     case 'designs':
       return <svg {...props}><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" /></svg>;
+    case 'studio':
+      return <svg {...props}><circle cx="6" cy="6" r="3" /><circle cx="6" cy="18" r="3" /><line x1="20" y1="4" x2="8.12" y2="15.88" /><line x1="14.47" y1="14.48" x2="20" y2="20" /><line x1="8.12" y1="8.12" x2="12" y2="12" /></svg>;
     case 'carousel':
       return <svg {...props}><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21 15 16 10 5 21" /></svg>;
     case 'customers':
@@ -36,6 +38,7 @@ function AdminLayout() {
     { path: '/orders', label: 'Orders', icon: 'orders' },
     { path: '/categories', label: 'Categories', icon: 'categories' },
     { path: '/designs', label: 'Designs', icon: 'designs' },
+    { path: '/custom-studio', label: 'Custom Studio', icon: 'studio' },
     { path: '/carousel', label: 'Hero Carousel', icon: 'carousel' },
     { path: '/customers', label: 'Customers', icon: 'customers' },
     { path: '/settings', label: 'Settings', icon: 'settings' },
