@@ -52,14 +52,16 @@ def _extract_budget(text: str) -> Optional[float]:
 
 def _extract_order_candidates(text: str) -> List[str]:
     upper = text.upper()
-    matches = []
+    q_lower = text.lower()
+    matches: List[str] = []
     # Matches BL202612150001, ORD-123, AF-101, #BL..., etc.
     for m in re.findall(r"#?([A-Z]{1,6}[-_]?\d{3,}[A-Z0-9-]*)", upper):
         matches.append(m.strip("#"))
-    # Also match pure 6+ digit numbers (e.g. 202612150001) when user pastes numeric part
-    for m in re.findall(r"\b(\d{6,16})\b", upper):
-        if m not in matches:
-            matches.append(m)
+    # Match 8+ digit pure numeric IDs (avoid treating 6-digit Indian pincodes as order numbers)
+    if not any(k in q_lower for k in ["pincode", "pin code", "pin ", "zip"]):
+        for m in re.findall(r"\b(\d{8,16})\b", upper):
+            if m not in matches:
+                matches.append(m)
     return matches
 
 
@@ -183,6 +185,65 @@ def _find_orders_context(
     return []
 
 
+def _match_studio_option(q: str, options: List[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+    active = [o for o in options if o.get("active", True)]
+    ignore = {"back", "neck", "with", "sleeves", "sleeve", "and", "the", "for"}
+    best = None
+    best_hits = 0
+    for opt in active:
+        label_words = {
+            w for w in re.findall(r"[a-z]+", f"{opt.get('label', '')} {opt.get('name', '')}".lower())
+            if len(w) > 2 and w not in ignore
+        }
+        hits = sum(1 for w in label_words if w in q)
+        if hits > best_hits:
+            best_hits = hits
+            best = opt
+    return best if best_hits > 0 else None
+
+
+def _build_studio_estimate(q: str, studio_cfg: Dict[str, Any]) -> Dict[str, Any]:
+    base = float(studio_cfg.get("basePrice") or 1200)
+    pad_price = float(studio_cfg.get("paddingPrice") or 250)
+    pipe_price = float(studio_cfg.get("pipingPrice") or 150)
+
+    front = _match_studio_option(q, studio_cfg.get("frontNeckOptions", []))
+    back = _match_studio_option(q, studio_cfg.get("backDesignOptions", []))
+    sleeve = _match_studio_option(q, studio_cfg.get("sleeveOptions", []))
+
+    include_pad = any(k in q for k in ["pad", "padded", "cup"])
+    include_pipe = any(k in q for k in ["piping", "zari"])
+
+    matched_reqs = []
+    for req in studio_cfg.get("extraRequirements", []):
+        if not req.get("active", True):
+            continue
+        words = [w for w in re.findall(r"[a-z]+", (req.get("label") or "").lower()) if len(w) > 2]
+        if any(w in q for w in words):
+            matched_reqs.append(req)
+
+    items = [{"label": "Base Stitching & Lining", "price": base}]
+    if front:
+        items.append({"label": f"Front: {front.get('label')}", "price": float(front.get("price") or 0)})
+    if back:
+        items.append({"label": f"Back: {back.get('label')}", "price": float(back.get("price") or 0)})
+    if sleeve:
+        items.append({"label": f"Sleeves: {sleeve.get('label')}", "price": float(sleeve.get("price") or 0)})
+    if include_pad:
+        items.append({"label": "Padded Cups", "price": pad_price})
+    if include_pipe:
+        items.append({"label": "Gold Border Piping", "price": pipe_price})
+    for r in matched_reqs:
+        items.append({"label": r.get("label"), "price": float(r.get("price") or 0)})
+
+    total = sum(float(i["price"]) for i in items)
+    return {
+        "items": items,
+        "total": total,
+        "advance20": round(total * 0.2),
+    }
+
+
 def _saree_styling_tip(q: str) -> Optional[str]:
     if any(k in q for k in ["kanjeevaram", "banarasi", "silk saree", "pattu", "bridal"]):
         return (
@@ -222,12 +283,14 @@ def chat_with_atelier(
     cfg = get_storefront_config(db)
     active_addons = [a for a in cfg.get("addons", []) if a.get("active", True)]
     capacity_notice = cfg.get("capacityNotice") or {}
+    studio_cfg = cfg.get("studioConfig") or {}
 
     max_price = _extract_budget(msg)
     order_codes = _extract_order_candidates(msg)
     saree_tip = _saree_styling_tip(q)
     is_greeting = bool(re.match(r"^(hi|hello|hey|namaste|hii+|good\s*(morning|afternoon|evening))\b", q))
 
+    wants_wishlist = any(kw in q for kw in ["wishlist", "saved design", "liked", "favorite", "favourite"])
     wants_order = (
         bool(order_codes)
         or any(
@@ -236,7 +299,7 @@ def chat_with_atelier(
         )
     )
     wants_cloth = any(
-        kw in q for kw in ["cloth", "meter", "meters", "fabric", "length", "how much"]
+        kw in q for kw in ["cloth", "meter", "meters", "fabric", "length", "how much cloth"]
     )
     wants_measure = any(
         kw in q
@@ -250,21 +313,29 @@ def chat_with_atelier(
         kw in q for kw in ["alter", "alteration", "loose", "tight", "refund", "cancel", "change"]
     )
     wants_studio = any(
-        kw in q for kw in ["custom", "studio", "neck", "sleeve", "addon", "add-on", "piping", "padding", "tassel", "dori"]
+        kw in q
+        for kw in [
+            "custom", "studio", "neck", "sleeve", "addon", "add-on", "piping", "padding",
+            "tassel", "dori", "estimate", "sweetheart", "boat", "puff", "potli", "mandarin",
+            "collar", "backless", "keyhole", "queen anne", "requirement"
+        ]
     )
     wants_categories = any(kw in q for kw in ["category", "categories", "type", "types"])
     wants_designs = (
         max_price is not None
         or saree_tip is not None
         or wants_categories
-        or any(
-            kw in q
-            for kw in [
-                "design", "designs", "blouse", "bridal", "maggam", "velvet", "silk",
-                "boat", "collar", "zardosi", "cotton", "catalogue", "catalog",
-                "price", "cheap", "budget", "show", "recommend", "suggest", "saree",
-                "party", "festive", "wedding", "collection", "popular", "featured", "all"
-            ]
+        or (
+            not wants_studio
+            and any(
+                kw in q
+                for kw in [
+                    "design", "designs", "blouse", "bridal", "maggam", "velvet", "silk",
+                    "zardosi", "cotton", "catalogue", "catalog",
+                    "price", "cheap", "budget", "show", "recommend", "suggest", "saree",
+                    "party", "festive", "wedding", "collection", "popular", "featured", "all"
+                ]
+            )
         )
     )
 
@@ -277,21 +348,25 @@ def chat_with_atelier(
     actions: List[Dict[str, str]] = []
     suggestions = [
         "Show all designs",
-        "Designs under ₹1,500",
+        "Custom Studio prices",
         "Track my order",
-        "Custom Studio & Add-ons",
+        "My wishlist",
         "My measurements",
     ]
 
     response_addons: List[Dict[str, Any]] = []
     response_categories: List[str] = []
     response_measurements: Optional[Dict[str, Any]] = None
+    response_estimate: Optional[Dict[str, Any]] = None
 
     if wants_designs:
         actions.append({"label": "Browse Full Catalogue", "to": "/catalogue"})
         response_categories = [c.name for c in categories]
-    if wants_studio or saree_tip:
+
+    if wants_studio:
         actions.append({"label": "Open Custom Studio", "to": "/studio"})
+        response_estimate = _build_studio_estimate(q, studio_cfg)
+        active_reqs = [r for r in studio_cfg.get("extraRequirements", []) if r.get("active", True)]
         response_addons = [
             {
                 "id": a.get("id"),
@@ -301,6 +376,14 @@ def chat_with_atelier(
             }
             for a in active_addons
         ]
+        for r in active_reqs:
+            response_addons.append({
+                "id": r.get("id"),
+                "name": f"Studio: {r.get('label')}",
+                "price": float(r.get("price") or 0),
+                "description": r.get("desc") or "",
+            })
+
     if wants_measure:
         actions.append({"label": "Measurement Guide", "to": "/guide"})
         if current_user and current_user.userMeasurement:
@@ -318,6 +401,7 @@ def chat_with_atelier(
             cleaned = {k: v for k, v in meas_dict.items() if v is not None}
             if cleaned:
                 response_measurements = cleaned
+
     if wants_order:
         actions.append({"label": "Open Track Order", "to": "/track"})
         if current_user:
@@ -326,12 +410,32 @@ def chat_with_atelier(
     greeting = f"Namaste {current_user.name.split()[0]}! " if current_user and current_user.name else "Namaste! "
     reply_parts: List[str] = []
 
-    if wants_order:
+    if wants_wishlist:
+        if current_user:
+            wish_rows = (
+                db.query(models.WishlistItem)
+                .options(joinedload(models.WishlistItem.design).joinedload(models.Design.category))
+                .filter(models.WishlistItem.userId == current_user.id)
+                .all()
+            )
+            wish_designs = [w.design for w in wish_rows if w.design and w.design.active]
+            if wish_designs:
+                matched_designs = wish_designs[:6]
+                reply_parts.append(f"{greeting}Here are your **{len(wish_designs)}** saved wishlist designs:")
+                actions.append({"label": "Open Wishlist", "to": "/wishlist"})
+            else:
+                reply_parts.append(f"{greeting}Your wishlist is empty right now. Here are popular designs to explore:")
+                matched_designs = all_designs[:4]
+                actions.append({"label": "Browse Catalogue", "to": "/catalogue"})
+        else:
+            reply_parts.append("Sign in to view your saved wishlist designs anytime!")
+            actions.append({"label": "Sign In", "to": "/login"})
+    elif wants_order:
         if found_orders:
             reply_parts.append(
                 f"Here {'is' if len(found_orders) == 1 else 'are'} the live order detail{'s' if len(found_orders) > 1 else ''} from our atelier:"
             )
-            suggestions = ["Show all designs", "7-day free alterations", "Open Custom Studio"]
+            suggestions = ["Show all designs", "7-day free alterations", "Custom Studio prices"]
         elif order_codes:
             reply_parts.append(
                 f"I couldn't find an order matching **#{order_codes[0]}**. Please double-check the exact order number (like `BL2026...`), or open the Track Order page."
@@ -372,15 +476,13 @@ def chat_with_atelier(
             actions.append({"label": "My Orders", "to": "/orders"})
     elif wants_pickup_pay:
         reply_parts.append(
-            "We offer **doorstep Pickup & Drop** — check your pincode via **Check Pickup** in the navbar. "
-            "Pay securely via **UPI / Razorpay** (full payment or advance + balance when your blouse is ready)."
+            "We offer **doorstep Pickup & Drop** — type any **6-digit pincode** right here to check availability! "
+            "Pay securely via **UPI / Razorpay** (full payment or 20% advance + balance when your blouse is ready)."
         )
-    elif wants_studio and not wants_designs:
+    elif wants_studio:
         reply_parts.append(
-            "In **Custom Studio**, you can preview necklines, sleeve lengths, and back styles live before ordering. Here are our current studio add-ons:"
+            "Here is the live **Custom Studio price estimate** based on our current atelier rates, along with available studio requirements & add-ons:"
         )
-        if not actions:
-            actions.append({"label": "Open Custom Studio", "to": "/studio"})
     elif saree_tip and max_price is None and "design" not in q and "show" not in q:
         reply_parts.append(saree_tip)
         if matched_designs:
@@ -403,7 +505,7 @@ def chat_with_atelier(
             reply_parts.append(saree_tip)
     elif is_greeting:
         reply_parts.append(
-            f"{greeting}Welcome to **Ammaji Fashions**! Ask me for designs (e.g. *\"Show all designs\"* or *\"Under ₹1,500\"*), paste an **Order Number** to see full live tracking, or check **Custom Studio Add-ons** and **Measurements**."
+            f"{greeting}Welcome to **Ammaji Fashions**! Paste an **Order Number**, type a **6-digit pincode**, ask for **Custom Studio prices**, or browse designs below."
         )
         matched_designs = all_designs[:4]
         response_categories = [c.name for c in categories]
@@ -413,7 +515,7 @@ def chat_with_atelier(
         ]
     else:
         reply_parts.append(
-            f"{greeting}I'm the **Ammaji Atelier Assistant**. Try typing an **Order Number** (e.g. `BL...`), a category/budget (e.g. *\"Bridal under ₹2,000\"*), *\"Custom Studio add-ons\"*, or *\"My measurements\"*!"
+            f"{greeting}I'm the **Ammaji Atelier Assistant**. Try typing an **Order Number**, a **6-digit pincode**, *\"Estimate boat neck & puff sleeves\"*, *\"My wishlist\"*, or *\"Bridal under ₹2,000\"*!"
         )
         matched_designs = all_designs[:3]
         actions = [
@@ -431,6 +533,7 @@ def chat_with_atelier(
         "categories": response_categories,
         "addons": response_addons,
         "measurements": response_measurements,
+        "estimate": response_estimate,
         "actions": actions[:3],
         "suggestions": suggestions,
         "whatsappText": f"Hi Ammaji Fashions! I have a question: {msg}",

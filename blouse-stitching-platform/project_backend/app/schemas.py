@@ -1,6 +1,6 @@
 from datetime import datetime
 from typing import Optional, List, Any, Union
-from pydantic import BaseModel, ConfigDict, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 # --- User Schemas ---
 class UserBase(BaseModel):
@@ -394,10 +394,46 @@ class CapacityNoticeConfig(BaseModel):
     title: Optional[str] = "Atelier Turnaround Notice"
     message: Optional[str] = ""
 
+class StudioOptionItem(BaseModel):
+    id: Optional[str] = None
+    name: str
+    label: str
+    price: float = 0.0
+    desc: Optional[str] = ""
+    previewStyle: Optional[str] = ""
+    active: bool = True
+
+class StudioFabricItem(BaseModel):
+    id: str
+    label: str
+    note: Optional[str] = ""
+    color: Optional[str] = "#8B2635"
+    price: float = 0.0
+    active: bool = True
+
+class StudioExtraRequirementItem(BaseModel):
+    id: Optional[str] = None
+    label: str
+    price: float = 0.0
+    desc: Optional[str] = ""
+    active: bool = True
+
+class StudioConfigSchema(BaseModel):
+    basePrice: float = 1200.0
+    paddingPrice: float = 250.0
+    pipingPrice: float = 150.0
+    frontNeckOptions: List[StudioOptionItem] = Field(default_factory=list)
+    backDesignOptions: List[StudioOptionItem] = Field(default_factory=list)
+    sleeveOptions: List[StudioOptionItem] = Field(default_factory=list)
+    fabricOptions: List[StudioFabricItem] = Field(default_factory=list)
+    extraRequirements: List[StudioExtraRequirementItem] = Field(default_factory=list)
+
 class StorefrontConfigResponse(BaseModel):
     addons: List[CheckoutAddonItem]
     capacityNotice: CapacityNoticeConfig
+    studioConfig: Optional[StudioConfigSchema] = None
 
 class StorefrontConfigUpdate(BaseModel):
     addons: Optional[List[CheckoutAddonItem]] = None
     capacityNotice: Optional[CapacityNoticeConfig] = None
+    studioConfig: Optional[StudioConfigSchema] = None

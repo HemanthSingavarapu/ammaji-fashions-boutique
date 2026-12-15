@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import api from '../services/api';
+import StudioConfigManager from '../components/StudioConfigManager';
 
 function Settings() {
   const [config, setConfig] = useState({
@@ -36,6 +37,10 @@ function Settings() {
   const [storefrontSaving, setStorefrontSaving] = useState(false);
   const [storefrontNotice, setStorefrontNotice] = useState('');
   const [storefrontError, setStorefrontError] = useState('');
+  const [studioConfig, setStudioConfig] = useState(null);
+  const [studioSaving, setStudioSaving] = useState(false);
+  const [studioNotice, setStudioNotice] = useState('');
+  const [studioError, setStudioError] = useState('');
 
   useEffect(() => {
     const saved = localStorage.getItem('boutique_admin_settings');
@@ -60,6 +65,9 @@ function Settings() {
         }
         if (res.data?.capacityNotice) {
           setCapacityNotice(res.data.capacityNotice);
+        }
+        if (res.data?.studioConfig) {
+          setStudioConfig(res.data.studioConfig);
         }
       })
       .catch(() => {});
@@ -89,12 +97,33 @@ function Settings() {
       });
       if (Array.isArray(res.data?.addons)) setStorefrontAddons(res.data.addons);
       if (res.data?.capacityNotice) setCapacityNotice(res.data.capacityNotice);
+      if (res.data?.studioConfig) setStudioConfig(res.data.studioConfig);
       setStorefrontNotice('Checkout add-ons and capacity notice updated live for customers!');
       setTimeout(() => setStorefrontNotice(''), 4000);
     } catch (err) {
       setStorefrontError(err.response?.data?.detail || 'Failed to save storefront options.');
     } finally {
       setStorefrontSaving(false);
+    }
+  };
+
+  const handleSaveStudioConfig = async (e) => {
+    e.preventDefault();
+    if (!studioConfig) return;
+    setStudioSaving(true);
+    setStudioNotice('');
+    setStudioError('');
+    try {
+      const res = await api.put('/admin/storefront-config', {
+        studioConfig
+      });
+      if (res.data?.studioConfig) setStudioConfig(res.data.studioConfig);
+      setStudioNotice('Custom Studio prices and style requirements updated live for customers!');
+      setTimeout(() => setStudioNotice(''), 4000);
+    } catch (err) {
+      setStudioError(err.response?.data?.detail || 'Failed to save Custom Studio settings.');
+    } finally {
+      setStudioSaving(false);
     }
   };
 
@@ -409,6 +438,16 @@ function Settings() {
           {storefrontSaving ? 'Saving...' : 'Save Add-ons & Notice'}
         </button>
       </form>
+
+      {/* Custom Studio Costs & Style Requirements (Live Storefront Control) */}
+      <StudioConfigManager
+        studioConfig={studioConfig}
+        onChange={setStudioConfig}
+        onSave={handleSaveStudioConfig}
+        saving={studioSaving}
+        notice={studioNotice}
+        error={studioError}
+      />
 
       <form onSubmit={handleSubmit} style={{display: 'flex', flexDirection: 'column', gap: '1.5rem'}}>
         {/* Studio Profile */}

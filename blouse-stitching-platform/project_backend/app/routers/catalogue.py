@@ -58,9 +58,21 @@ def get_carousel_slides(db: Session = Depends(get_db)):
 @router.get("/storefront-config", response_model=schemas.StorefrontConfigResponse)
 def get_public_storefront_config(db: Session = Depends(get_db)):
     cfg = get_storefront_config(db)
+    raw_studio = cfg.get("studioConfig") or {}
+    public_studio = {
+        "basePrice": raw_studio.get("basePrice", 1200.0),
+        "paddingPrice": raw_studio.get("paddingPrice", 250.0),
+        "pipingPrice": raw_studio.get("pipingPrice", 150.0),
+        "frontNeckOptions": [o for o in raw_studio.get("frontNeckOptions", []) if o.get("active", True)],
+        "backDesignOptions": [o for o in raw_studio.get("backDesignOptions", []) if o.get("active", True)],
+        "sleeveOptions": [o for o in raw_studio.get("sleeveOptions", []) if o.get("active", True)],
+        "fabricOptions": [o for o in raw_studio.get("fabricOptions", []) if o.get("active", True)],
+        "extraRequirements": [o for o in raw_studio.get("extraRequirements", []) if o.get("active", True)],
+    }
     return {
         "addons": [a for a in cfg["addons"] if a.get("active", True)],
         "capacityNotice": cfg["capacityNotice"],
+        "studioConfig": public_studio,
     }
 
 @router.get("/sync-version")

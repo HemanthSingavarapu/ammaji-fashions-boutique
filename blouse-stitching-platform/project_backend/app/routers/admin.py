@@ -635,7 +635,12 @@ def update_admin_storefront_config(
     admin: models.User = Depends(get_current_admin),
     db: Session = Depends(get_db)
 ):
-    cfg = save_storefront_config(db, addons=payload.addons, capacity_notice=payload.capacityNotice)
+    cfg = save_storefront_config(
+        db,
+        addons=payload.addons,
+        capacity_notice=payload.capacityNotice,
+        studio_config=payload.studioConfig,
+    )
     notify_storefront("settings")
     return cfg
 

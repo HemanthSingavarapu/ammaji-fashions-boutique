@@ -3,19 +3,20 @@ import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import api, { getStoredToken } from '../services/api';
 import { resolveMediaUrl } from '../utils/designImages';
+import { lookupPincodeDetails } from '../utils/locationLookup';
 import { SparklesIcon, WhatsAppIcon, ArrowRightIcon } from './Icons';
 import './AtelierChatbot.css';
 
-const CHAT_STORAGE_KEY = 'ammaji_atelier_chat_v2';
+const CHAT_STORAGE_KEY = 'ammaji_atelier_chat_v3';
 const BOUTIQUE_WA_NUMBER = '918341085629';
 
 const DEFAULT_SUGGESTIONS = [
   'Show all designs',
-  'Designs under ₹1,500',
+  'Custom Studio prices',
   'Track my order',
-  'Custom Studio & Add-ons',
+  'My wishlist',
   'My measurements',
-  'How much cloth needed?'
+  'Designs under ₹1,500'
 ];
 
 const STATUS_PROGRESS = {
@@ -290,6 +291,41 @@ export default function AtelierChatbot() {
     setInput('');
     setLoading(true);
 
+    // Client-side 6-digit Indian pincode pickup & delivery checker
+    const pinMatch = trimmed.match(/\b([1-9]\d{5})\b/);
+    const looksLikeOrder = /\b[A-Z]{1,6}[-_]?\d{3,}/i.test(trimmed);
+    if (pinMatch && !looksLikeOrder) {
+      const pin = pinMatch[1];
+      try {
+        const pinRes = await lookupPincodeDetails(pin, { persistNavbar: true });
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `a_${nextSeq()}`,
+            role: 'assistant',
+            text: pinRes.ok
+              ? `Great news! **Doorstep Pickup & Delivery** is available for **PIN ${pin}**:`
+              : `We checked **PIN ${pin}**: ${pinRes.msg || 'Please verify your 6-digit pincode.'}`,
+            pincodeResult: pinRes.ok ? { pin, ...pinRes } : null,
+            orders: [],
+            designs: [],
+            categories: [],
+            addons: [],
+            measurements: null,
+            estimate: null,
+            actions: [
+              { label: 'Browse Designs', to: '/catalogue' },
+              { label: 'Open Custom Studio', to: '/studio' }
+            ],
+            whatsappText: `Hi Ammaji Fashions! Can you confirm pickup for PIN ${pin}?`
+          }
+        ]);
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
+
     try {
       const historyPayload = nextMessages.slice(-6).map((m) => ({
         role: m.role,
@@ -310,6 +346,7 @@ export default function AtelierChatbot() {
         categories: Array.isArray(data.categories) ? data.categories : [],
         addons: Array.isArray(data.addons) ? data.addons : [],
         measurements: data.measurements || null,
+        estimate: data.estimate || null,
         actions: Array.isArray(data.actions) ? data.actions : [],
         whatsappText: data.whatsappText || `Hi Ammaji Fashions! I have a question: ${trimmed}`
       };
@@ -330,6 +367,7 @@ export default function AtelierChatbot() {
           categories: fallback.categories || [],
           addons: fallback.addons || [],
           measurements: fallback.measurements || null,
+          estimate: fallback.estimate || null,
           actions: fallback.actions || [],
           whatsappText: `Hi Ammaji Fashions! I have a question: ${trimmed}`
         }
@@ -413,6 +451,44 @@ export default function AtelierChatbot() {
             {messages.map((msg) => (
               <div key={msg.id} className={`atelier-msg-row ${msg.role}`}>
                 <div className="atelier-msg-bubble">{renderFormattedText(msg.text)}</div>
+
+                {/* Pincode Pickup Card */}
+                {msg.pincodeResult && (
+                  <div className="atelier-chat-pincode-card">
+                    <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem'}}>
+                      <strong style={{color: 'var(--success-color)'}}>✓ Doorstep Pickup &amp; Drop Available</strong>
+                      <span className="atelier-order-badge">{msg.pincodeResult.pin}</span>
+                    </div>
+                    <div style={{color: 'var(--text-main)', fontWeight: 600}}>
+                      {msg.pincodeResult.msg}
+                    </div>
+                    <div style={{fontSize: '0.72rem', color: 'var(--text-muted)'}}>
+                      Saved as your active delivery location in the top bar.
+                    </div>
+                  </div>
+                )}
+
+                {/* Custom Studio Live Price Estimate Card */}
+                {msg.estimate && Array.isArray(msg.estimate.items) && (
+                  <div className="atelier-chat-estimate-card">
+                    <div style={{fontSize: '0.76rem', fontWeight: 700, color: 'var(--gold-text)', textTransform: 'uppercase', letterSpacing: '0.06em'}}>
+                      Live Custom Studio Estimate
+                    </div>
+                    {msg.estimate.items.map((item, idx) => (
+                      <div key={idx} className="atelier-estimate-row">
+                        <span>{item.label}</span>
+                        <strong style={{color: 'var(--text-main)'}}>₹{Number(item.price || 0).toLocaleString('en-IN')}</strong>
+                      </div>
+                    ))}
+                    <div className="atelier-estimate-total">
+                      <span>Estimated Total</span>
+                      <span>₹{Number(msg.estimate.total || 0).toLocaleString('en-IN')}</span>
+                    </div>
+                    <div style={{fontSize: '0.72rem', color: 'var(--success-color)', fontWeight: 600}}>
+                      Book with 20% advance: ₹{Number(msg.estimate.advance20 || 0).toLocaleString('en-IN')}
+                    </div>
+                  </div>
+                )}
 
                 {/* Live Order Status Cards */}
                 {msg.orders && msg.orders.length > 0 && (
@@ -644,7 +720,7 @@ export default function AtelierChatbot() {
             <input
               type="text"
               className="atelier-chat-input"
-              placeholder="Enter order # or ask for designs..."
+              placeholder="Order #, pincode, designs, studio price..."
               value={input}
               onChange={(e) => setInput(e.target.value)}
               maxLength={400}

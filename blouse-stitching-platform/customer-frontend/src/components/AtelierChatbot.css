@@ -344,6 +344,36 @@
   font-size: 0.77rem;
 }
 
+.atelier-chat-estimate-card,
+.atelier-chat-pincode-card {
+  width: 100%;
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  background-color: var(--bg-surface);
+  padding: 0.7rem 0.85rem;
+  display: grid;
+  gap: 0.4rem;
+  font-size: 0.78rem;
+}
+
+.atelier-estimate-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  color: var(--text-muted);
+}
+
+.atelier-estimate-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding-top: 0.4rem;
+  border-top: 1px solid var(--border-color);
+  font-weight: 700;
+  font-size: 0.86rem;
+  color: var(--text-main);
+}
+
 .atelier-chat-actions {
   display: flex;
   flex-wrap: wrap;

@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import BlousePreview from '../components/BlousePreview';
+import api from '../services/api';
+import { useStorefrontSync } from '../utils/realtime';
 import { BOUTIQUE_WHATSAPP_NUMBER } from '../utils/whatsapp';
 import {
   ArrowLeftIcon,
@@ -26,58 +28,69 @@ const STUDIO_STEPS = [
   { id: 4, title: 'Cloth & Extras' }
 ];
 
-const FRONT_NECK_OPTIONS = [
-  { name: 'Sweetheart Neck', label: 'Sweetheart Neck', price: 150, desc: 'Heart-shaped front cut — popular for party & bridal blouses', icon: <HeartIcon size={18} /> },
-  { name: 'Royal Boat Neck', label: 'Boat Neck', price: 120, desc: 'Wide high neck — neat modern look for silk sarees', icon: <CrownIcon size={18} /> },
-  { name: 'Classic Deep Round', label: 'Simple Round Neck', price: 0, desc: 'Comfortable regular round neck for everyday wear', icon: <SewingIcon size={18} /> },
-  { name: 'Deep V Plunge', label: 'V-Neck', price: 100, desc: 'Clean V-shaped cut that looks sleek and flattering', icon: <ZapIcon size={18} /> },
-  { name: 'Queen Anne Cut', label: 'Queen Anne Neck', price: 220, desc: 'Wide collar-shoulder front cut with a graceful look', icon: <DiamondIcon size={18} /> },
-  { name: 'High Mandarin Collar', label: 'Collar Neck', price: 250, desc: 'Closed high collar with neat front hook opening', icon: <DressIcon size={18} /> }
+const DEFAULT_FRONT_NECK_OPTIONS = [
+  { name: 'Sweetheart Neck', label: 'Sweetheart Neck', price: 150, desc: 'Heart-shaped front cut — popular for party & bridal blouses', previewStyle: 'Sweetheart Neck' },
+  { name: 'Royal Boat Neck', label: 'Boat Neck', price: 120, desc: 'Wide high neck — neat modern look for silk sarees', previewStyle: 'Royal Boat Neck' },
+  { name: 'Classic Deep Round', label: 'Simple Round Neck', price: 0, desc: 'Comfortable regular round neck for everyday wear', previewStyle: 'Classic Deep Round' },
+  { name: 'Deep V Plunge', label: 'V-Neck', price: 100, desc: 'Clean V-shaped cut that looks sleek and flattering', previewStyle: 'Deep V Plunge' },
+  { name: 'Queen Anne Cut', label: 'Queen Anne Neck', price: 220, desc: 'Wide collar-shoulder front cut with a graceful look', previewStyle: 'Queen Anne Cut' },
+  { name: 'High Mandarin Collar', label: 'Collar Neck', price: 250, desc: 'Closed high collar with neat front hook opening', previewStyle: 'High Mandarin Collar' }
 ];
 
-const BACK_DESIGN_OPTIONS = [
-  { name: 'Deep Back with Dori & Tassels', label: 'Deep U-Back with Dori', price: 200, desc: 'Deep U back tied with matching dori strings & tassels', icon: <RibbonIcon size={18} /> },
-  { name: 'Backless with Multi-Strings', label: 'Multi-String Tie Back', price: 350, desc: 'Stylish criss-cross tie strings with firm side support', icon: <SparklesIcon size={18} /> },
-  { name: 'Lotus / Drop Cutout', label: 'Drop / Leaf Cutout', price: 300, desc: 'Teardrop or temple-shaped cutout at the center back', icon: <DiamondIcon size={18} /> },
-  { name: 'Potli Button Row', label: 'Back Potli Buttons', price: 250, desc: 'Handmade matching cloth buttons running down the back', icon: <SewingIcon size={18} /> },
-  { name: 'Keyhole Window with Button', label: 'Keyhole Back', price: 180, desc: 'Small neat keyhole opening with a top button closure', icon: <KeyIcon size={18} /> },
-  { name: 'Classic Modest U', label: 'Simple Round U-Back', price: 0, desc: 'Standard comfortable 7–8 inch back depth', icon: <MoonIcon size={18} /> }
+const DEFAULT_BACK_DESIGN_OPTIONS = [
+  { name: 'Deep Back with Dori & Tassels', label: 'Deep U-Back with Dori', price: 200, desc: 'Deep U back tied with matching dori strings & tassels', previewStyle: 'Deep Back with Dori & Tassels' },
+  { name: 'Backless with Multi-Strings', label: 'Multi-String Tie Back', price: 350, desc: 'Stylish criss-cross tie strings with firm side support', previewStyle: 'Backless with Multi-Strings' },
+  { name: 'Lotus / Drop Cutout', label: 'Drop / Leaf Cutout', price: 300, desc: 'Teardrop or temple-shaped cutout at the center back', previewStyle: 'Lotus / Drop Cutout' },
+  { name: 'Potli Button Row', label: 'Back Potli Buttons', price: 250, desc: 'Handmade matching cloth buttons running down the back', previewStyle: 'Potli Button Row' },
+  { name: 'Keyhole Window with Button', label: 'Keyhole Back', price: 180, desc: 'Small neat keyhole opening with a top button closure', previewStyle: 'Keyhole Window with Button' },
+  { name: 'Classic Modest U', label: 'Simple Round U-Back', price: 0, desc: 'Standard comfortable 7–8 inch back depth', previewStyle: 'Classic Modest U' }
 ];
 
-const SLEEVE_OPTIONS = [
-  { name: 'Elbow Length with Border', label: 'Elbow Length (10–11")', price: 200, desc: 'Covers till the elbow — shows off saree borders nicely', icon: <RulerIcon size={18} /> },
-  { name: 'Classic Short Sleeves (5")', label: 'Short Sleeves (5")', price: 80, desc: 'Traditional short sleeve with clean hem stitching', icon: <ScissorsIcon size={18} /> },
-  { name: 'Sleeveless / Wide Straps', label: 'Sleeveless', price: 0, desc: 'Clean sleeveless finish with neat inside piping', icon: <DressIcon size={18} /> },
-  { name: 'Puff / Princess Balloon Sleeves', label: 'Puff Sleeves', price: 320, desc: 'Soft pleated puff sleeves with comfortable cuff', icon: <SparklesIcon size={18} /> },
-  { name: 'Full Length Sheer Sleeves', label: 'Full Sleeves', price: 400, desc: 'Long sleeves down to the wrist for festive sarees', icon: <RulerIcon size={18} /> }
+const DEFAULT_SLEEVE_OPTIONS = [
+  { name: 'Elbow Length with Border', label: 'Elbow Length (10–11")', price: 200, desc: 'Covers till the elbow — shows off saree borders nicely', previewStyle: 'Elbow Length with Border' },
+  { name: 'Classic Short Sleeves (5")', label: 'Short Sleeves (5")', price: 80, desc: 'Traditional short sleeve with clean hem stitching', previewStyle: 'Classic Short Sleeves (5")' },
+  { name: 'Sleeveless / Wide Straps', label: 'Sleeveless', price: 0, desc: 'Clean sleeveless finish with neat inside piping', previewStyle: 'Sleeveless / Wide Straps' },
+  { name: 'Puff / Princess Balloon Sleeves', label: 'Puff Sleeves', price: 320, desc: 'Soft pleated puff sleeves with comfortable cuff', previewStyle: 'Puff / Princess Balloon Sleeves' },
+  { name: 'Full Length Sheer Sleeves', label: 'Full Sleeves', price: 400, desc: 'Long sleeves down to the wrist for festive sarees', previewStyle: 'Full Length Sheer Sleeves' }
 ];
 
-const FABRIC_OPTIONS = [
-  { id: 'Kanjeevaram / Banarasi Silk', label: 'Kanjeevaram / Pattu Silk', note: 'Wedding & heavy silk sarees', color: '#8B2635' },
-  { id: 'Raw Silk / Chanderi', label: 'Raw Silk / Chanderi', note: 'Crisp festive silk cloth', color: '#9D174D' },
-  { id: 'Pure Organza / Tissue Silk', label: 'Organza / Tissue / Net', note: 'Light & sheer party fabric', color: '#3730A3' },
-  { id: 'Velvet with Zari Borders', label: 'Velvet', note: 'Soft thick fabric for receptions', color: '#1F2937' },
-  { id: 'Handloom Cotton / Linen', label: 'Cotton / Linen', note: 'Breathable everyday comfort', color: '#065F46' }
+const DEFAULT_FABRIC_OPTIONS = [
+  { id: 'Kanjeevaram / Banarasi Silk', label: 'Kanjeevaram / Pattu Silk', note: 'Wedding & heavy silk sarees', color: '#8B2635', price: 0 },
+  { id: 'Raw Silk / Chanderi', label: 'Raw Silk / Chanderi', note: 'Crisp festive silk cloth', color: '#9D174D', price: 0 },
+  { id: 'Pure Organza / Tissue Silk', label: 'Organza / Tissue / Net', note: 'Light & sheer party fabric', color: '#3730A3', price: 0 },
+  { id: 'Velvet with Zari Borders', label: 'Velvet', note: 'Soft thick fabric for receptions', color: '#1F2937', price: 0 },
+  { id: 'Handloom Cotton / Linen', label: 'Cotton / Linen', note: 'Breathable everyday comfort', color: '#065F46', price: 0 }
 ];
 
-const getDisplayLabel = (list, key) => {
-  const found = list.find((item) => item.name === key);
-  return found ? found.label : key;
-};
+function getOptionIcon(opt, stepType) {
+  const key = (opt.previewStyle || opt.name || opt.label || '').toLowerCase();
+  if (key.includes('sweetheart')) return <HeartIcon size={18} />;
+  if (key.includes('boat')) return <CrownIcon size={18} />;
+  if (key.includes('round') || key.includes('potli')) return <SewingIcon size={18} />;
+  if (key.includes('v plunge') || key.includes('v-neck')) return <ZapIcon size={18} />;
+  if (key.includes('queen') || key.includes('lotus') || key.includes('drop')) return <DiamondIcon size={18} />;
+  if (key.includes('collar') || key.includes('sleeveless')) return <DressIcon size={18} />;
+  if (key.includes('dori')) return <RibbonIcon size={18} />;
+  if (key.includes('keyhole')) return <KeyIcon size={18} />;
+  if (key.includes('modest')) return <MoonIcon size={18} />;
+  if (key.includes('short')) return <ScissorsIcon size={18} />;
+  if (key.includes('elbow') || key.includes('full')) return <RulerIcon size={18} />;
+  if (stepType === 'front') return <SparklesIcon size={18} />;
+  if (stepType === 'back') return <RibbonIcon size={18} />;
+  return <ScissorsIcon size={18} />;
+}
 
-const getSelectedPrice = (list, key) => {
-  const found = list.find((item) => item.name === key);
-  return found ? found.price : 0;
-};
+const getSelectedOption = (list, key) => list.find((item) => item.name === key) || list[0] || null;
 
-function OptionGrid({ options, selectedName, onSelect }) {
+function OptionGrid({ options, selectedName, onSelect, stepType }) {
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '0.85rem' }}>
       {options.map((opt) => {
         const isSelected = selectedName === opt.name;
+        const price = Number(opt.price || 0);
         return (
           <button
-            key={opt.name}
+            key={opt.id || opt.name}
             type="button"
             onClick={() => onSelect(opt.name)}
             style={{
@@ -106,18 +119,20 @@ function OptionGrid({ options, selectedName, onSelect }) {
                 flexShrink: 0
               }}
             >
-              {opt.icon}
+              {getOptionIcon(opt, stepType)}
             </span>
             <div style={{ flex: 1 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '0.4rem' }}>
                 <strong style={{ fontSize: '0.94rem', color: 'var(--text-main)' }}>{opt.label}</strong>
-                <span style={{ fontSize: '0.78rem', fontWeight: 600, color: opt.price > 0 ? 'var(--gold-text)' : 'var(--success-color)', whiteSpace: 'nowrap' }}>
-                  {opt.price > 0 ? `+₹${opt.price}` : 'Included'}
+                <span style={{ fontSize: '0.78rem', fontWeight: 600, color: price > 0 ? 'var(--gold-text)' : 'var(--success-color)', whiteSpace: 'nowrap' }}>
+                  {price > 0 ? `+₹${price}` : 'Included'}
                 </span>
               </div>
-              <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: '0.25rem 0 0 0', lineHeight: 1.4 }}>
-                {opt.desc}
-              </p>
+              {opt.desc && (
+                <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: '0.25rem 0 0 0', lineHeight: 1.4 }}>
+                  {opt.desc}
+                </p>
+              )}
             </div>
           </button>
         );
@@ -129,6 +144,17 @@ function OptionGrid({ options, selectedName, onSelect }) {
 function CustomStudio() {
   const navigate = useNavigate();
 
+  const [studioConfig, setStudioConfig] = useState({
+    basePrice: 1200,
+    paddingPrice: 250,
+    pipingPrice: 150,
+    frontNeckOptions: DEFAULT_FRONT_NECK_OPTIONS,
+    backDesignOptions: DEFAULT_BACK_DESIGN_OPTIONS,
+    sleeveOptions: DEFAULT_SLEEVE_OPTIONS,
+    fabricOptions: DEFAULT_FABRIC_OPTIONS,
+    extraRequirements: []
+  });
+
   const [activeStep, setActiveStep] = useState(1);
   const [frontNeck, setFrontNeck] = useState('Sweetheart Neck');
   const [backDesign, setBackDesign] = useState('Deep Back with Dori & Tassels');
@@ -136,22 +162,75 @@ function CustomStudio() {
   const [fabricType, setFabricType] = useState('Kanjeevaram / Banarasi Silk');
   const [padding, setPadding] = useState(true);
   const [piping, setPiping] = useState('Gold Zari Contrast Piping');
+  const [selectedRequirements, setSelectedRequirements] = useState([]);
   const [previewView, setPreviewView] = useState('front');
   const [previewColor, setPreviewColor] = useState('Bridal Crimson');
 
-  const basePrice = 1200;
-  const frontPrice = getSelectedPrice(FRONT_NECK_OPTIONS, frontNeck);
-  const backPrice = getSelectedPrice(BACK_DESIGN_OPTIONS, backDesign);
-  const sleevePrice = getSelectedPrice(SLEEVE_OPTIONS, sleeveStyle);
-  const paddingPrice = padding ? 250 : 0;
-  const pipingPrice = piping === 'Gold Zari Contrast Piping' ? 150 : 0;
+  const fetchStudioConfig = useCallback(async () => {
+    try {
+      const res = await api.get('/storefront-config', { skipWakeTrack: true });
+      const sc = res.data?.studioConfig;
+      if (sc) {
+        setStudioConfig({
+          basePrice: Number(sc.basePrice ?? 1200),
+          paddingPrice: Number(sc.paddingPrice ?? 250),
+          pipingPrice: Number(sc.pipingPrice ?? 150),
+          frontNeckOptions: Array.isArray(sc.frontNeckOptions) && sc.frontNeckOptions.length > 0 ? sc.frontNeckOptions : DEFAULT_FRONT_NECK_OPTIONS,
+          backDesignOptions: Array.isArray(sc.backDesignOptions) && sc.backDesignOptions.length > 0 ? sc.backDesignOptions : DEFAULT_BACK_DESIGN_OPTIONS,
+          sleeveOptions: Array.isArray(sc.sleeveOptions) && sc.sleeveOptions.length > 0 ? sc.sleeveOptions : DEFAULT_SLEEVE_OPTIONS,
+          fabricOptions: Array.isArray(sc.fabricOptions) && sc.fabricOptions.length > 0 ? sc.fabricOptions : DEFAULT_FABRIC_OPTIONS,
+          extraRequirements: Array.isArray(sc.extraRequirements) ? sc.extraRequirements : []
+        });
+      }
+    } catch {
+      // keep defaults smoothly
+    }
+  }, []);
 
-  const totalCalculated = basePrice + frontPrice + backPrice + sleevePrice + paddingPrice + pipingPrice;
+  useEffect(() => {
+    fetchStudioConfig();
+  }, [fetchStudioConfig]);
+
+  useStorefrontSync(['settings'], fetchStudioConfig);
+
+  const frontOptions = studioConfig.frontNeckOptions;
+  const backOptions = studioConfig.backDesignOptions;
+  const sleeveOptions = studioConfig.sleeveOptions;
+  const fabricOptions = studioConfig.fabricOptions;
+  const extraRequirements = studioConfig.extraRequirements || [];
+
+  const activeFrontOpt = getSelectedOption(frontOptions, frontNeck);
+  const activeBackOpt = getSelectedOption(backOptions, backDesign);
+  const activeSleeveOpt = getSelectedOption(sleeveOptions, sleeveStyle);
+  const activeFabricOpt = fabricOptions.find((f) => f.id === fabricType) || fabricOptions[0] || null;
+
+  const basePrice = Number(studioConfig.basePrice || 0);
+  const frontPrice = Number(activeFrontOpt?.price || 0);
+  const backPrice = Number(activeBackOpt?.price || 0);
+  const sleevePrice = Number(activeSleeveOpt?.price || 0);
+  const fabricPrice = Number(activeFabricOpt?.price || 0);
+  const paddingPrice = padding ? Number(studioConfig.paddingPrice || 0) : 0;
+  const pipingPrice = piping === 'Gold Zari Contrast Piping' ? Number(studioConfig.pipingPrice || 0) : 0;
+
+  const selectedReqObjects = extraRequirements.filter((req) =>
+    selectedRequirements.includes(req.id || req.label)
+  );
+  const requirementsTotal = selectedReqObjects.reduce((sum, req) => sum + Number(req.price || 0), 0);
+
+  const totalCalculated =
+    basePrice + frontPrice + backPrice + sleevePrice + fabricPrice + paddingPrice + pipingPrice + requirementsTotal;
   const advance20 = Math.round(totalCalculated * 0.2);
 
-  const frontLabel = getDisplayLabel(FRONT_NECK_OPTIONS, frontNeck);
-  const backLabel = getDisplayLabel(BACK_DESIGN_OPTIONS, backDesign);
-  const sleeveLabel = getDisplayLabel(SLEEVE_OPTIONS, sleeveStyle);
+  const frontLabel = activeFrontOpt?.label || frontNeck;
+  const backLabel = activeBackOpt?.label || backDesign;
+  const sleeveLabel = activeSleeveOpt?.label || sleeveStyle;
+  const fabricLabel = activeFabricOpt?.label || fabricType;
+
+  const toggleRequirement = (reqKey) => {
+    setSelectedRequirements((prev) =>
+      prev.includes(reqKey) ? prev.filter((item) => item !== reqKey) : [...prev, reqKey]
+    );
+  };
 
   const handleSelectStep = (stepId) => {
     setActiveStep(stepId);
@@ -160,7 +239,11 @@ function CustomStudio() {
   };
 
   const handleProceedToOrder = () => {
-    const customSummary = `${frontLabel} front, ${backLabel} back, ${sleeveLabel}. Fabric: ${fabricType} (Color: ${previewColor}). Lining: Double Cotton Lining${padding ? ', Padded Cups' : ''}${piping === 'Gold Zari Contrast Piping' ? ', Gold Piping' : ''}.`;
+    const reqSummary =
+      selectedReqObjects.length > 0
+        ? ` Style Requirements: ${selectedReqObjects.map((r) => `${r.label}${Number(r.price) > 0 ? ` (+₹${r.price})` : ''}`).join(', ')}.`
+        : '';
+    const customSummary = `${frontLabel} front, ${backLabel} back, ${sleeveLabel}. Fabric: ${fabricLabel} (Color: ${previewColor}). Lining: Double Cotton Lining${padding ? ', Padded Cups' : ''}${piping === 'Gold Zari Contrast Piping' ? ', Gold Piping' : ''}.${reqSummary}`;
 
     navigate('/checkout/custom', {
       state: {
@@ -172,7 +255,7 @@ function CustomStudio() {
   };
 
   const whatsappHelpUrl = `https://wa.me/${BOUTIQUE_WHATSAPP_NUMBER}?text=${encodeURIComponent(
-    `Hi Ammaji Fashions! I am designing a custom blouse:\nFront: ${frontLabel}\nBack: ${backLabel}\nSleeves: ${sleeveLabel}\nCloth: ${fabricType}\nEstimated Price: Rs. ${totalCalculated}\n\nPlease help me finalize this design.`
+    `Hi Ammaji Fashions! I am designing a custom blouse:\nFront: ${frontLabel}\nBack: ${backLabel}\nSleeves: ${sleeveLabel}\nCloth: ${fabricLabel}${selectedReqObjects.length > 0 ? `\nExtras: ${selectedReqObjects.map((r) => r.label).join(', ')}` : ''}\nEstimated Price: Rs. ${totalCalculated}\n\nPlease help me finalize this design.`
   )}`;
 
   const handleBack = () => {
@@ -202,7 +285,7 @@ function CustomStudio() {
           Design Your Custom Blouse
         </h1>
         <p style={{ color: 'var(--text-muted)', maxWidth: '720px', margin: '0 0 1.15rem 0', fontSize: '0.98rem', lineHeight: 1.55 }}>
-          Have unstitched blouse cloth from your saree? Use this tool to pick your <strong>Front Neck</strong>, <strong>Back Design</strong>, <strong>Sleeves</strong>, and <strong>Cloth Type</strong> — see the live blouse drawing and exact stitching price right away.
+          Have unstitched blouse cloth from your saree? Use this tool to pick your <strong>Front Neck</strong>, <strong>Back Design</strong>, <strong>Sleeves</strong>, and <strong>Cloth &amp; Style Requirements</strong> — see the live blouse drawing and exact stitching price right away.
         </p>
 
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem', fontSize: '0.82rem', color: 'var(--text-main)' }}>
@@ -266,8 +349,9 @@ function CustomStudio() {
                 </div>
 
                 <OptionGrid
-                  options={FRONT_NECK_OPTIONS}
-                  selectedName={frontNeck}
+                  options={frontOptions}
+                  selectedName={activeFrontOpt?.name}
+                  stepType="front"
                   onSelect={(name) => {
                     setFrontNeck(name);
                     setPreviewView('front');
@@ -291,8 +375,9 @@ function CustomStudio() {
                 </div>
 
                 <OptionGrid
-                  options={BACK_DESIGN_OPTIONS}
-                  selectedName={backDesign}
+                  options={backOptions}
+                  selectedName={activeBackOpt?.name}
+                  stepType="back"
                   onSelect={(name) => {
                     setBackDesign(name);
                     setPreviewView('back');
@@ -316,8 +401,9 @@ function CustomStudio() {
                 </div>
 
                 <OptionGrid
-                  options={SLEEVE_OPTIONS}
-                  selectedName={sleeveStyle}
+                  options={sleeveOptions}
+                  selectedName={activeSleeveOpt?.name}
+                  stepType="sleeve"
                   onSelect={(name) => setSleeveStyle(name)}
                 />
               </div>
@@ -326,18 +412,19 @@ function CustomStudio() {
             {activeStep === 4 && (
               <div>
                 <div style={{ marginBottom: '1rem', paddingBottom: '0.65rem', borderBottom: '1px solid var(--border-color)' }}>
-                  <h3 style={{ fontSize: '1.15rem', margin: 0, fontWeight: 700, color: 'var(--text-main)' }}>Step 4: Your Saree Cloth &amp; Add-ons</h3>
+                  <h3 style={{ fontSize: '1.15rem', margin: 0, fontWeight: 700, color: 'var(--text-main)' }}>Step 4: Your Saree Cloth &amp; Extras</h3>
                   <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', margin: '0.2rem 0 0 0' }}>
-                    Tell us what type of blouse cloth you are sending and pick optional finishing add-ons.
+                    Tell us what type of blouse cloth you are sending and pick optional finishing add-ons or style requirements.
                   </p>
                 </div>
 
                 <div style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--text-main)', marginBottom: '0.6rem' }}>
-                  Blouse Cloth Type (No Extra Charge)
+                  Blouse Cloth Type
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '0.7rem', marginBottom: '1.5rem' }}>
-                  {FABRIC_OPTIONS.map((f) => {
-                    const isSelected = fabricType === f.id;
+                  {fabricOptions.map((f) => {
+                    const isSelected = activeFabricOpt?.id === f.id;
+                    const fPrice = Number(f.price || 0);
                     return (
                       <button
                         key={f.id}
@@ -360,15 +447,20 @@ function CustomStudio() {
                             width: '22px',
                             height: '22px',
                             borderRadius: '50%',
-                            backgroundColor: f.color,
+                            backgroundColor: f.color || '#8B2635',
                             border: '2px solid #FFFFFF',
                             boxShadow: '0 0 0 1px #D1D5DB',
                             flexShrink: 0
                           }}
                         />
-                        <div>
-                          <div style={{ fontWeight: 700, fontSize: '0.88rem', color: 'var(--text-main)' }}>{f.label}</div>
-                          <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>{f.note}</div>
+                        <div style={{ flex: 1 }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '0.4rem' }}>
+                            <span style={{ fontWeight: 700, fontSize: '0.88rem', color: 'var(--text-main)' }}>{f.label}</span>
+                            <span style={{ fontSize: '0.74rem', fontWeight: 600, color: fPrice > 0 ? 'var(--gold-text)' : 'var(--success-color)' }}>
+                              {fPrice > 0 ? `+₹${fPrice}` : 'Included'}
+                            </span>
+                          </div>
+                          {f.note && <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>{f.note}</div>}
                         </div>
                       </button>
                     );
@@ -378,7 +470,7 @@ function CustomStudio() {
                 <div style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--text-main)', marginBottom: '0.6rem' }}>
                   Optional Add-ons
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.85rem' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.85rem', marginBottom: extraRequirements.length > 0 ? '1.5rem' : 0 }}>
                   <label
                     htmlFor="studio-padding"
                     style={{
@@ -401,7 +493,9 @@ function CustomStudio() {
                       style={{ width: '18px', height: '18px' }}
                     />
                     <div>
-                      <strong style={{ fontSize: '0.88rem', color: 'var(--text-main)' }}>Padded Cups (+₹250)</strong>
+                      <strong style={{ fontSize: '0.88rem', color: 'var(--text-main)' }}>
+                        Padded Cups (+₹{Number(studioConfig.paddingPrice || 0)})
+                      </strong>
                       <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Soft built-in cups for neat fit</div>
                     </div>
                   </label>
@@ -428,11 +522,60 @@ function CustomStudio() {
                       style={{ width: '18px', height: '18px' }}
                     />
                     <div>
-                      <strong style={{ fontSize: '0.88rem', color: 'var(--text-main)' }}>Gold Border Piping (+₹150)</strong>
+                      <strong style={{ fontSize: '0.88rem', color: 'var(--text-main)' }}>
+                        Gold Border Piping (+₹{Number(studioConfig.pipingPrice || 0)})
+                      </strong>
                       <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Thin gold edge around neck &amp; sleeves</div>
                     </div>
                   </label>
                 </div>
+
+                {extraRequirements.length > 0 && (
+                  <>
+                    <div style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--text-main)', marginBottom: '0.6rem' }}>
+                      Additional Style Requirements
+                    </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.85rem' }}>
+                      {extraRequirements.map((req) => {
+                        const reqKey = req.id || req.label;
+                        const checked = selectedRequirements.includes(reqKey);
+                        const rPrice = Number(req.price || 0);
+                        return (
+                          <label
+                            key={reqKey}
+                            style={{
+                              display: 'flex',
+                              alignItems: 'flex-start',
+                              gap: '0.75rem',
+                              padding: '0.9rem',
+                              border: checked ? '1.5px solid var(--gold-text)' : '1px solid var(--border-color)',
+                              borderRadius: '10px',
+                              cursor: 'pointer',
+                              background: checked ? 'var(--cream-surface)' : 'var(--bg-surface)'
+                            }}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() => toggleRequirement(reqKey)}
+                              style={{ width: '18px', height: '18px', marginTop: '2px' }}
+                            />
+                            <div style={{ flex: 1 }}>
+                              <strong style={{ fontSize: '0.88rem', color: 'var(--text-main)' }}>
+                                {req.label} ({rPrice > 0 ? `+₹${rPrice}` : 'Included'})
+                              </strong>
+                              {req.desc && (
+                                <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '0.15rem' }}>
+                                  {req.desc}
+                                </div>
+                              )}
+                            </div>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </>
+                )}
               </div>
             )}
 
@@ -481,10 +624,10 @@ function CustomStudio() {
         {/* Right Column: Live Drawing + Clear Price Summary */}
         <div style={{ position: 'sticky', top: '90px' }}>
           <BlousePreview
-            frontNeck={frontNeck}
-            backDesign={backDesign}
-            sleeveStyle={sleeveStyle}
-            fabricType={fabricType}
+            frontNeck={activeFrontOpt?.previewStyle || activeFrontOpt?.name || frontNeck}
+            backDesign={activeBackOpt?.previewStyle || activeBackOpt?.name || backDesign}
+            sleeveStyle={activeSleeveOpt?.previewStyle || activeSleeveOpt?.name || sleeveStyle}
+            fabricType={fabricLabel}
             padding={padding}
             piping={piping}
             activeView={previewView}
@@ -515,6 +658,12 @@ function CustomStudio() {
                 <span style={{ color: 'var(--text-muted)' }}>Sleeves ({sleeveLabel})</span>
                 <strong>{sleevePrice > 0 ? `+₹${sleevePrice}` : 'Included'}</strong>
               </div>
+              {fabricPrice > 0 && (
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <span style={{ color: 'var(--text-muted)' }}>Cloth ({fabricLabel})</span>
+                  <strong>+₹{fabricPrice}</strong>
+                </div>
+              )}
               {padding && (
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                   <span style={{ color: 'var(--text-muted)' }}>Padded Cups</span>
@@ -527,6 +676,12 @@ function CustomStudio() {
                   <strong>+₹{pipingPrice}</strong>
                 </div>
               )}
+              {selectedReqObjects.map((req) => (
+                <div key={req.id || req.label} style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <span style={{ color: 'var(--text-muted)' }}>{req.label}</span>
+                  <strong>{Number(req.price) > 0 ? `+₹${req.price}` : 'Included'}</strong>
+                </div>
+              ))}
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '0.4rem' }}>
